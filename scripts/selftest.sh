@@ -109,6 +109,13 @@ if [[ -d "$D" ]]; then
   if blocked "$D" "$PRIVATE_IP"; then ok "smc-docs：含私有 IP 的 commit 被擋下"; else bad "smc-docs：含私有 IP 的 commit 沒有被擋下"; fi
   reset_clone "$D"
 
+  # O-10：golden rule 會用到 0.0.0.0/0 和萬用遮罩，要能 commit；私有位址寫在遮罩旁邊照樣要擋
+  printf '管理埠不得對 0.0.0.0/0 開放\npermit 198.51.100.0 0.0.0.255\nnetmask 255.255.255.0\n' > "$D/selftest-mask.md"; git -C "$D" add -A
+  if git -C "$D" commit -qm "selftest mask" >/dev/null 2>&1; then ok "smc-docs：0.0.0.0/0 和遮罩可以 commit"; else bad "smc-docs：0.0.0.0/0 或遮罩被擋下（O-10）"; fi
+  echo "permit $PRIVATE_IP 0.0.0.255" > "$D/selftest-mask.md"; git -C "$D" add -A
+  if blocked "$D" "$PRIVATE_IP"; then ok "smc-docs：遮罩旁的私有 IP 仍被擋下"; else bad "smc-docs：遮罩旁的私有 IP 沒有被擋下"; fi
+  reset_clone "$D"
+
   mkdir -p "$D/specs/FEAT-9999-selftest/issues"
   printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: None\n\n- [ ] AC-9999-01 a\n- [ ] AC-9999-01 b\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
   git -C "$D" add -A
@@ -167,6 +174,8 @@ for r in smc-backend smc-frontend; do
   if blocked "$C" "測試資料只能用"; then ok "$r：測試資料含私有 IP 的 commit 被擋下"; else bad "$r：測試資料含私有 IP 的 commit 沒有被擋下"; fi
   echo 'it("AC-9999-01 selftest", () => {}) // host 192.0.2.10' > "$C/src/test/SelftestIp.test.ts"; git -C "$C" add -A
   if git -C "$C" commit -qm selftest >/dev/null 2>&1; then ok "$r：改用保留位址後可以 commit"; else bad "$r：改用保留位址後仍無法 commit"; fi
+  echo 'it("AC-9999-02 wildcard", () => {}) // permit 198.51.100.0 0.0.0.255' > "$C/src/test/SelftestMask.test.ts"; git -C "$C" add -A
+  if git -C "$C" commit -qm selftest-mask >/dev/null 2>&1; then ok "$r：測試資料含萬用遮罩可以 commit（O-10）"; else bad "$r：測試資料含萬用遮罩被擋下（O-10）"; fi
 done
 
 if [[ -d "$D" && -d "$TMP/smc-backend" ]]; then
