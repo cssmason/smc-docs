@@ -1,0 +1,18 @@
+# Issue tracker：smc-docs 的 Markdown
+
+spec 和票都在 `specs/FEAT-xxxx-<slug>/`：
+
+- spec：`spec.md`。
+- 票：`issues/NN-<slug>.md`，一張票一個檔，從 `01` 開始依阻擋順序編號，開頭有 `Status:` 和 `Blocked by:`。
+- 新的 FEAT 編號取現有最大的加一。
+
+## Publish
+
+- 在目前的分支建立上述檔案。核准就是 PR 合併進 main，不另外標狀態。
+- spec 的 Implementation Decisions 要寫到：契約變更、每個操作的權限、資料範圍（zone）和稽核事件。
+- 每張票寫清楚三件事：要達成什麼、哪些不能動（範圍外的部分、不可改的介面）、怎樣算完成。完成條件就是 acceptance criteria，每條以 AC 編號開頭（規則見 AGENTS.md〈追溯〉），並註明要附的證據，例如測試或截圖。不寫實作步驟。
+- 一張票同時涉及兩個 code repo 時，分成 Backend、Frontend 兩段。
+
+## Fetch
+
+讀對應的檔案。使用者通常會給 `FEAT-xxxx` 或 `FEAT-xxxx/NN`。

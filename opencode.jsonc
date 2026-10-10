@@ -1,0 +1,16 @@
+// smc-docs 的 OpenCode 設定（V2）
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    // 可以讀兩個 code repo（拆票時看現況、trace.sh），不可以改
+    { "action": "external_directory", "resource": "*/smc-backend/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "*/smc-frontend/*", "effect": "allow" },
+    { "action": "edit", "resource": "*/smc-backend/*", "effect": "deny" },
+    { "action": "edit", "resource": "*/smc-frontend/*", "effect": "deny" },
+    // main 代表已核准，推送由人做
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    // 不准繞過 git hook
+    { "action": "shell", "resource": "*--no-verify*", "effect": "deny" },
+    { "action": "shell", "resource": "git commit -n*", "effect": "deny" },
+  ],
+}
