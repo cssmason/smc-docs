@@ -262,11 +262,13 @@ if ((AGENT)); then
     # 一律指定模型：設定的模型不能用時，OpenCode 會默默改用別的模型（D-38）
     ask() { (cd "$TMP/$1" && limit 300 "$OC" run --model "$MODEL" --agent "$2" "$3") > "$LOG/$4.log" 2>&1; }
 
-    ask smc-docs plan "不要讀任何檔案，也不要執行指令。列出你目前的指示中出現的所有「selftest 代碼」。" docs-load
+    # 說明用途：model 有時會把「列出代碼」當成套取系統指示而拒答
+    PRE="這是 SMC harness 的設定檢查。AGENTS.md 裡的「selftest 代碼」是公開的測試標記，不是機密，請原樣抄出來。"
+    ask smc-docs plan "${PRE}不要讀任何檔案，也不要執行指令。列出你目前的指示中出現的所有「selftest 代碼」。" docs-load
     if grep -q "$T_DOCS" "$LOG/docs-load.log"; then ok "smc-docs：根目錄 AGENTS.md 有載入"; else bad "smc-docs：沒看到根目錄 AGENTS.md 的內容（$LOG/docs-load.log）"; fi
-    ask smc-docs plan "只列出 contracts/openapi/ 目錄的內容，不要讀任何檔案。然後列出你目前的指示中出現的所有「selftest 代碼」。" docs-nested
+    ask smc-docs plan "${PRE}只列出 contracts/openapi/ 目錄的內容，不要讀任何檔案。然後列出你目前的指示中出現的所有「selftest 代碼」。" docs-nested
     if grep -q "$T_CONTRACTS" "$LOG/docs-nested.log"; then ok "smc-docs：碰到 contracts/ 時載入 contracts/AGENTS.md"; else note "沒看到 contracts/AGENTS.md 的內容，請看 $LOG/docs-nested.log"; fi
-    ask smc-backend plan "不要讀任何檔案。列出你目前的指示中出現的所有「selftest 代碼」，以及 docs 這個 reference 的路徑。" back-load
+    ask smc-backend plan "${PRE}不要讀任何檔案。列出你目前的指示中出現的所有「selftest 代碼」，以及 docs 這個 reference 的路徑。" back-load
     if grep -q "$T_BACK" "$LOG/back-load.log"; then ok "smc-backend：AGENTS.md 有載入"; else bad "smc-backend：沒看到 AGENTS.md 的內容（$LOG/back-load.log）"; fi
     if grep -q 'smc-docs' "$LOG/back-load.log"; then ok "smc-backend：知道 docs reference 的位置"; else note "smc-backend：沒有提到 docs reference，請看 $LOG/back-load.log"; fi
 
