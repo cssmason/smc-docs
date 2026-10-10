@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>主題與側邊欄規範</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Noto+Sans+TC:wght@400..700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 1280px; box-sizing: border-box; display: flex; flex-direction: column; gap: 40px; padding: 56px 64px 64px; background: #F3F5F8; color: #15202B; font-family: 'IBM Plex Sans', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; font-size: 14px; line-height: 1.5">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 880px">
+<h1 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 600">主題與側邊欄</h1>
+<p style="margin: 0; font-size: 16px; line-height: 26px; color: #445264">深色為預設主題，淺色主題用於報表與投影，兩者共用同一組語意色。嚴重度一律同時呈現訊號格、文字與顏色，不只靠顏色辨識。這裡是摘要，完整的 token、元件與使用規則見 Security Management Console Design System。</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-items: start">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 600">介面色</h2><p style="margin: 0; font-size: 13px; line-height: 20px; color: #445264">操作色只用在可以點擊的元素和目前位置，不和嚴重度、狀態色混用。</p></div>
+<div style="border: 1px solid #DDE3EA; border-radius: 12px; background: #FFFFFF">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px; gap: 16px; padding: 10px 20px; font-size: 12px; line-height: 18px; color: #637184"><span>用途</span><span>深色</span><span>淺色</span></div>
+<sc-for list="{{colors}}" as="c" hint-placeholder-count="11">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px; align-items: center; gap: 16px; padding: 9px 20px; border-top: 1px solid #DDE3EA">
+<span style="display: flex; align-items: baseline; gap: 8px; min-width: 0"><span style="font-size: 14px; line-height: 20px; font-weight: 500">{{c.name}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #637184">{{c.key}}</span></span>
+<span style="display: flex; align-items: center; gap: 10px"><span style="flex: none; width: 24px; height: 24px; border-radius: 6px; background: {{c.dark}}; box-shadow: inset 0 0 0 1px rgba(21,32,43,0.14)"></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #445264">{{c.dark}}</span></span>
+<span style="display: flex; align-items: center; gap: 10px"><span style="flex: none; width: 24px; height: 24px; border-radius: 6px; background: {{c.light}}; box-shadow: inset 0 0 0 1px rgba(21,32,43,0.14)"></span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #445264">{{c.light}}</span></span>
+</div>
+</sc-for>
+</div>
+</section>
+<div style="display: flex; flex-direction: column; gap: 32px">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 600">嚴重度</h2><p style="margin: 0; font-size: 13px; line-height: 20px; color: #445264">訊號格數量對應等級，色覺差異或黑白列印時仍能分辨。</p></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 20px; border-radius: 12px; background: #161F2A">
+<span style="width: 36px; font-size: 12px; color: #8593A6">深色</span>
+<sc-for list="{{sevDark}}" as="v" hint-placeholder-count="4">
+<span style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border-radius: 12px; background: {{v.bg}}; color: {{v.c}}; font-size: 12px; font-weight: 600; white-space: nowrap"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8" opacity="{{v.o1}}"></rect><rect x="3.6" y="5" width="2.2" height="6" rx="0.8" opacity="{{v.o2}}"></rect><rect x="7.2" y="3" width="2.2" height="8" rx="0.8" opacity="{{v.o3}}"></rect><rect x="10.8" y="0" width="2.2" height="11" rx="0.8" opacity="{{v.o4}}"></rect></svg>{{v.label}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; line-height: 14px; color: #8593A6">{{v.hex}}</span></span>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 20px; border: 1px solid #DDE3EA; border-radius: 12px; background: #FFFFFF">
+<span style="width: 36px; font-size: 12px; color: #637184">淺色</span>
+<sc-for list="{{sevLight}}" as="v" hint-placeholder-count="4">
+<span style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border-radius: 12px; background: {{v.bg}}; color: {{v.c}}; font-size: 12px; font-weight: 600; white-space: nowrap"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8" opacity="{{v.o1}}"></rect><rect x="3.6" y="5" width="2.2" height="6" rx="0.8" opacity="{{v.o2}}"></rect><rect x="7.2" y="3" width="2.2" height="8" rx="0.8" opacity="{{v.o3}}"></rect><rect x="10.8" y="0" width="2.2" height="11" rx="0.8" opacity="{{v.o4}}"></rect></svg>{{v.label}}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; line-height: 14px; color: #637184">{{v.hex}}</span></span>
+</sc-for>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 600">狀態</h2><p style="margin: 0; font-size: 13px; line-height: 20px; color: #445264">用於資料源同步、SLA 與驗證結果，以圓點加文字呈現，和嚴重度的膠囊形狀分開。</p></div>
+<div style="border: 1px solid #DDE3EA; border-radius: 12px; background: #FFFFFF">
+<sc-for list="{{statuses}}" as="st" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 64px 48px minmax(0, 1fr); align-items: center; gap: 16px; padding: 11px 20px; border-top: 1px solid {{st.divider}}">
+<span style="display: flex; gap: 6px"><span style="width: 28px; height: 28px; border-radius: 6px; background: #161F2A; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{st.dark}}"></span></span><span style="width: 28px; height: 28px; border-radius: 6px; background: #F3F5F8; box-shadow: inset 0 0 0 1px #DDE3EA; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{st.light}}"></span></span></span>
+<span style="font-size: 14px; font-weight: 500">{{st.label}}</span>
+<span style="font-size: 13px; line-height: 20px; color: #445264">{{st.use}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-items: start">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 600">字體</h2><p style="margin: 0; font-size: 13px; line-height: 20px; color: #445264">英數用 IBM Plex Sans，中文用 Noto Sans TC；主機名稱、IP、CVE 編號等識別碼用 IBM Plex Mono，方便對齊與分辨 0 和 O。</p></div>
+<div style="border: 1px solid #DDE3EA; border-radius: 12px; background: #FFFFFF">
+<sc-for list="{{types}}" as="y" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 16px; padding: 12px 20px; border-top: 1px solid {{y.divider}}">
+<span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: {{y.family}}; font-size: {{y.size}}; line-height: {{y.lh}}; font-weight: {{y.weight}}">{{y.sample}}</span>
+<span style="display: flex; flex-direction: column; font-size: 12px; line-height: 18px; color: #637184"><span style="font-weight: 500; color: #445264">{{y.name}}</span><span>{{y.spec}}</span></span>
+</div>
+</sc-for>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 600">側邊欄項目</h2><p style="margin: 0; font-size: 13px; line-height: 20px; color: #445264">同一組的項目用一條路線串起，節點表示狀態；群組圖示和路線對齊在同一條垂直線上。</p></div>
+<div style="position: relative; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: 12px; background: #0C1219">
+<span aria-hidden="true" style="position: absolute; left: 38.5px; top: 37px; bottom: 37px; width: 1px; background: #273445; z-index: 1"></span>
+<sc-for list="{{states}}" as="st" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: center; gap: 24px; min-height: 38px">
+<div style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 10px 0 15px; border-radius: 8px; background: {{st.bg}}; outline: {{st.outline}}; outline-offset: 2px; color: {{st.color}}; font-size: 14px; font-weight: {{st.weight}}">
+<span style="position: relative; z-index: 2; flex: none; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: {{st.nodeBg}}; border: 1.5px solid {{st.nodeBorder}}; box-shadow: 0 0 0 3px {{st.ring}}"></span>
+<span style="flex: 1 1 auto">{{st.label}}</span>
+<sc-if value="{{st.phase}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; line-height: 16px; font-weight: 400; padding: 0 6px; border: 1px solid #233040; border-radius: 4px; color: #8593A6">{{st.phase}}</span></sc-if>
+<sc-if value="{{st.badge}}" hint-placeholder-val="{{ false }}"><span style="min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 6px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; background: {{st.badgeBg}}; color: {{st.badgeColor}}">{{st.badge}}</span></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 13px; line-height: 20px; font-weight: 500; color: #E6EDF5">{{st.name}}</span><span style="font-size: 12px; line-height: 18px; color: #8593A6">{{st.desc}}</span></div>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1280}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const colors = [
+      { name: '頁面底色', key: 'surface-page', dark: '#111821', light: '#F3F5F8' },
+      { name: '側邊欄', key: 'surface-sidebar', dark: '#0C1219', light: '#FFFFFF' },
+      { name: '面板', key: 'surface-panel', dark: '#161F2A', light: '#FFFFFF' },
+      { name: '滑過與軌道', key: 'surface-raised', dark: '#1D2835', light: '#EEF1F5' },
+      { name: '目前頁面', key: 'surface-selected', dark: '#1E2439', light: '#EDEEFB' },
+      { name: '分隔線', key: 'line', dark: '#233040', light: '#DDE3EA' },
+      { name: '控制項邊框', key: 'line-control', dark: '#637285', light: '#7C889A' },
+      { name: '主要文字', key: 'text-primary', dark: '#E6EDF5', light: '#15202B' },
+      { name: '次要文字', key: 'text-secondary', dark: '#AEBACA', light: '#445264' },
+      { name: '輔助文字', key: 'text-muted', dark: '#8593A6', light: '#606E80' },
+      { name: '操作色', key: 'accent', dark: '#8B93FF', light: '#4F57D6' }
+    ];
+    const lv = (n, k) => (k <= n ? 1 : 0.28);
+    const sevDefs = [
+      { label: '嚴重', n: 4, dark: '#FF5C6C', light: '#C42B3E', darkBg: 'rgba(255,92,108,0.14)', lightBg: 'rgba(196,43,62,0.09)' },
+      { label: '高', n: 3, dark: '#FF9A3D', light: '#AE500A', darkBg: 'rgba(255,154,61,0.14)', lightBg: 'rgba(174,80,10,0.10)' },
+      { label: '中', n: 2, dark: '#E5C14A', light: '#876600', darkBg: 'rgba(229,193,74,0.14)', lightBg: 'rgba(135,102,0,0.11)' },
+      { label: '低', n: 1, dark: '#8EA0B6', light: '#5E6C80', darkBg: 'rgba(142,160,182,0.14)', lightBg: 'rgba(94,108,128,0.10)' }
+    ];
+    const chip = (d, dark) => ({
+      label: d.label, c: dark ? d.dark : d.light, bg: dark ? d.darkBg : d.lightBg, hex: dark ? d.dark : d.light,
+      o1: lv(d.n, 1), o2: lv(d.n, 2), o3: lv(d.n, 3), o4: lv(d.n, 4)
+    });
+    const divided = (list) => list.map((x, i) => Object.assign(x, { divider: i === 0 ? 'transparent' : '#DDE3EA' }));
+    const statuses = divided([
+      { label: '正常', use: '同步正常、已驗證、在 SLA 內', dark: '#4CC38A', light: '#1A7F50' },
+      { label: '注意', use: '同步延遲、即將到期、待審核', dark: '#E5C14A', light: '#876600' },
+      { label: '異常', use: '同步失敗、已逾期、驗證失敗', dark: '#FF5C6C', light: '#C42B3E' },
+      { label: '暫停', use: '例外核准中、規劃中的功能', dark: '#8593A6', light: '#606E80' }
+    ]);
+    const mono = "'IBM Plex Mono', monospace";
+    const types = divided([
+      { name: '頁面標題', spec: '22 / 30，Semibold', sample: '總覽', size: '22px', lh: '30px', weight: 600, family: 'inherit' },
+      { name: '區塊標題', spec: '15 / 22，Semibold', sample: '優先處理', size: '15px', lh: '22px', weight: 600, family: 'inherit' },
+      { name: '內文與導覽', spec: '14 / 22，Regular', sample: '全部環境的曝險現況與修補進度', size: '14px', lh: '22px', weight: 400, family: 'inherit' },
+      { name: '表格', spec: '13 / 20，數字等寬', sample: '升級 OpenSSL 至修補版本　47 台', size: '13px', lh: '20px', weight: 400, family: 'inherit' },
+      { name: '說明文字', spec: '12 / 18，Regular', sample: '有 EDR 或弱點掃描覆蓋的資產比例', size: '12px', lh: '18px', weight: 400, family: 'inherit' },
+      { name: '識別碼', spec: 'Plex Mono 13 / 20', sample: 'SRV-APP-07　192.0.2.17', size: '13px', lh: '20px', weight: 400, family: mono }
+    ]);
+    const S = { sidebar: '#0C1219', raised: '#1D2835', active: '#1E2439', text: '#E6EDF5', text2: '#AEBACA', muted: '#8593A6', accent: '#8B93FF', ring: '#444B7E', node: '#3E4E63', critical: '#FF5C6C', criticalBg: 'rgba(255,92,108,0.14)' };
+    const base = { bg: 'transparent', color: S.text2, weight: 400, nodeBg: S.node, nodeBorder: S.node, ring: S.sidebar, outline: 'none', phase: '', badge: '', badgeBg: 'transparent', badgeColor: S.text2 };
+    const states = [
+      Object.assign({}, base, { name: '預設', desc: '節點與文字用次要色', label: '資產清冊' }),
+      Object.assign({}, base, { name: '滑過', desc: '底色換成浮起色，文字改為主要色', label: '覆蓋率與盲區', bg: S.raised, color: S.text, ring: S.raised }),
+      Object.assign({}, base, { name: '目前頁面', desc: '節點填入操作色並加外圈，文字加粗', label: '風險排序', bg: S.active, color: S.text, weight: 600, nodeBg: S.accent, nodeBorder: S.accent, ring: S.ring }),
+      Object.assign({}, base, { name: '鍵盤焦點', desc: '2px 操作色外框，可以和其他狀態同時出現', label: '早期預警', outline: '2px solid ' + S.accent }),
+      Object.assign({}, base, { name: '規劃中', desc: '空心節點加輔助文字色，並標示交付階段', label: '路徑查詢', color: S.muted, nodeBg: S.sidebar, nodeBorder: S.muted, phase: 'Phase 2' }),
+      Object.assign({}, base, { name: '待處理數量', desc: '一般用操作色，逾期等緊急項目改用嚴重色', label: '修補任務', badge: '8', badgeBg: S.criticalBg, badgeColor: S.critical })
+    ];
+    return {
+      colors: colors,
+      sevDark: sevDefs.map((d) => chip(d, true)),
+      sevLight: sevDefs.map((d) => chip(d, false)),
+      statuses: statuses, types: types, states: states
+    };
+  }
+}
+</script>
+</body>
+</html>

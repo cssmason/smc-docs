@@ -1,0 +1,130 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Compliance.dc.html": {
+      "expand": "fill",
+      "h": 960,
+      "is_interactive": true,
+      "title": "合規總覽：區域 × 規則類型",
+      "w": 1440,
+      "x": 1520,
+      "y": 7120
+    },
+    "Exceptions.dc.html": {
+      "expand": "fill",
+      "h": 1400,
+      "is_interactive": true,
+      "title": "安全例外管理：例外清單與審核",
+      "w": 1440,
+      "x": 0,
+      "y": 5300
+    },
+    "GoldenRules.dc.html": {
+      "expand": "fill",
+      "h": 1880,
+      "is_interactive": true,
+      "title": "GRC：Golden rules 規則庫",
+      "w": 1440,
+      "x": 0,
+      "y": 2980
+    },
+    "Light.dc.html": {
+      "expand": "fill",
+      "h": 1160,
+      "is_interactive": true,
+      "title": "Console 外框（淺色）",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1160,
+      "is_interactive": true,
+      "title": "Console 外框（深色）",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "RuleEditor.dc.html": {
+      "expand": "fill",
+      "h": 2200,
+      "is_interactive": true,
+      "title": "GRC：新增規則",
+      "w": 1440,
+      "x": 1520,
+      "y": 2980
+    },
+    "Theme.dc.html": {
+      "h": 1280,
+      "title": "主題與側邊欄規範",
+      "w": 1440,
+      "x": 0,
+      "y": 1280
+    },
+    "Zones.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "網路區域（範圍：DMZ）",
+      "w": 1440,
+      "x": 0,
+      "y": 7120
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-10-05T07:17:29.224Z",
+    "v": 1
+  },
+  "designSystems": [
+    {
+      "artifact": "https://claude.ai/artifact/1GNv1G33HpNV7N5puSfDiY",
+      "copiedAt": "2026-10-05T09:30:00Z",
+      "namespace": "smc",
+      "title": "Security Management Console Design System",
+      "version": "1791193551-bec3"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "row1": {
+      "kind": "title1",
+      "maxW": 2960,
+      "text": "Console 框架：深色與淺色",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "row3": {
+      "kind": "title1",
+      "maxW": 2960,
+      "text": "GRC：Golden rules",
+      "w": 240,
+      "x": 0,
+      "y": 2680
+    },
+    "row5": {
+      "kind": "title1",
+      "maxW": 2960,
+      "text": "網路區域：區域樹與合規總覽",
+      "w": 240,
+      "x": 0,
+      "y": 6820
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Light.dc.html",
+    "Theme.dc.html",
+    "GoldenRules.dc.html",
+    "RuleEditor.dc.html",
+    "Exceptions.dc.html",
+    "Zones.dc.html",
+    "Compliance.dc.html"
+  ],
+  "pages": [],
+  "title": "Security Management Console"
+}

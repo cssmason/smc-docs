@@ -1,0 +1,74 @@
+<!-- @dsCard height=312 -->
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>Security Management Console</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--surface-page); color:var(--text-primary); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; width:960px; height:312px; overflow:hidden; }
+  .band { position:absolute; top:0; left:0; width:960px; height:112px; }
+  .band svg { display:block; width:960px; height:112px; }
+  .brand { fill:var(--accent); }
+  .tint { fill:var(--accent-ring); }
+  .slate { fill:var(--line-control); }
+  .crit { fill:var(--severity-critical); }
+  .high { fill:var(--severity-high); }
+  .cut { fill:var(--surface-page); }
+  .cur { fill:var(--accent); }
+  .halo { fill:var(--accent-ring); }
+  .rail { stroke:var(--surface-page); stroke-width:2; }
+  .blk { rx:var(--radius-lg); }
+  .node { rx:var(--radius-xs); }
+  .pill { rx:var(--radius-md); }
+  .core { rx:var(--radius-sm); }
+  .words { position:absolute; left:var(--space-24); bottom:var(--space-24); }
+  .name { margin:0; font-size:64px; line-height:.95; font-weight:600; letter-spacing:-.01em; color:var(--text-primary); }
+  .name span { display:block; }
+  .tag { margin:var(--space-8) 0 0 2px; max-width:440px; font-size:14px; line-height:20px; color:var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="band" aria-hidden="true">
+<svg viewBox="0 0 960 112" width="960" height="112">
+<!--
+  blocks      accent 432x114 bled off the top (the one hue the system is known by, largest) · accent-ring 200x80 (the tint) · line-control 296x114 bled off the top and right (the neutral that stays visible in both themes) · severity-critical 40x16 and severity-high 24x16 pills (signals stay small) — about 32% of 960x312
+  arrangement top-band skeleton (the name is too wide for the 440px zone): a strip of unequal bands, bottoms on one line at 104, space-16 gutters
+  pattern     literal motif, from the README's "頁面沒有圖示，用路線上的節點表示位置": one route line cut through the blocks in surface-page, 8px nodes at a 48px pitch, one current node in accent inside an accent-ring halo
+  scales      gutters space-16; pitch space-24 x2; corners radius-lg; nodes radius-xs (half of size-node); pills radius-md (half of 16); current node radius-sm in a radius-lg halo
+-->
+<rect class="brand blk" x="24" y="-10" width="432" height="114" rx="10"/>
+<rect class="tint blk" x="472" y="24" width="200" height="80" rx="10"/>
+<rect class="slate blk" x="688" y="-10" width="296" height="114" rx="10"/>
+<rect class="crit pill" x="712" y="20" width="40" height="16" rx="8"/>
+<rect class="high pill" x="760" y="20" width="24" height="16" rx="8"/>
+<line class="rail" x1="24" y1="64" x2="960" y2="64"/>
+<rect class="cut node" x="68" y="60" width="8" height="8" rx="4"/>
+<rect class="cut node" x="116" y="60" width="8" height="8" rx="4"/>
+<rect class="cut node" x="164" y="60" width="8" height="8" rx="4"/>
+<rect class="cut node" x="212" y="60" width="8" height="8" rx="4"/>
+<rect class="cut node" x="260" y="60" width="8" height="8" rx="4"/>
+<rect class="cut node" x="308" y="60" width="8" height="8" rx="4"/>
+<rect class="cut node" x="356" y="60" width="8" height="8" rx="4"/>
+<rect class="cut node" x="404" y="60" width="8" height="8" rx="4"/>
+<rect class="cur node" x="500" y="60" width="8" height="8" rx="4"/>
+<rect class="cur node" x="548" y="60" width="8" height="8" rx="4"/>
+<rect class="cur node" x="596" y="60" width="8" height="8" rx="4"/>
+<rect class="cur node" x="644" y="60" width="8" height="8" rx="4"/>
+<rect class="cut node" x="740" y="60" width="8" height="8" rx="4"/>
+<rect class="cut node" x="788" y="60" width="8" height="8" rx="4"/>
+<rect class="cut node" x="884" y="60" width="8" height="8" rx="4"/>
+<rect class="cut node" x="932" y="60" width="8" height="8" rx="4"/>
+<rect class="halo blk" x="830" y="54" width="20" height="20" rx="10"/>
+<rect class="cur core" x="834" y="58" width="12" height="12" rx="6"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name"><span>Security Management</span> <span>Console</span></h1>
+<p class="tag">深色優先的資安主控台介面系統，讓嚴重度與異常先被看見。</p>
+</div>
+</div>
+</body>
+</html>

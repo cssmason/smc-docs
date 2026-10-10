@@ -1,0 +1,84 @@
+# SMC
+
+SMC（Security Management Console）是主動式資安管理平台。Console 給資安人員，涵蓋曝險管理、治理風險與合規、資安例外、資產與任務；Portal 給 IT 人員和一般員工。範圍和 persona 在 `product/`。
+
+本檔是三個 repo 共用的規則。smc-docs 的 session 會自動載入本檔；smc-backend、smc-frontend 的 session 動手前要先讀 `../smc-docs/AGENTS.md`。
+
+## 三個 repo
+
+| repo | 內容 |
+|---|---|
+| smc-docs | 需求、契約、術語、決策，是唯一的來源 |
+| smc-backend | 依契約實作 API |
+| smc-frontend | 依契約實作畫面 |
+
+- 三個 repo 放在同一個上層資料夾，名稱固定。在各 repo 的根目錄啟動 OpenCode。
+- smc-docs 的 main 就是已核准的內容。草稿留在分支，PR 合併就是核准。
+- code repo 只讀 smc-docs，版本以自己的 `.docs-ref`（smc-docs 的 commit）為準。backend 和 frontend 只透過契約溝通。
+
+## smc-docs 地圖
+
+- `GLOSSARY.md`：術語表，中文術語對照英文命名。程式、API、測試和畫面都用它的詞。
+- `docs/adr/`：決策。
+- `specs/FEAT-xxxx-<slug>/`：`spec.md` 和實作票 `issues/NN-<slug>.md`。
+- `contracts/openapi/`：API 契約。撰寫規則在 `contracts/AGENTS.md`。
+- `domains/`：模組清單、依賴方向、領域事件，以及各模組的實體、狀態機和不變條件。
+- `security/`：權限、資料範圍、稽核事件。
+- `design/`：設計 token、元件規範和設計稿。
+
+## 底線
+
+1. **需求只來自 main 上的 spec、票和 ADR。** prototype 和現有程式碼只是參考。遇到沒寫、矛盾或和契約不符的地方，停下來問；不影響行為的小地方採最保守的做法，並在程式中標 `SPEC-GAP(FEAT-xxxx)`。
+2. **契約先行。** API 先改契約，兩邊都由契約產生程式碼。
+3. **授權在後端。** 每個操作依契約的 `x-smc-permission` 授權，並依使用者的 zone 限制資料範圍；改變狀態的操作都留下稽核紀錄。
+4. **zone 是共用的篩選維度。** 資產、規則、發現、例外都能依 zone 篩選。golden rule 往下繼承、只能更嚴格，要放寬只能走例外；例外一定有範圍、期限，以及申請人以外的核准人。
+5. **asset ID 是資產的身分。** IP 和主機名稱只是屬性。嚴重度和風險分數只由 scoring 模組計算。
+6. **敏感資料留在後端。** 拓撲、設定和弱點細節不寫入瀏覽器儲存，也不進 log。
+7. **範例只用保留位址。** `192.0.2.0/24`、`198.51.100.0/24`、`203.0.113.0/24`、`2001:db8::/32`、`example.com`。私有位址就是公司內網，同樣不能用。
+8. **內容留在本機。** 祕密不進 repo；工具都在本機執行，不把內容貼到外部服務。
+
+## 依規模決定流程
+
+| 規模 | 做法 |
+|---|---|
+| 小：意思明確、只動一個 repo，不改變行為或只修明顯的錯誤 | 直接做，附上測試 |
+| 中：需求清楚，但牽涉多個檔案 | 先用 plan agent 規劃，確認後再做 |
+| 大：需求不清楚、跨 repo 或新功能 | 走下方〈開發流程〉 |
+
+- 會改變行為的修改，一定要對應到某條 AC；沒有對應的 AC 時，先回 smc-docs 補上。
+- 修 bug 用 `@diagnosing-bugs`，回歸測試以對應的 AC 編號命名。
+
+## 完成的定義
+
+- 交付時附上證據：code repo 附 `scripts/verify.sh` 的輸出，改到畫面再附截圖；smc-docs 附 `scripts/check.sh` 的輸出。
+- commit 前，git hook 會自動執行同樣的檢查，CI 再檢查一次。
+
+## 追溯（稽核用）
+
+- 功能編號 `FEAT-<4 位數>`。三個 repo 的分支都叫 `feat/FEAT-xxxx-<slug>`，commit footer 加 `Refs: FEAT-xxxx`。
+- 票的每條 acceptance criteria 以 `AC-<功能號>-<2 位數>` 開頭。同一個 FEAT 內不重複、只增不減；刪除時保留編號並標「已刪除」。
+- 每條 AC 至少一個自動化測試，測試名稱包含 AC 編號。`scripts/trace.sh FEAT-xxxx` 會列出每條 AC 對應的測試。
+
+## 開發流程
+
+使用 mattpocock/skills，以 `@<名稱>` 呼叫。
+
+- **smc-docs：** 在同一個 session 依序 `@grill-with-docs` → `@to-spec` → `@to-tickets`，再開 PR 讓人審查。
+- **code repo：** 一張票開一個新 session，`@implement FEAT-xxxx/NN`，只做本 repo 的部分。backend 和 frontend 可以同時進行；同一個 repo 要同時做兩張票時，用 worktree 隔開。
+- 換到另一個 repo 繼續時，用 `@handoff` 交接。流程不順時用 `@retro`，把改進寫成檢查工具優先，其次才是文件。
+
+## Agent skills
+
+### Issue tracker
+
+spec 和票是 smc-docs 中的 Markdown。See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+single-context：`GLOSSARY.md` 和 `docs/adr/`。
+
+## 在 smc-docs 工作時
+
+- 在分支上工作；合併和推送由人做。
+- 研究或分析類的文件：寫明讀者和用途、資料範圍；數字要能對回來源；推論和事實分開寫。
+- 改了設定就執行 `scripts/selftest.sh`；換模型、升級 OpenCode 或更新 skill 之後，照 `docs/agents/evals.md` 重新驗證。

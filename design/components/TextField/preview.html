@@ -1,0 +1,18 @@
+<!-- @dsCard group="表單" height=420 subtitle="預設、說明、錯誤、唯讀、多行與停用" -->
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>TextField — preview</title>
+<style>.demo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-20) var(--space-24);padding:var(--space-24);max-width:760px}.wide{grid-column:1 / -1}</style>
+</head>
+<body>
+<div class="demo">
+<div class="smc-field"><label class="smc-label" for="f1">任務名稱 <span class="smc-label-hint">必填</span></label><input class="smc-input" id="f1" value="升級 OpenSSL 至修補版本"></div>
+<div class="smc-field"><label class="smc-label" for="f2">負責單位</label><input class="smc-input" id="f2" placeholder="輸入單位名稱" aria-describedby="f2h"><p class="smc-help" id="f2h">預設依 CMDB 推導，可以手動修改。</p></div>
+<div class="smc-field is-invalid"><label class="smc-label" for="f3">例外到期日 <span class="smc-label-hint">必填</span></label><input class="smc-input" id="f3" value="2025/12/31" aria-invalid="true" aria-describedby="f3h"><p class="smc-help" id="f3h">到期日不能早於今天。</p></div>
+<div class="smc-field"><label class="smc-label" for="f4">資產 ID</label><input class="smc-input smc-mono" id="f4" value="SRV-APP-07" readonly></div>
+<div class="smc-field wide"><label class="smc-label" for="f5">例外原因 <span class="smc-label-hint">必填</span></label><textarea class="smc-textarea" id="f5" placeholder="說明為什麼現在不能修補，以及有哪些補償控制。" aria-describedby="f5h"></textarea><p class="smc-help" id="f5h">會記錄在稽核日誌。</p></div>
+<div class="smc-field"><label class="smc-label" for="f6">ITSM 工單號</label><input class="smc-input" id="f6" placeholder="建立任務後自動產生" disabled></div>
+</div>
+
+</body>
+</html>

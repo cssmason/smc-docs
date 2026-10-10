@@ -1,0 +1,21 @@
+<!-- @dsCard group="資料呈現" height=360 subtitle="趨勢線與類別組成" -->
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>Chart — preview</title>
+<style>.demo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-20);padding:var(--space-24);align-items:start}.pad{padding:var(--space-4) var(--space-18) var(--space-18)}.stack{display:flex;flex-direction:column;gap:var(--space-16);padding-top:var(--space-12)}.cap{font-size:12px;line-height:18px;color:var(--text-muted)}</style>
+</head>
+<body>
+<div class="demo">
+<section class="smc-panel card"><div class="smc-panel-header"><h2 class="smc-panel-title">高風險曝險數</h2><span class="cap">近 12 週</span></div><div class="pad"><svg class="smc-chart" viewBox="0 0 440 200" role="img" aria-label="高風險曝險數近 12 週從 188 降到 142，目標是 120">
+<line class="grid" x1="40" y1="168.0" x2="424" y2="168.0"/><text class="axis" x="32" y="172.0" text-anchor="end">100</text><line class="grid" x1="40" y1="92.0" x2="424" y2="92.0"/><text class="axis" x="32" y="96.0" text-anchor="end">150</text><line class="grid" x1="40" y1="16.0" x2="424" y2="16.0"/><text class="axis" x="32" y="20.0" text-anchor="end">200</text>
+<line class="target" x1="40" y1="137.6" x2="424" y2="137.6"/><text class="axis" x="424" y="131.6" text-anchor="end">目標 120</text>
+<path class="area" d="M40.0,168 L40.0,34.2 L74.9,43.4 L109.8,52.5 L144.7,44.9 L179.6,61.6 L214.5,69.2 L249.5,79.8 L284.4,76.8 L319.3,89.0 L354.2,93.5 L389.1,98.1 L424.0,104.2 L424.0,168 Z"/>
+<polyline class="line" points="40.0,34.2 74.9,43.4 109.8,52.5 144.7,44.9 179.6,61.6 214.5,69.2 249.5,79.8 284.4,76.8 319.3,89.0 354.2,93.5 389.1,98.1 424.0,104.2"/>
+<circle class="point" cx="424.0" cy="104.2" r="4"/><text class="value" x="416.0" y="94.2" text-anchor="end">142</text>
+<text class="axis" x="40.0" y="190" text-anchor="start">7/20</text><text class="axis" x="249.5" y="190" text-anchor="middle">8/31</text><text class="axis" x="424.0" y="190" text-anchor="end">10/5</text>
+</svg></div></section>
+<section class="smc-panel card"><div class="smc-panel-header"><h2 class="smc-panel-title">資產分布</h2><span class="cap">依環境，共 3,104 台</span></div><div class="pad stack"><svg class="smc-chart" viewBox="0 0 440 20" role="img" aria-label="資產分布：地端 1,284 台、Azure 712 台、AWS 534 台、GCP 298 台、OT 276 台"><rect class="fill-1" x="0.0" y="0" width="178.7" height="20" rx="3"/><rect class="fill-2" x="180.7" y="0" width="99.1" height="20" rx="3"/><rect class="fill-3" x="281.8" y="0" width="74.3" height="20" rx="3"/><rect class="fill-4" x="358.1" y="0" width="41.5" height="20" rx="3"/><rect class="fill-5" x="401.6" y="0" width="38.4" height="20" rx="3"/></svg><ul class="smc-legend"><li><span class="smc-legend-swatch is-1"></span>地端<b>1,284</b>41%</li><li><span class="smc-legend-swatch is-2"></span>Azure<b>712</b>23%</li><li><span class="smc-legend-swatch is-3"></span>AWS<b>534</b>17%</li><li><span class="smc-legend-swatch is-4"></span>GCP<b>298</b>10%</li><li><span class="smc-legend-swatch is-5"></span>OT<b>276</b>9%</li></ul></div></section>
+</div>
+
+</body>
+</html>

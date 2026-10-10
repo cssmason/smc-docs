@@ -1,0 +1,27 @@
+<!-- @dsCard group="表單" height=230 subtitle="多選、單選與部分選取" -->
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>Checkbox — preview</title>
+<style>.demo{display:flex;flex-wrap:wrap;gap:var(--space-24) var(--space-40);padding:var(--space-24)}</style>
+</head>
+<body>
+<div class="demo">
+<fieldset class="smc-choice-group"><legend>通知方式</legend>
+<label class="smc-check"><input type="checkbox" checked><span class="smc-check-text">Email<span class="smc-check-desc">寄給負責人與單位主管</span></span></label>
+<label class="smc-check"><input type="checkbox" checked><span>Microsoft Teams</span></label>
+<label class="smc-check"><input type="checkbox"><span>ITSM 工單備註</span></label>
+<label class="smc-check"><input type="checkbox" disabled><span class="smc-check-text">簡訊<span class="smc-check-desc">尚未開通</span></span></label>
+</fieldset>
+<fieldset class="smc-choice-group"><legend>SLA 起算點</legend>
+<label class="smc-check"><input type="radio" name="sla" checked><span>發現弱點時</span></label>
+<label class="smc-check"><input type="radio" name="sla"><span>建立任務時</span></label>
+</fieldset>
+<fieldset class="smc-choice-group"><legend>表格選取</legend>
+<label class="smc-check"><input type="checkbox" id="mixed"><span>部分選取</span></label>
+<label class="smc-check"><input type="checkbox" checked><span>已選取</span></label>
+<label class="smc-check"><input type="checkbox"><span>未選取</span></label>
+</fieldset>
+</div>
+<script>document.getElementById('mixed').indeterminate = true;</script>
+</body>
+</html>

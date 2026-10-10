@@ -1,0 +1,18 @@
+<!-- @dsCard group="資料操作" height=330 subtitle="選取表格列之後的批次操作" -->
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>BulkActionBar — preview</title>
+<style>.demo{padding:var(--space-24)}.bar{padding:var(--space-12) var(--space-18)}</style>
+</head>
+<body>
+<div class="demo">
+<section class="smc-panel" aria-label="修補動作">
+<div class="bar"><div class="smc-bulkbar" role="region" aria-label="批次操作"><span class="smc-bulkbar-count" aria-live="polite">已選取 2 項</span><button type="button" class="smc-btn smc-btn-primary smc-btn-sm">為 2 項建立任務</button><button type="button" class="smc-btn smc-btn-secondary smc-btn-sm">指派負責單位</button><button type="button" class="smc-btn smc-btn-secondary smc-btn-sm">匯出</button><button type="button" class="smc-btn smc-btn-ghost smc-btn-sm smc-bulkbar-end">取消選取</button></div></div>
+<div class="smc-table-scroll"><table class="smc-table">
+<thead><tr><th scope="col" class="is-select"><label class="smc-check"><input type="checkbox" id="all" aria-label="選取全部"></label></th><th scope="col">修補動作</th><th scope="col">嚴重度</th><th scope="col" class="is-num">影響範圍</th><th scope="col">負責單位</th></tr></thead>
+<tbody><tr class="is-selected"><td class="is-select"><label class="smc-check"><input type="checkbox" checked aria-label="選取 升級 OpenSSL 至修補版本"></label></td><td class="is-primary">升級 OpenSSL 至修補版本</td><td><span class="smc-sev smc-sev-critical"><svg viewBox="0 0 13 11" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8"/><rect x="3.6" y="5" width="2.2" height="6" rx="0.8"/><rect x="7.2" y="3" width="2.2" height="8" rx="0.8"/><rect x="10.8" y="0" width="2.2" height="11" rx="0.8"/></svg>嚴重</span></td><td class="is-num">47 台</td><td>基礎架構組</td></tr><tr class="is-selected"><td class="is-select"><label class="smc-check"><input type="checkbox" checked aria-label="選取 更新 VPN 閘道韌體"></label></td><td class="is-primary">更新 VPN 閘道韌體</td><td><span class="smc-sev smc-sev-critical"><svg viewBox="0 0 13 11" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8"/><rect x="3.6" y="5" width="2.2" height="6" rx="0.8"/><rect x="7.2" y="3" width="2.2" height="8" rx="0.8"/><rect x="10.8" y="0" width="2.2" height="11" rx="0.8"/></svg>嚴重</span></td><td class="is-num">2 台</td><td>網路組</td></tr><tr><td class="is-select"><label class="smc-check"><input type="checkbox" aria-label="選取 汰換 Windows Server 2012 R2"></label></td><td class="is-primary">汰換 Windows Server 2012 R2</td><td><span class="smc-sev smc-sev-high"><svg viewBox="0 0 13 11" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8"/><rect x="3.6" y="5" width="2.2" height="6" rx="0.8"/><rect x="7.2" y="3" width="2.2" height="8" rx="0.8"/><rect x="10.8" y="0" width="2.2" height="11" rx="0.8"/></svg>高</span></td><td class="is-num">9 台</td><td>伺服器組</td></tr><tr><td class="is-select"><label class="smc-check"><input type="checkbox" aria-label="選取 停用 SMBv1"></label></td><td class="is-primary">停用 SMBv1</td><td><span class="smc-sev smc-sev-medium"><svg viewBox="0 0 13 11" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8"/><rect x="3.6" y="5" width="2.2" height="6" rx="0.8"/><rect x="7.2" y="3" width="2.2" height="8" rx="0.8"/><rect x="10.8" y="0" width="2.2" height="11" rx="0.8"/></svg>中</span></td><td class="is-num">18 台</td><td>伺服器組</td></tr></tbody></table></div>
+</section>
+</div>
+<script>document.getElementById('all').indeterminate = true;</script>
+</body>
+</html>

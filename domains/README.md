@@ -1,3 +1,24 @@
-# domains
+# 模組
 
-模組清單、依賴方向和領域事件，以及各模組的實體、狀態機和不變條件。
+三個 repo 用同一組模組名稱：後端模組、前端模組、契約的 tag 和權限前綴都一樣。新增或改名模組前先寫 ADR，並同步 `.spectral.yaml` 的 `smc-tag-is-module`（`scripts/check.sh` 會比對）。
+
+| 模組 | 職責 |
+|---|---|
+| `core` | 資產與身分解析、負責人、zone、crown jewels、權限與稽核 |
+| `workflow` | 任務、SLA、ITSM 派送、通知 |
+| `exception` | 資安例外 |
+| `connectivity` | 網路連通性 |
+| `vuln` | 弱點、EoL |
+| `compliance` | golden rule、控制項、風險 |
+| `graph` | 跨模組資產圖（read model） |
+| `scoring` | 統一風險評分 |
+| `ctem` | 攻擊路徑、choke point |
+
+依賴方向：<待補>。目前確定 scoring 依賴 ctem。
+
+## 領域事件
+
+- 跨部署單位的事件命名為 `smc.<module>.<event>`，例如 `smc.exception.request-approved`。
+- 內容只帶 ID 和值，加上 `occurredAt` 和 entity 的版本號，讓接收端可以丟掉過時的事件。
+- 欄位只增不改；不相容時改用新的事件名稱。
+- 各模組的事件寫在 `domains/<module>/events.md`。broker 尚未定案。

@@ -1,0 +1,24 @@
+<!-- @dsCard group="浮層" height=620 subtitle="高影響操作的確認：影響範圍與必填說明" -->
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>Dialog — preview</title>
+<style>.demo{position:relative;height:620px;overflow:hidden}.demo>.smc-overlay{position:absolute}</style>
+</head>
+<body>
+<div class="demo"><div class="smc-overlay">
+<div class="smc-dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+<div class="smc-dialog-header"><h2 class="smc-dialog-title" id="dlg-t">核准例外</h2><button type="button" class="smc-btn smc-btn-icon smc-btn-sm" aria-label="關閉"><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></div>
+<div class="smc-dialog-body">
+<p>核准後，「隱藏網頁伺服器版本資訊」這項任務會暫停計算 SLA，直到例外到期。</p>
+<ul class="smc-impact">
+<li><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h16v6H4z M4 13.5h16v6H4z M8 7.5h.01 M8 16.5h.01"/></svg><span>影響 6 台資產，都由應用系統組負責</span></li>
+<li><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0z M12 7v5l3 2"/></svg><span>到期日 2026/12/31，到期後任務自動重新開啟</span></li>
+<li><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg><span>補償控制：WAF 已攔截版本探測請求</span></li>
+</ul>
+<div class="smc-field"><label class="smc-label" for="dlg-r">核准說明 <span class="smc-label-hint">必填</span></label><textarea class="smc-textarea" id="dlg-r" placeholder="說明核准的理由，會記錄在稽核日誌。"></textarea></div>
+</div>
+<div class="smc-dialog-footer"><button type="button" class="smc-btn smc-btn-ghost">取消</button><button type="button" class="smc-btn smc-btn-primary">核准例外</button></div>
+</div></div></div>
+
+</body>
+</html>

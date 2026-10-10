@@ -1,0 +1,37 @@
+<!-- @dsCard group="導覽" height=320 subtitle="側邊欄頁面項目的六種狀態" -->
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>NavItem — preview</title>
+<style>
+.demo{display:grid;grid-template-columns:240px minmax(0,1fr);gap:var(--space-24);padding:var(--space-24);background:var(--surface-sidebar)}
+.notes{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-2) 0}
+.note{height:var(--size-nav-item);display:flex;flex-direction:column;justify-content:center}
+.note b{font-size:13px;line-height:18px;font-weight:500;color:var(--text-primary)}
+.note span{font-size:12px;line-height:16px;color:var(--text-muted)}
+.demo-hover{background:var(--surface-raised);color:var(--text-primary)}
+.demo-hover .smc-nav-node{box-shadow:0 0 0 3px var(--surface-raised)}
+.demo-focus{outline:2px solid transparent;box-shadow:var(--focus-ring)}
+</style>
+</head>
+<body>
+<div class="demo">
+<div class="smc-nav-group-items">
+<a class="smc-nav-item" href="#"><span class="smc-nav-node"></span><span class="smc-nav-label">資產清冊</span></a>
+<a class="smc-nav-item demo-hover" href="#"><span class="smc-nav-node"></span><span class="smc-nav-label">覆蓋率與盲區</span></a>
+<a class="smc-nav-item" href="#" aria-current="page"><span class="smc-nav-node"></span><span class="smc-nav-label">風險排序</span></a>
+<a class="smc-nav-item demo-focus" href="#"><span class="smc-nav-node"></span><span class="smc-nav-label">早期預警</span></a>
+<a class="smc-nav-item is-planned" href="#"><span class="smc-nav-node"></span><span class="smc-nav-label">路徑查詢</span><span class="smc-tag smc-tag-quiet">Phase 2</span></a>
+<a class="smc-nav-item" href="#" title="8 項已逾期"><span class="smc-nav-node"></span><span class="smc-nav-label">修補任務</span><span class="smc-count smc-count-danger">8</span></a>
+</div>
+<div class="notes">
+<div class="note"><b>預設</b><span>節點用 nav-node，文字用 text-secondary</span></div>
+<div class="note"><b>滑過</b><span>底色 surface-raised，文字改為 text-primary</span></div>
+<div class="note"><b>目前頁面</b><span>aria-current="page"：節點填 accent 加外圈，文字加粗</span></div>
+<div class="note"><b>鍵盤焦點</b><span>focus-ring，可以和其他狀態同時出現</span></div>
+<div class="note"><b>規劃中</b><span>is-planned：空心節點、text-muted，標示交付階段</span></div>
+<div class="note"><b>待處理數量</b><span>CountBadge；逾期等緊急項目用 danger</span></div>
+</div>
+</div>
+<script>document.querySelectorAll('a[href="#"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });</script>
+</body>
+</html>

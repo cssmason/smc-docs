@@ -1,0 +1,20 @@
+<!-- @dsCard group="導覽" height=104 subtitle="頁面內的分頁" -->
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>Tabs — preview</title>
+<style>.demo{padding:var(--space-24)}</style>
+</head>
+<body>
+<div class="demo">
+<div class="smc-tabs" role="tablist" aria-label="資產詳情">
+<button type="button" class="smc-tab" role="tab" aria-selected="true">概要</button>
+<button type="button" class="smc-tab" role="tab" aria-selected="false">弱點<span class="smc-count">12</span></button>
+<button type="button" class="smc-tab" role="tab" aria-selected="false">網路連線</button>
+<button type="button" class="smc-tab" role="tab" aria-selected="false">組態</button>
+<button type="button" class="smc-tab" role="tab" aria-selected="false">任務<span class="smc-count smc-count-danger">2</span></button>
+<button type="button" class="smc-tab" role="tab" aria-selected="false">活動紀錄</button>
+</div>
+</div>
+<script>document.querySelectorAll('.smc-tabs').forEach(function (l) { l.addEventListener('click', function (e) { var b = e.target.closest('.smc-tab'); if (!b) return; l.querySelectorAll('.smc-tab').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); }); }); });</script>
+</body>
+</html>

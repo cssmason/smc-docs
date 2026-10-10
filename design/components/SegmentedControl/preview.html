@@ -1,0 +1,14 @@
+<!-- @dsCard group="表單" height=96 subtitle="時間範圍與檢視切換" -->
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>SegmentedControl — preview</title>
+<style>.demo{display:flex;flex-wrap:wrap;gap:var(--space-24);padding:var(--space-24)}</style>
+</head>
+<body>
+<div class="demo">
+<div class="smc-segmented" role="group" aria-label="時間範圍"><button type="button" aria-pressed="false">24 小時</button><button type="button" aria-pressed="true">7 天</button><button type="button" aria-pressed="false">30 天</button><button type="button" aria-pressed="false">90 天</button></div>
+<div class="smc-segmented" role="group" aria-label="檢視方式"><button type="button" aria-pressed="true">依修補動作</button><button type="button" aria-pressed="false">依資產</button></div>
+</div>
+<script>document.querySelectorAll('.smc-segmented').forEach(function (g) { g.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; g.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }); });</script>
+</body>
+</html>
