@@ -174,7 +174,7 @@ for r in smc-backend smc-frontend; do
   if blocked "$C" "測試資料只能用"; then ok "${r}：測試資料含私有 IP 的 commit 被擋下"; else bad "${r}：測試資料含私有 IP 的 commit 沒有被擋下"; fi
   echo 'it("AC-9999-01 selftest", () => {}) // host 192.0.2.10' > "$C/src/test/SelftestIp.test.ts"; git -C "$C" add -A
   if git -C "$C" commit -qm selftest >/dev/null 2>&1; then ok "${r}：改用保留位址後可以 commit"; else bad "${r}：改用保留位址後仍無法 commit"; fi
-  echo 'it("AC-9999-02 wildcard", () => {}) // permit 198.51.100.0 0.0.0.255' > "$C/src/test/SelftestMask.test.ts"; git -C "$C" add -A
+  echo 'it("selftest wildcard mask", () => {}) // permit 198.51.100.0 0.0.0.255' > "$C/src/test/SelftestMask.test.ts"; git -C "$C" add -A
   if git -C "$C" commit -qm selftest-mask >/dev/null 2>&1; then ok "${r}：測試資料含萬用遮罩可以 commit（O-10）"; else bad "${r}：測試資料含萬用遮罩被擋下（O-10）"; fi
 done
 
