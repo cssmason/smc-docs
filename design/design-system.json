@@ -1,0 +1,21 @@
+{
+  "v": 3,
+  "layout": "files",
+  "createdOnFiles": { "v": 1, "at": "2026-10-05T08:10:00Z" },
+  "title": "Security Management Console Design System",
+  "namespace": "SMC",
+  "libraries": [],
+  "sections": {},
+  "groups": ["Icons"],
+  "assetGroups": {
+    "Icons": { "name": "Icons", "tile": "s", "order": [], "files": {} }
+  },
+  "blobs": {},
+  "docs": { "readme": "project/README.md", "sections": [] },
+  "lastChange": {
+    "by": "Claude",
+    "at": "2026-10-05T08:10:00Z",
+    "via": "claude.ai",
+    "note": "由 Console 框架原型建立：深淺主題 tokens、品牌手冊、常見模式與圖表章節、34 個元件、圖示集與範例頁面。"
+  }
+}

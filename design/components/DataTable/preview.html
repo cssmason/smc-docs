@@ -1,0 +1,28 @@
+<!-- @dsCard group="資料呈現" height=400 subtitle="面板裡的資料表，含嚴重度、期限與標籤" -->
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>DataTable — preview</title>
+<style>.demo{padding:var(--space-24)}</style>
+</head>
+<body>
+<div class="demo">
+<section class="smc-panel" aria-labelledby="h-queue">
+<div class="smc-panel-header"><h2 id="h-queue" class="smc-panel-title">待處理項目</h2><a class="smc-btn smc-btn-link" href="#">查看全部</a></div>
+<div class="smc-table-scroll">
+<table class="smc-table">
+<thead><tr><th scope="col">項目</th><th scope="col">類型</th><th scope="col" class="is-num">影響範圍</th><th scope="col">嚴重度</th><th scope="col">期限</th><th scope="col">負責單位</th></tr></thead>
+<tbody>
+<tr><td><span class="smc-cell-title"><span class="is-primary">升級 OpenSSL 至修補版本</span><span class="smc-tag">KEV</span></span></td><td>弱點</td><td class="is-num">47 台</td><td><span class="smc-sev smc-sev-critical"><svg viewBox="0 0 13 11" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8"/><rect x="3.6" y="5" width="2.2" height="6" rx="0.8"/><rect x="7.2" y="3" width="2.2" height="8" rx="0.8"/><rect x="10.8" y="0" width="2.2" height="11" rx="0.8"/></svg>嚴重</span></td><td><span class="smc-status smc-status-warn">剩 5 天</span></td><td>基礎架構組</td></tr>
+<tr><td><span class="smc-cell-title"><span class="is-primary">更新 VPN 閘道韌體</span><span class="smc-tag">KEV</span></span></td><td>弱點</td><td class="is-num">2 台</td><td><span class="smc-sev smc-sev-critical"><svg viewBox="0 0 13 11" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8"/><rect x="3.6" y="5" width="2.2" height="6" rx="0.8"/><rect x="7.2" y="3" width="2.2" height="8" rx="0.8"/><rect x="10.8" y="0" width="2.2" height="11" rx="0.8"/></svg>嚴重</span></td><td><span class="smc-status smc-status-warn">剩 2 天</span></td><td>網路組</td></tr>
+<tr><td><span class="smc-cell-title"><span class="is-primary">汰換 Windows Server 2012 R2</span><span class="smc-tag">EoL</span></span></td><td>EoL</td><td class="is-num">9 台</td><td><span class="smc-sev smc-sev-high"><svg viewBox="0 0 13 11" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8"/><rect x="3.6" y="5" width="2.2" height="6" rx="0.8"/><rect x="7.2" y="3" width="2.2" height="8" rx="0.8"/><rect x="10.8" y="0" width="2.2" height="11" rx="0.8"/></svg>高</span></td><td><span class="smc-status smc-status-error">逾期 3 天</span></td><td>伺服器組</td></tr>
+<tr><td><span class="smc-cell-title"><span class="is-primary">關閉對外開放的 RDP 規則</span></span></td><td>網路</td><td class="is-num">3 條</td><td><span class="smc-sev smc-sev-high"><svg viewBox="0 0 13 11" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8"/><rect x="3.6" y="5" width="2.2" height="6" rx="0.8"/><rect x="7.2" y="3" width="2.2" height="8" rx="0.8"/><rect x="10.8" y="0" width="2.2" height="11" rx="0.8"/></svg>高</span></td><td><span class="smc-status">剩 7 天</span></td><td>網路組</td></tr>
+<tr><td><span class="smc-cell-title"><span class="is-primary">停用 SMBv1</span></span></td><td>組態</td><td class="is-num">18 台</td><td><span class="smc-sev smc-sev-medium"><svg viewBox="0 0 13 11" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8"/><rect x="3.6" y="5" width="2.2" height="6" rx="0.8"/><rect x="7.2" y="3" width="2.2" height="8" rx="0.8"/><rect x="10.8" y="0" width="2.2" height="11" rx="0.8"/></svg>中</span></td><td><span class="smc-status">剩 40 天</span></td><td>伺服器組</td></tr>
+<tr><td><span class="smc-cell-title"><span class="is-primary">隱藏網頁伺服器版本資訊</span></span></td><td>組態</td><td class="is-num">6 台</td><td><span class="smc-sev smc-sev-low"><svg viewBox="0 0 13 11" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8"/><rect x="3.6" y="5" width="2.2" height="6" rx="0.8"/><rect x="7.2" y="3" width="2.2" height="8" rx="0.8"/><rect x="10.8" y="0" width="2.2" height="11" rx="0.8"/></svg>低</span></td><td><span class="smc-status smc-status-paused">例外至 12/31</span></td><td>應用系統組</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+<script>document.querySelectorAll('a[href="#"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });</script>
+</body>
+</html>

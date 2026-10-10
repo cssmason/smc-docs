@@ -1,0 +1,1456 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>Security Management Console 外框</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Noto+Sans+TC:wght@400..700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: {{t.bg}}; color: {{t.text}}; color-scheme: {{t.scheme}}; font-family: 'IBM Plex Sans', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; font-size: 14px; line-height: 1.5">
+<nav aria-label="主要導覽" style="flex: 1 1 {{sideW}}; min-width: {{sideW}}; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: {{t.sidebar}}; border-right: 1px solid {{t.border}}">
+<sc-if value="{{expanded}}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1 1 auto; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 10px; padding: 18px 20px 14px">
+<span style="flex: none; width: 32px; height: 32px; border-radius: 8px; background: {{t.accentSoft}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.accent}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.mark}}"></path><path d="{{icons.markNodes}}" fill="{{t.accent}}"></path></svg></span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 15px; line-height: 20px; font-weight: 600; color: {{t.text}}">資安管理主控台</span><span style="font-size: 12px; line-height: 16px; color: {{t.muted}}">Security Console</span></span>
+</div>
+<div style="position: relative; padding: 0 12px 14px">
+<button type="button" onClick="{{toggleScope}}" aria-expanded="{{scopeExpanded}}" style="width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 7px 10px 7px 9px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.panel}}; color: {{t.text}}; font: inherit; text-align: left; cursor: pointer">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.text2}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.globe}}"></path></svg>
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 12px; line-height: 16px; color: {{t.muted}}">區域範圍</span><span style="font-size: 14px; line-height: 20px; font-weight: 500">{{scopeLabel}}</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg>
+</button>
+<sc-if value="{{scopeOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 12px; right: 12px; top: 58px; z-index: 30; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid {{t.borderStrong}}; border-radius: 10px; background: {{t.panel}}; box-shadow: {{t.shadow}}">
+<sc-for list="{{scopes}}" as="o" hint-placeholder-count="11">
+<button type="button" onClick="{{o.pick}}" aria-pressed="{{o.pressed}}" style="display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 {{o.indent}}; border: 0; border-radius: 6px; background: {{o.bg}}; color: {{o.color}}; font: inherit; font-size: 14px; font-weight: {{o.weight}}; text-align: left; cursor: pointer"><sc-if value="{{o.hasIcon}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{o.icon}}"></path></svg></sc-if><span style="flex: 1 1 auto">{{o.label}}</span><sc-if value="{{o.selected}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.accent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.check}}"></path></svg></sc-if></button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 0 10px 16px">
+<button type="button" onClick="{{ov.pick}}" aria-current="{{ov.ariaCurrent}}" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: {{ov.bg}}; color: {{ov.color}}; font: inherit; font-size: 14px; font-weight: {{ov.weight}}; text-align: left; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ov.iconColor}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.overview}}"></path></svg><span>總覽</span></button>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="7">
+<sc-if value="{{g.section}}" hint-placeholder-val="{{ false }}"><div style="margin-top: 16px; padding: 0 10px 2px; font-size: 12px; line-height: 18px; color: {{t.muted}}">{{g.section}}</div></sc-if>
+<div style="display: flex; flex-direction: column; margin-top: 4px">
+<button type="button" onClick="{{g.toggle}}" aria-expanded="{{g.ariaExpanded}}" style="display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: {{g.color}}; font: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{g.iconColor}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.icon}}"></path></svg>
+<span style="flex: 1 1 auto">{{g.label}}</span>
+<sc-if value="{{g.showDot}}" hint-placeholder-val="{{ false }}"><span style="flex: none; width: 6px; height: 6px; border-radius: 50%; background: {{g.dotColor}}"></span></sc-if>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.chevron}}"></path></svg>
+</button>
+<sc-if value="{{g.open}}" hint-placeholder-val="{{ true }}">
+<div style="position: relative; display: flex; flex-direction: column; gap: 2px; padding: 2px 0">
+<span aria-hidden="true" style="position: absolute; left: 18.5px; top: -4px; bottom: 19px; width: 1px; background: {{t.rail}}; z-index: 1"></span>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+<button type="button" onClick="{{it.pick}}" aria-current="{{it.ariaCurrent}}" title="{{it.hint}}" style="display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 10px 0 15px; border: 0; border-radius: 8px; background: {{it.bg}}; color: {{it.color}}; font: inherit; font-size: 14px; font-weight: {{it.weight}}; text-align: left; cursor: pointer">
+<span aria-hidden="true" style="position: relative; z-index: 2; flex: none; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; background: {{it.nodeBg}}; border: 1.5px solid {{it.nodeBorder}}; box-shadow: 0 0 0 3px {{it.nodeRing}}"></span>
+<span style="flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.label}}</span>
+<sc-if value="{{it.phase}}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-size: 11px; line-height: 16px; font-weight: 400; padding: 0 6px; border: 1px solid {{t.border}}; border-radius: 4px; color: {{t.muted}}">{{it.phase}}</span></sc-if>
+<sc-if value="{{it.badge}}" hint-placeholder-val="{{ false }}"><span style="flex: none; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 6px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; background: {{it.badgeBg}}; color: {{it.badgeColor}}">{{it.badge}}</span></sc-if>
+</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding: 10px 10px 12px; border-top: 1px solid {{t.border}}">
+<button type="button" onClick="{{goSources}}" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: {{t.text2}}; font: inherit; font-size: 14px; text-align: left; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.text2}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.database}}"></path></svg><span style="flex: 1 1 auto">資料源</span><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: {{srcColor}}"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{srcColor}}"></span>{{srcSummary}}</span></button>
+<div style="display: flex; align-items: center; gap: 10px; padding: 6px 2px 0 10px">
+<span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: {{t.raised}}; color: {{t.text}}; font-size: 13px; font-weight: 600">林</span>
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 14px; line-height: 20px; color: {{t.text}}">林佳穎</span><span style="font-size: 12px; line-height: 16px; color: {{t.muted}}">資安主管</span></span>
+<button type="button" onClick="{{toggleCollapsed}}" aria-label="收合側邊欄" title="收合側邊欄" style="flex: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.text2}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.collapse}}"></path></svg></button>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{collapsed}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 0 12px">
+<span style="flex: none; width: 32px; height: 32px; margin-bottom: 12px; border-radius: 8px; background: {{t.accentSoft}}; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.accent}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.mark}}"></path><path d="{{icons.markNodes}}" fill="{{t.accent}}"></path></svg></span>
+<button type="button" onClick="{{expandScope}}" aria-label="區域範圍：{{scopeLabel}}" title="區域範圍：{{scopeLabel}}" style="flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 1px solid {{t.border}}; border-radius: 8px; background: {{t.panel}}; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.text2}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.globe}}"></path></svg></button>
+<span aria-hidden="true" style="flex: none; width: 28px; height: 1px; margin: 8px 0; background: {{t.border}}"></span>
+<button type="button" onClick="{{ov.pick}}" aria-current="{{ov.ariaCurrent}}" aria-label="總覽" title="總覽" style="flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: {{ov.bg}}; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ov.iconColor}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.overview}}"></path></svg></button>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="7">
+<sc-if value="{{g.section}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="flex: none; width: 28px; height: 1px; margin: 8px 0; background: {{t.border}}"></span></sc-if>
+<button type="button" onClick="{{g.railPick}}" aria-label="{{g.label}}" title="{{g.label}}" style="flex: none; position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: {{g.railBg}}; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{g.railIcon}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{g.icon}}"></path></svg><sc-if value="{{g.railDot}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: {{g.dotColor}}; box-shadow: 0 0 0 2px {{t.sidebar}}"></span></sc-if></button>
+</sc-for>
+<span aria-hidden="true" style="flex: 1 1 auto; min-height: 16px"></span>
+<button type="button" onClick="{{goSources}}" aria-label="資料源：{{srcSummary}}" title="資料源：{{srcSummary}}" style="flex: none; position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.text2}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.database}}"></path></svg><span style="position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: {{srcColor}}; box-shadow: 0 0 0 2px {{t.sidebar}}"></span></button>
+<span title="林佳穎，資安主管" style="flex: none; width: 32px; height: 32px; margin: 6px 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: {{t.raised}}; color: {{t.text}}; font-size: 13px; font-weight: 600">林</span>
+<button type="button" onClick="{{toggleCollapsed}}" aria-label="展開側邊欄" title="展開側邊欄" style="flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.text2}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.expand}}"></path></svg></button>
+</div>
+</sc-if>
+</nav>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; min-height: 68px; box-sizing: border-box; padding: 14px 28px; border-bottom: 1px solid {{t.border}}">
+<nav aria-label="目前位置" style="flex: 1 1 180px; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap"><sc-for list="{{crumbs}}" as="c" hint-placeholder-count="3"><sc-if value="{{c.notFirst}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="color: {{t.borderStrong}}">/</span></sc-if><span style="color: {{c.color}}; font-weight: {{c.weight}}">{{c.label}}</span></sc-for></nav>
+<div style="position: relative; flex: 1 1 260px; max-width: 420px">
+<label for="console-search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">搜尋</label>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 12px; top: 12px"><path d="{{icons.search}}"></path></svg>
+<input id="console-search" type="search" placeholder="搜尋資產、IP、CVE 或任務" style="width: 100%; height: 40px; box-sizing: border-box; padding: 0 12px 0 36px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.panel}}; color: {{t.text}}; font: inherit; font-size: 14px">
+</div>
+<div style="display: flex; align-items: center; gap: 8px; margin-left: auto">
+<button type="button" onClick="{{goSources}}" style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: transparent; color: {{srcColor}}; font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer"><span style="flex: none; width: 7px; height: 7px; border-radius: 50%; background: {{srcColor}}"></span>{{srcTopLabel}}</button>
+<button type="button" aria-label="通知，3 則未讀" title="通知" style="position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.text2}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.bell}}"></path></svg><span style="position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: {{t.accent}}; box-shadow: 0 0 0 2px {{t.bg}}"></span></button>
+<button type="button" onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" title="{{themeLabel}}" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.text2}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{themeIcon}}"></path></svg></button>
+</div>
+</header>
+<main style="flex: 1 1 auto; width: 100%; max-width: 1360px; box-sizing: border-box; padding: 28px 28px 40px">
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 600; color: {{t.text}}">總覽</h1><p style="margin: 0; font-size: 14px; line-height: 22px; color: {{t.text2}}">{{scopeLabel}}的資安現況與待處理項目</p></div>
+<span style="font-size: 12px; line-height: 18px; padding: 2px 8px; border: 1px dashed {{t.borderStrong}}; border-radius: 6px; color: {{t.muted}}">示意資料</span>
+</div>
+<section aria-label="關鍵指標" style="display: flex; flex-wrap: wrap; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<sc-for list="{{metrics}}" as="m" hint-placeholder-count="3">
+<div style="flex: 1 1 240px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 18px 22px 20px; border-left: 1px solid {{m.divider}}">
+<span style="font-size: 13px; line-height: 20px; color: {{t.text2}}">{{m.label}}</span>
+<span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px"><span style="font-size: 30px; line-height: 36px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{t.text}}">{{m.value}}</span><span style="font-size: 13px; line-height: 20px; color: {{t.text2}}">{{m.note}}</span></span>
+<span style="position: relative; display: flex; gap: 2px; height: 6px; border-radius: 3px; background: {{t.raised}}"><sc-for list="{{m.segs}}" as="seg" hint-placeholder-count="1"><span style="flex: 0 1 {{seg.w}}; height: 100%; border-radius: 3px; background: {{seg.c}}"></span></sc-for><sc-if value="{{m.hasTarget}}" hint-placeholder-val="{{ true }}"><span style="position: absolute; top: -4px; bottom: -4px; left: {{m.target}}; width: 2px; margin-left: -1px; border-radius: 1px; background: {{t.text2}}"></span></sc-if></span>
+<span style="font-size: 12px; line-height: 18px; color: {{t.muted}}">{{m.caption}}</span>
+</div>
+</sc-for>
+</section>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px">
+<section aria-labelledby="h-priority" style="flex: 2 1 560px; min-width: 0; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px"><h2 id="h-priority" style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: {{t.text}}">優先處理</h2><button type="button" onClick="{{goRisk}}" style="padding: 4px 2px; border: 0; background: transparent; color: {{t.accent}}; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">查看風險排序</button></div>
+<div style="overflow-x: auto"><div style="min-width: 680px">
+<div style="display: grid; grid-template-columns: minmax(220px, 1fr) 80px 88px 112px 96px; gap: 12px; padding: 8px 18px; border-top: 1px solid {{t.border}}; font-size: 12px; line-height: 18px; color: {{t.muted}}"><span>項目</span><span style="text-align: right">影響範圍</span><span>嚴重度</span><span>期限</span><span>負責單位</span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<div style="display: grid; grid-template-columns: minmax(220px, 1fr) 80px 88px 112px 96px; align-items: center; gap: 12px; padding: 10px 18px; border-top: 1px solid {{t.border}}; font-size: 13px; line-height: 20px">
+<span style="display: flex; align-items: center; gap: 8px; min-width: 0"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: {{t.text}}">{{r.action}}</span><sc-if value="{{r.tag}}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-size: 11px; line-height: 16px; padding: 0 5px; border: 1px solid {{t.borderStrong}}; border-radius: 4px; color: {{t.text2}}">{{r.tag}}</span></sc-if></span>
+<span style="text-align: right; font-variant-numeric: tabular-nums; color: {{t.text}}">{{r.assets}}</span>
+<span><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border-radius: 12px; background: {{r.sevBg}}; color: {{r.sevColor}}; font-size: 12px; font-weight: 600; white-space: nowrap"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8" opacity="{{r.o1}}"></rect><rect x="3.6" y="5" width="2.2" height="6" rx="0.8" opacity="{{r.o2}}"></rect><rect x="7.2" y="3" width="2.2" height="8" rx="0.8" opacity="{{r.o3}}"></rect><rect x="10.8" y="0" width="2.2" height="11" rx="0.8" opacity="{{r.o4}}"></rect></svg>{{r.sevLabel}}</span></span>
+<span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: {{r.dueColor}}"><span style="flex: none; width: 6px; height: 6px; border-radius: 50%; background: {{r.dueDot}}"></span>{{r.due}}</span>
+<span style="white-space: nowrap; color: {{t.text2}}">{{r.owner}}</span>
+</div>
+</sc-for>
+</div></div>
+</section>
+<section aria-labelledby="h-sources" style="flex: 1 1 300px; min-width: 0; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px"><h2 id="h-sources" style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: {{t.text}}">資料源狀態</h2><button type="button" onClick="{{goSources}}" style="padding: 4px 2px; border: 0; background: transparent; color: {{t.accent}}; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">管理資料源</button></div>
+<sc-for list="{{sources}}" as="d" hint-placeholder-count="10">
+<div style="display: flex; align-items: center; gap: 10px; padding: 9px 18px; border-top: 1px solid {{t.border}}; font-size: 13px; line-height: 20px"><span style="flex: none; width: 8px; height: 8px; border-radius: 50%; background: {{d.dot}}"></span><span style="flex: 1 1 auto; min-width: 0; color: {{t.text}}">{{d.name}}</span><span style="flex: none; font-size: 12px; color: {{d.timeColor}}">{{d.time}}</span></div>
+</sc-for>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{isGoldenRules}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<sc-if value="{{gr.flashOn}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 8px; background: {{t.okBg}}; font-size: 14px; line-height: 22px; color: {{t.text}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.ok}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="{{icons.success}}"></path></svg><div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{gr.flash.title}}</span><span style="color: {{t.text2}}">{{gr.flash.text}}</span></div><button type="button" onClick="{{gr.dismiss}}" aria-label="關閉" style="flex: none; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: {{t.text2}}; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.close}}"></path></svg></button></div>
+</sc-if>
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<h1 style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 600; color: {{t.text}}">Golden rules</h1>
+<p style="margin: 0; max-width: 72ch; font-size: 14px; line-height: 22px; color: {{t.text2}}">網路設備與防火牆必須符合的設定規則。規則啟用後會依排程檢核所有適用的設備，不符合的項目會轉成修補任務。</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 4px; font-size: 13px; line-height: 20px; color: {{t.muted}}"><span style="display: inline-flex; align-items: center; gap: 6px; color: {{t.text2}}"><span style="flex: none; width: 8px; height: 8px; border-radius: 50%; background: {{t.ok}}"></span>最後檢核：今天 06:00</span><span>範圍：{{scopeLabel}}</span><span>來源：設定備份、防火牆管理系統</span></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.download}}"></path></svg>匯出報告</button>
+<button type="button" onClick="{{gr.newRule}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: {{t.accentFill}}; color: {{t.onAccent}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg>新增規則</button>
+</div>
+</header>
+<section aria-label="規則檢核指標" style="display: flex; flex-wrap: wrap; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<sc-for list="{{gr.metrics}}" as="m" hint-placeholder-count="4">
+<div style="flex: 1 1 220px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 20px; border-left: 1px solid {{m.divider}}">
+<span style="font-size: 13px; line-height: 20px; color: {{t.text2}}">{{m.label}}</span>
+<span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px"><span style="font-size: 30px; line-height: 36px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{t.text}}">{{m.value}}</span><span style="font-size: 13px; line-height: 20px; color: {{t.text2}}">{{m.note}}</span></span>
+<sc-if value="{{m.hasMeter}}" hint-placeholder-val="{{ true }}"><span style="position: relative; display: flex; gap: 2px; height: 6px; border-radius: 3px; background: {{t.raised}}"><sc-for list="{{m.segs}}" as="seg" hint-placeholder-count="1"><span style="flex: 0 1 {{seg.w}}; height: 100%; border-radius: 3px; background: {{seg.c}}"></span></sc-for><sc-if value="{{m.hasTarget}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -4px; bottom: -4px; left: {{m.target}}; width: 2px; margin-left: -1px; border-radius: 1px; background: {{t.text2}}"></span></sc-if></span></sc-if>
+<span style="font-size: 12px; line-height: 18px; color: {{t.muted}}">{{m.caption}}</span>
+</div>
+</sc-for>
+</section>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; border-bottom: 1px solid {{t.border}}">
+<div role="tablist" aria-label="規則類型" style="display: flex; gap: 4px; overflow-x: auto">
+<sc-for list="{{gr.tabs}}" as="tb" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{tb.selected}}" onClick="{{tb.pick}}" style="position: relative; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 0; background: transparent; color: {{tb.color}}; font: inherit; font-size: 14px; font-weight: {{tb.weight}}; white-space: nowrap; cursor: pointer">{{tb.label}}<span style="font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: {{t.muted}}">{{tb.count}}</span><span aria-hidden="true" style="position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: {{tb.bar}}"></span></button></sc-for>
+</div>
+<div role="group" aria-label="檢視方式" style="display: inline-flex; gap: 2px; margin-bottom: 6px; padding: 2px; box-sizing: border-box; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.panel}}"><sc-for list="{{gr.views}}" as="vw" hint-placeholder-count="2"><button type="button" aria-pressed="{{vw.pressed}}" onClick="{{vw.pick}}" style="height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: {{vw.bg}}; box-shadow: {{vw.ring}}; color: {{vw.color}}; font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer">{{vw.label}}</button></sc-for></div>
+</div>
+<section aria-label="規則清單" style="min-width: 0; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<div style="overflow-x: auto"><div role="table" aria-label="Golden rules" style="min-width: 1120px">
+<div role="row" style="display: grid; grid-template-columns: minmax(220px, 2fr) 92px 112px minmax(130px, 1fr) 76px 120px 64px 72px 96px; gap: 12px; padding: 10px 18px 8px; font-size: 12px; line-height: 18px; color: {{t.muted}}"><span role="columnheader">規則</span><span role="columnheader">類型</span><span role="columnheader">定義在</span><span role="columnheader">檢核對象</span><span role="columnheader">嚴重度</span><span role="columnheader">符合率</span><span role="columnheader">不符合</span><span role="columnheader">對應控制項</span><span role="columnheader">狀態</span></div>
+<sc-for list="{{gr.rows}}" as="r" hint-placeholder-count="12">
+<sc-if value="{{r.isHeader}}" hint-placeholder-val="{{ false }}"><div role="row" style="display: flex; align-items: center; padding: 8px 18px; border-top: 1px solid {{t.border}}; background: {{t.bg}}; font-size: 13px; line-height: 20px"><span role="cell" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px"><sc-if value="{{r.hParent}}" hint-placeholder-val="{{ false }}"><span style="color: {{t.muted}}">{{r.hParent}}</span></sc-if><span style="font-weight: 600; color: {{t.text}}">{{r.hLabel}}</span><sc-if value="{{r.hTag}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; height: 18px; box-sizing: border-box; padding: 0 6px; border: 1px solid {{t.border}}; border-radius: 4px; font-size: 11px; line-height: 16px; color: {{t.muted}}">{{r.hTag}}</span></sc-if><span style="font-size: 12px; color: {{t.muted}}">{{r.hCount}}</span></span></div></sc-if>
+<sc-if value="{{r.isRow}}" hint-placeholder-val="{{ true }}">
+<div role="row" style="display: grid; grid-template-columns: minmax(220px, 2fr) 92px 112px minmax(130px, 1fr) 76px 120px 64px 72px 96px; align-items: center; gap: 12px; padding: 10px 18px; border-top: 1px solid {{t.border}}; font-size: 13px; line-height: 20px">
+<span role="cell" style="display: flex; flex-direction: column; min-width: 0"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: {{t.text}}">{{r.name}}</span><span style="font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; line-height: 18px; color: {{t.muted}}">{{r.id}}</span></span>
+<span role="cell" style="color: {{t.text2}}">{{r.type}}</span>
+<span role="cell" title="{{r.zonePath}}" style="min-width: 0; color: {{t.text2}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.zoneLabel}}</span>
+<span role="cell" style="color: {{t.text2}}">{{r.scope}}</span>
+<span role="cell"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border-radius: 12px; background: {{r.sevBg}}; color: {{r.sevColor}}; font-size: 12px; font-weight: 600; white-space: nowrap"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8" opacity="{{r.o1}}"></rect><rect x="3.6" y="5" width="2.2" height="6" rx="0.8" opacity="{{r.o2}}"></rect><rect x="7.2" y="3" width="2.2" height="8" rx="0.8" opacity="{{r.o3}}"></rect><rect x="10.8" y="0" width="2.2" height="11" rx="0.8" opacity="{{r.o4}}"></rect></svg>{{r.sevLabel}}</span></span>
+<span role="cell"><sc-if value="{{r.live}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: 8px"><span style="position: relative; flex: none; width: 56px; height: 6px; border-radius: 3px; background: {{t.raised}}; overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{r.passW}}; border-radius: 3px; background: {{r.passColor}}"></span></span><span style="font-variant-numeric: tabular-nums; color: {{t.text}}">{{r.pass}}</span></span></sc-if><sc-if value="{{r.notLive}}" hint-placeholder-val="{{ false }}"><span style="color: {{t.muted}}">尚未啟用</span></sc-if></span>
+<span role="cell"><sc-if value="{{r.failLink}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{r.openResults}}" style="padding: 2px 0; border: 0; background: transparent; color: {{t.accent}}; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer">{{r.fail}}</button></sc-if><sc-if value="{{r.failText}}" hint-placeholder-val="{{ false }}"><span style="color: {{t.muted}}">{{r.failLabel}}</span></sc-if></span>
+<span role="cell"><span title="ISO 27001:2022 {{r.ctrl}}" style="display: inline-flex; align-items: center; height: 18px; box-sizing: border-box; padding: 0 6px; border: 1px solid {{t.borderStrong}}; border-radius: 4px; font-size: 11px; line-height: 16px; color: {{t.text2}}; white-space: nowrap">{{r.ctrl}}</span></span>
+<span role="cell" style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: {{r.stColor}}"><span style="flex: none; width: 8px; height: 8px; border-radius: 50%; background: {{r.stDot}}"></span>{{r.stLabel}}</span>
+</div>
+</sc-if>
+</sc-for>
+</div></div>
+<div style="padding: 10px 18px; border-top: 1px solid {{t.border}}; font-size: 13px; line-height: 20px; color: {{t.muted}}">{{gr.footer}}</div>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{isRuleEditor}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 600; color: {{t.text}}">新增規則</h1>
+<p style="margin: 0; max-width: 72ch; font-size: 14px; line-height: 22px; color: {{t.text2}}">定義一條 golden rule。送出後需要另一位資安主管核准才會啟用，啟用後依排程檢核所有適用的設備。</p>
+</header>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px">
+<div style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section aria-labelledby="ed-type" style="display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<h2 id="ed-type" style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: {{t.text}}">規則類型</h2>
+<div role="group" aria-labelledby="ed-type" style="display: flex; flex-wrap: wrap; gap: 12px">
+<sc-for list="{{ed.types}}" as="rt" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{rt.pressed}}" onClick="{{rt.pick}}" style="flex: 1 1 180px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 16px; border: 1px solid {{rt.border}}; border-radius: 10px; background: {{rt.bg}}; color: {{t.text}}; font: inherit; text-align: left; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{rt.iconColor}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{rt.icon}}"></path></svg><span style="font-size: 14px; line-height: 20px; font-weight: 600">{{rt.label}}</span><span style="font-size: 12px; line-height: 18px; color: {{t.muted}}">{{rt.desc}}</span></button>
+</sc-for>
+</div>
+</section>
+<section aria-labelledby="ed-basic" style="display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<h2 id="ed-basic" style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: {{t.text}}">基本資料</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 16px 20px">
+<div style="flex: 1 1 100%; display: flex; flex-direction: column; gap: 6px"><label for="ed-name" style="display: flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 20px; font-weight: 500; color: {{t.text}}">規則名稱<span style="font-size: 12px; line-height: 18px; font-weight: 400; color: {{t.muted}}">必填</span></label><input id="ed-name" value="{{ed.rule.name}}" style="width: 100%; height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.panel}}; color: {{t.text}}; font: inherit; font-size: 14px"></div>
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px"><label for="ed-id" style="display: flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 20px; font-weight: 500; color: {{t.text}}">規則 ID</label><input id="ed-id" value="{{ed.rule.id}}" aria-readonly="true" aria-describedby="ed-id-help" style="width: 100%; height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.raised}}; color: {{t.text}}; font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13px"><span id="ed-id-help" style="font-size: 12px; line-height: 18px; color: {{t.muted}}">依規則類型自動產生</span></div>
+<div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px"><span id="ed-sev" style="font-size: 13px; line-height: 20px; font-weight: 500; color: {{t.text}}">嚴重度</span><div role="group" aria-labelledby="ed-sev" style="align-self: flex-start; display: inline-flex; gap: 2px; padding: 2px; box-sizing: border-box; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.panel}}"><sc-for list="{{ed.sevOpts}}" as="so" hint-placeholder-count="4"><button type="button" aria-pressed="{{so.pressed}}" onClick="{{so.pick}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: {{so.bg}}; box-shadow: {{so.ring}}; color: {{so.color}}; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">{{so.label}}</button></sc-for></div></div>
+<div style="flex: 1 1 100%; display: flex; flex-direction: column; gap: 6px"><label for="ed-desc" style="display: flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 20px; font-weight: 500; color: {{t.text}}">說明</label><textarea id="ed-desc" value="{{ed.rule.desc}}" style="width: 100%; min-height: 72px; box-sizing: border-box; padding: 10px 12px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.panel}}; color: {{t.text}}; font: inherit; font-size: 14px; line-height: 22px; resize: vertical"></textarea></div>
+</div>
+</section>
+<section aria-labelledby="ed-scope" style="display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<h2 id="ed-scope" style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: {{t.text}}">適用範圍</h2>
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: {{t.text2}}">勾選上層會包含底下所有區域。規則會出現在所選區域的「本區域規則」，並由子區域繼承。</p>
+<div role="group" aria-labelledby="ed-scope" style="display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid {{t.border}}; border-radius: 8px; background: {{t.bg}}">
+<sc-for list="{{ed.zones}}" as="z" hint-placeholder-count="11">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px 0 {{z.indent}}; border-radius: 6px; color: {{z.color}}; font-size: 14px; line-height: 20px; font-weight: {{z.weight}}; cursor: pointer"><input type="checkbox" checked="{{z.checked}}" disabled="{{z.implied}}" onChange="{{z.toggle}}" style="flex: none; width: 16px; height: 16px; margin: 0; accent-color: {{t.accentFill}}; cursor: pointer"><span style="flex: 1 1 auto; min-width: 0">{{z.label}}<sc-if value="{{z.implied}}" hint-placeholder-val="{{ false }}"><span style="margin-left: 8px; font-size: 12px; font-weight: 400; color: {{t.muted}}">包含在 {{z.via}}</span></sc-if></span><span style="flex: none; font-size: 12px; font-weight: 400; color: {{t.muted}}">{{z.count}}</span></label>
+</sc-for>
+</div>
+<span style="font-size: 13px; line-height: 20px; color: {{t.muted}}">{{ed.scopeCount}}</span>
+</section>
+<section aria-labelledby="ed-cond" style="display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<h2 id="ed-cond" style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: {{t.text}}">檢查條件</h2>
+<sc-if value="{{ed.isFw}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 14px; line-height: 22px; color: {{t.text2}}">防火牆規則同時符合以下所有條件時，視為違反。</p>
+<div style="overflow-x: auto"><div style="min-width: 560px; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ed.conds}}" as="cd" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 40px 160px 128px minmax(0, 1fr) 32px; align-items: center; gap: 8px">
+<span style="font-size: 12px; line-height: 18px; color: {{t.muted}}; text-align: right">{{cd.join}}</span>
+<button type="button" aria-haspopup="listbox" aria-label="欄位：{{cd.field}}" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 40px; box-sizing: border-box; padding: 0 10px 0 12px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.panel}}; color: {{t.text}}; font: inherit; font-size: 14px; text-align: left; cursor: pointer"><span>{{cd.field}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg></button>
+<button type="button" aria-haspopup="listbox" aria-label="運算方式：{{cd.op}}" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 40px; box-sizing: border-box; padding: 0 10px 0 12px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.panel}}; color: {{t.text}}; font: inherit; font-size: 14px; text-align: left; cursor: pointer"><span>{{cd.op}}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.chevronDown}}"></path></svg></button>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 40px; box-sizing: border-box; padding: 6px 8px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.panel}}"><sc-for list="{{cd.values}}" as="v" hint-placeholder-count="1"><span style="display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; background: {{t.accentSoft}}; color: {{t.text}}; font-size: 13px; white-space: nowrap">{{v.label}}</span></sc-for></div>
+<button type="button" aria-label="移除這個條件" style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 8px; background: transparent; color: {{t.text2}}; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.close}}"></path></svg></button>
+</div>
+</sc-for>
+</div></div>
+<button type="button" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: {{t.accent}}; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg>新增條件</button>
+</div>
+</sc-if>
+<sc-if value="{{ed.isConfig}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="ed-must" style="display: flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 20px; font-weight: 500; color: {{t.text}}">必須包含</label><textarea id="ed-must" value="{{ed.rule.must}}" aria-describedby="ed-must-help" style="width: 100%; min-height: 96px; box-sizing: border-box; padding: 10px 12px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.bg}}; color: {{t.text}}; font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13px; line-height: 20px; white-space: pre; overflow-x: auto; resize: vertical"></textarea><span id="ed-must-help" style="font-size: 12px; line-height: 18px; color: {{t.muted}}">每一行都必須出現在設定裡；縮排代表屬於上一行的設定區塊。</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="ed-mustnot" style="display: flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 20px; font-weight: 500; color: {{t.text}}">不得包含</label><textarea id="ed-mustnot" value="{{ed.rule.mustNot}}" style="width: 100%; min-height: 72px; box-sizing: border-box; padding: 10px 12px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.bg}}; color: {{t.text}}; font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13px; line-height: 20px; white-space: pre; overflow-x: auto; resize: vertical"></textarea></div>
+<span style="font-size: 12px; line-height: 18px; color: {{t.muted}}">範例為 Cisco IOS 語法，實際依設備廠商而定。</span>
+</div>
+</sc-if>
+</section>
+<section aria-labelledby="ed-ctrl" style="display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<h2 id="ed-ctrl" style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: {{t.text}}">對應控制項</h2>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<sc-for list="{{ed.rule.controls}}" as="ct" hint-placeholder-count="2"><span style="display: inline-flex; align-items: center; gap: 4px; height: 32px; box-sizing: border-box; padding: 0 4px 0 12px; border: 1px solid {{t.accent}}; border-radius: 16px; background: {{t.accentSoft}}; color: {{t.text}}; font-size: 13px; line-height: 20px; white-space: nowrap">{{ct.label}}<button type="button" aria-label="移除 {{ct.label}}" style="width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 12px; background: transparent; color: {{t.text2}}; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.close}}"></path></svg></button></span></sc-for>
+<button type="button" style="display: inline-flex; align-items: center; gap: 4px; height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px dashed {{t.lineControl}}; border-radius: 16px; background: transparent; color: {{t.text2}}; font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg>新增對應</button>
+</div>
+<span style="font-size: 12px; line-height: 18px; color: {{t.muted}}">控制項來自「政策與控制項 / 控制項庫」；合規總覽與稽核報表依這裡的對應彙整。</span>
+</section>
+<section aria-labelledby="ed-fix" style="display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<h2 id="ed-fix" style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: {{t.text}}">修正建議</h2>
+<textarea aria-labelledby="ed-fix" aria-describedby="ed-fix-help" value="{{ed.rule.fix}}" style="width: 100%; min-height: 72px; box-sizing: border-box; padding: 10px 12px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.panel}}; color: {{t.text}}; font: inherit; font-size: 14px; line-height: 22px; resize: vertical"></textarea>
+<span id="ed-fix-help" style="font-size: 12px; line-height: 18px; color: {{t.muted}}">會顯示在檢核結果與修補任務裡，讓負責人知道怎麼改。</span>
+</section>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span style="flex: 1 1 240px; font-size: 13px; line-height: 20px; color: {{t.muted}}">送出後需要另一位資安主管核准，不能核准自己送出的規則。</span>
+<button type="button" onClick="{{ed.cancel}}" style="display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: {{t.text2}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">取消</button>
+<button type="button" onClick="{{ed.save}}" style="display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">儲存草稿</button>
+<button type="button" onClick="{{ed.submit}}" style="display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: {{t.accentFill}}; color: {{t.onAccent}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">送出審核</button>
+</div>
+</div>
+<aside aria-labelledby="ed-preview" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid {{t.border}}"><h2 id="ed-preview" style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600; color: {{t.text}}">影響預覽</h2><span style="font-size: 12px; line-height: 18px; color: {{ed.calcColor}}">{{ed.calcLabel}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 16px; padding: 16px 18px 18px">
+<sc-if value="{{ed.scopeChanged}}" hint-placeholder-val="{{ false }}"><div role="note" style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 8px; background: {{t.mediumBg}}; font-size: 13px; line-height: 20px; color: {{t.text}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.warn}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="{{icons.warning}}"></path></svg><span>適用範圍已變更，下面還是原範圍的結果。按「重新試算」更新。</span></div></sc-if>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 30px; line-height: 36px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{t.text}}">{{ed.rule.a}}</span><span style="font-size: 12px; line-height: 18px; color: {{t.text2}}">{{ed.rule.aUnit}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 30px; line-height: 36px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{t.text}}">{{ed.rule.b}}</span><span style="font-size: 12px; line-height: 18px; color: {{t.text2}}">{{ed.rule.bUnit}}</span></div>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 22px; color: {{t.text2}}">{{ed.rule.summary}}</p>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; line-height: 18px; color: {{t.muted}}">不符合的例子</span>
+<sc-for list="{{ed.rule.examples}}" as="ex" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid {{t.border}}; border-radius: 8px; background: {{t.bg}}"><span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px"><span style="font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13px; line-height: 20px; color: {{t.text}}">{{ex.dev}}</span><span style="font-size: 12px; line-height: 18px; color: {{t.muted}}">{{ex.ref}}</span></span><code style="font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; line-height: 18px; color: {{t.text2}}; white-space: pre-wrap; word-break: break-all">{{ex.ev}}</code></div>
+</sc-for>
+</div>
+<p style="margin: 0; padding: 10px 12px; border-radius: 8px; background: {{t.raised}}; font-size: 13px; line-height: 20px; color: {{t.text}}">{{ed.rule.task}}</p>
+<button type="button" onClick="{{ed.recalc}}" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: transparent; color: {{t.text}}; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.refresh}}"></path></svg>重新試算</button>
+</div>
+</aside>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{isExceptions}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<sc-if value="{{ex.flashOn}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 8px; background: {{t.okBg}}; font-size: 14px; line-height: 22px; color: {{t.text}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.ok}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="{{icons.success}}"></path></svg><div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{ex.flash.title}}</span><span style="color: {{t.text2}}">{{ex.flash.text}}</span></div><button type="button" onClick="{{ex.dismiss}}" aria-label="關閉" style="flex: none; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: {{t.text2}}; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.close}}"></path></svg></button></div>
+</sc-if>
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<h1 style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 600; color: {{t.text}}">例外清單</h1>
+<p style="margin: 0; max-width: 72ch; font-size: 14px; line-height: 22px; color: {{t.text2}}">暫時無法修補、不符合 golden rule 或偏離政策的項目，都在這裡申請、審核並追蹤到期。到期後問題仍在的，會轉回修補任務。</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 4px; font-size: 13px; line-height: 20px; color: {{t.muted}}"><span>期限上限：Internet-facing 90 天、Intranet 180 天</span><span>核准層級：嚴重由 CISO，高與中由資安主管，低由資安分析師</span><span>範圍：{{scopeLabel}}</span></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" onClick="{{ex.goPolicy}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">例外規則</button>
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: {{t.accentFill}}; color: {{t.onAccent}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg>新增例外</button>
+</div>
+</header>
+<section aria-label="例外指標" style="display: flex; flex-wrap: wrap; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<sc-for list="{{ex.metrics}}" as="m" hint-placeholder-count="4">
+<div style="flex: 1 1 220px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px 20px; border-left: 1px solid {{m.divider}}">
+<span style="font-size: 13px; line-height: 20px; color: {{t.text2}}">{{m.label}}</span>
+<span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px"><span style="font-size: 30px; line-height: 36px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{t.text}}">{{m.value}}</span><span style="font-size: 13px; line-height: 20px; color: {{t.text2}}">{{m.note}}</span></span>
+<span style="font-size: 12px; line-height: 18px; color: {{t.muted}}">{{m.caption}}</span>
+</div>
+</sc-for>
+</section>
+<div role="tablist" aria-label="例外狀態" style="display: flex; gap: 4px; border-bottom: 1px solid {{t.border}}; overflow-x: auto">
+<sc-for list="{{ex.tabs}}" as="tb" hint-placeholder-count="5"><button type="button" role="tab" aria-selected="{{tb.selected}}" onClick="{{tb.pick}}" style="position: relative; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 0; background: transparent; color: {{tb.color}}; font: inherit; font-size: 14px; font-weight: {{tb.weight}}; white-space: nowrap; cursor: pointer">{{tb.label}}<span style="font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: {{t.muted}}">{{tb.count}}</span><span aria-hidden="true" style="position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: {{tb.bar}}"></span></button></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px">
+<section aria-label="例外申請" style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}; overflow: hidden">
+<sc-for list="{{ex.rows}}" as="r" hint-placeholder-count="5">
+<button type="button" aria-pressed="{{r.selected}}" onClick="{{r.pick}}" style="display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; width: 100%; box-sizing: border-box; padding: 12px 18px; border: 0; border-top: 1px solid {{r.divider}}; background: {{r.bg}}; color: {{t.text}}; font: inherit; text-align: left; cursor: pointer">
+<span style="padding-top: 1px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border-radius: 12px; background: {{r.sevBg}}; color: {{r.sevColor}}; font-size: 12px; font-weight: 600; white-space: nowrap"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8" opacity="{{r.o1}}"></rect><rect x="3.6" y="5" width="2.2" height="6" rx="0.8" opacity="{{r.o2}}"></rect><rect x="7.2" y="3" width="2.2" height="8" rx="0.8" opacity="{{r.o3}}"></rect><rect x="10.8" y="0" width="2.2" height="11" rx="0.8" opacity="{{r.o4}}"></rect></svg>{{r.sevLabel}}</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="min-width: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: {{t.text}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 12px; line-height: 18px; color: {{t.muted}}"><span style="font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace">{{r.id}}</span><span>{{r.zoneLabel}}</span><span>{{r.source}}</span><span>{{r.scope}}</span><span>{{r.owner}}</span></span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; color: {{r.stColor}}; white-space: nowrap"><span style="flex: none; width: 8px; height: 8px; border-radius: 50%; background: {{r.stDot}}"></span>{{r.stLabel}}</span><span style="font-size: 12px; line-height: 18px; color: {{t.muted}}; white-space: nowrap">{{r.dateLine}}</span></span>
+</button>
+</sc-for>
+<sc-if value="{{ex.empty}}" hint-placeholder-val="{{ false }}"><div style="padding: 40px 18px; text-align: center; font-size: 14px; line-height: 22px; color: {{t.muted}}">這個分類目前沒有例外。</div></sc-if>
+<div style="margin-top: auto; padding: 10px 18px; border-top: 1px solid {{t.border}}; font-size: 13px; line-height: 20px; color: {{t.muted}}">{{ex.footer}}</div>
+</section>
+<sc-if value="{{ex.hasSel}}" hint-placeholder-val="{{ true }}">
+<aside aria-labelledby="ex-d-title" style="flex: 2 1 380px; min-width: 0; display: flex; flex-direction: column; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 16px 18px 14px; border-bottom: 1px solid {{t.border}}">
+<span style="font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; line-height: 18px; color: {{t.muted}}">{{ex.d.id}}</span>
+<h2 id="ex-d-title" style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; color: {{t.text}}">{{ex.d.title}}</h2>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; color: {{ex.d.stColor}}"><span style="flex: none; width: 8px; height: 8px; border-radius: 50%; background: {{ex.d.stDot}}"></span>{{ex.d.stLabel}}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 18px; padding: 16px 18px 18px">
+<sc-if value="{{ex.d.overLimit}}" hint-placeholder-val="{{ false }}"><div role="note" style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 8px; background: {{t.mediumBg}}; font-size: 13px; line-height: 20px; color: {{t.text}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.warn}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="{{icons.warning}}"></path></svg><span>{{ex.d.limit}}</span></div></sc-if>
+<dl style="display: grid; grid-template-columns: minmax(72px, max-content) minmax(0, 1fr); gap: 10px 16px; margin: 0; font-size: 13px; line-height: 20px">
+<dt style="color: {{t.muted}}">區域</dt><dd style="margin: 0; color: {{t.text}}">{{ex.d.zonePath}}</dd>
+<dt style="color: {{t.muted}}">來源</dt><dd style="margin: 0; color: {{t.text}}">{{ex.d.source}}</dd>
+<dt style="color: {{t.muted}}">違反項目</dt><dd style="margin: 0; color: {{t.text}}">{{ex.d.finding}}</dd>
+<dt style="color: {{t.muted}}">範圍</dt><dd style="margin: 0; color: {{t.text}}">{{ex.d.scope}}</dd>
+<dt style="color: {{t.muted}}">原始嚴重度</dt><dd style="margin: 0"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border-radius: 12px; background: {{ex.d.sevChip.bg}}; color: {{ex.d.sevChip.c}}; font-size: 12px; font-weight: 600; white-space: nowrap"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8" opacity="{{ex.d.sevChip.o1}}"></rect><rect x="3.6" y="5" width="2.2" height="6" rx="0.8" opacity="{{ex.d.sevChip.o2}}"></rect><rect x="7.2" y="3" width="2.2" height="8" rx="0.8" opacity="{{ex.d.sevChip.o3}}"></rect><rect x="10.8" y="0" width="2.2" height="11" rx="0.8" opacity="{{ex.d.sevChip.o4}}"></rect></svg>{{ex.d.sevChip.label}}</span></dd>
+<dt style="color: {{t.muted}}">剩餘風險</dt><dd style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border-radius: 12px; background: {{ex.d.resChip.bg}}; color: {{ex.d.resChip.c}}; font-size: 12px; font-weight: 600; white-space: nowrap"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8" opacity="{{ex.d.resChip.o1}}"></rect><rect x="3.6" y="5" width="2.2" height="6" rx="0.8" opacity="{{ex.d.resChip.o2}}"></rect><rect x="7.2" y="3" width="2.2" height="8" rx="0.8" opacity="{{ex.d.resChip.o3}}"></rect><rect x="10.8" y="0" width="2.2" height="11" rx="0.8" opacity="{{ex.d.resChip.o4}}"></rect></svg>{{ex.d.resChip.label}}</span><span style="font-size: 12px; line-height: 18px; color: {{t.muted}}">考慮補償控制後</span></dd>
+<dt style="color: {{t.muted}}">申請人</dt><dd style="margin: 0; color: {{t.text}}">{{ex.d.requester}}</dd>
+<dt style="color: {{t.muted}}">期限</dt><dd style="margin: 0; color: {{t.text}}">{{ex.d.untilLabel}}</dd>
+<dt style="color: {{t.muted}}">核准層級</dt><dd style="margin: 0; color: {{t.text}}">{{ex.d.approver}}</dd>
+<dt style="color: {{t.muted}}">期限上限</dt><dd style="margin: 0; color: {{t.text}}">{{ex.d.capLabel}}</dd>
+</dl>
+<section style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 13px; line-height: 20px; font-weight: 600; color: {{t.text}}">理由</h3><p style="margin: 0; font-size: 14px; line-height: 22px; color: {{t.text2}}">{{ex.d.reason}}</p></section>
+<section style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 13px; line-height: 20px; font-weight: 600; color: {{t.text}}">補償控制</h3>
+<sc-if value="{{ex.d.hasControls}}" hint-placeholder-val="{{ true }}"><ul style="display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none"><sc-for list="{{ex.d.controls}}" as="cc" hint-placeholder-count="2"><li style="display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 22px; color: {{t.text2}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.ok}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 3px"><path d="{{icons.check}}"></path></svg><span>{{cc.label}}</span></li></sc-for></ul></sc-if>
+<sc-if value="{{ex.d.noControls}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; line-height: 22px; color: {{t.muted}}">沒有提供補償控制。</p></sc-if>
+</section>
+<section style="display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 13px; line-height: 20px; font-weight: 600; color: {{t.text}}">紀錄</h3>
+<div style="position: relative"><span aria-hidden="true" style="position: absolute; left: 3.5px; top: 8px; bottom: 8px; width: 1px; background: {{t.rail}}"></span>
+<ol style="position: relative; display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none">
+<sc-for list="{{ex.d.history}}" as="h" hint-placeholder-count="2"><li style="display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 12px"><span aria-hidden="true" style="position: relative; z-index: 1; width: 8px; height: 8px; margin-top: 6px; box-sizing: border-box; border-radius: 50%; background: {{h.node}}; box-shadow: 0 0 0 3px {{t.panel}}"></span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; line-height: 20px; color: {{t.text}}">{{h.title}}</span><span style="font-size: 12px; line-height: 18px; color: {{t.muted}}">{{h.meta}}</span></span></li></sc-for>
+</ol></div>
+</section>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; margin-top: auto; padding: 14px 18px 18px; border-top: 1px solid {{t.border}}">
+<sc-if value="{{ex.d.canDecide}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="ex-note" style="display: flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 20px; font-weight: 500; color: {{t.text}}">審核意見<span style="font-size: 12px; line-height: 18px; font-weight: 400; color: {{t.muted}}">退回或拒絕時必填</span></label><textarea id="ex-note" placeholder="寫下核准條件、需要補充的資料或拒絕的原因。" style="width: 100%; min-height: 64px; box-sizing: border-box; padding: 10px 12px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: {{t.panel}}; color: {{t.text}}; font: inherit; font-size: 14px; line-height: 22px; resize: vertical"></textarea></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px">
+<button type="button" onClick="{{ex.d.giveBack}}" style="display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">退回補件</button>
+<button type="button" onClick="{{ex.d.reject}}" style="display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid {{t.critical}}; border-radius: 8px; background: transparent; color: {{t.critical}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">拒絕</button>
+<button type="button" onClick="{{ex.d.approve}}" style="display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: {{t.accentFill}}; color: {{t.onAccent}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">核准例外</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ex.d.canEscalate}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: {{t.text2}}">這件是嚴重等級，需要 CISO 核准。你可以先退回補件，或轉給 CISO。</p>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px">
+<button type="button" onClick="{{ex.d.giveBack}}" style="display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">退回補件</button>
+<button type="button" onClick="{{ex.d.escalate}}" style="display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: {{t.accentFill}}; color: {{t.onAccent}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">轉給 CISO</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ex.d.canManage}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px">
+<button type="button" onClick="{{ex.d.remind}}" style="display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">提醒申請人</button>
+<button type="button" onClick="{{ex.d.revoke}}" style="display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid {{t.critical}}; border-radius: 8px; background: transparent; color: {{t.critical}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">撤銷例外</button>
+</div>
+</sc-if>
+<sc-if value="{{ex.d.canOverdue}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: {{t.text2}}">例外已經到期，問題仍未修正。請建立修補任務，或請申請人重新申請。</p>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px">
+<button type="button" onClick="{{ex.d.remind}}" style="display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">提醒申請人</button>
+<button type="button" onClick="{{ex.d.toTask}}" style="display: inline-flex; align-items: center; justify-content: center; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: {{t.accentFill}}; color: {{t.onAccent}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">建立修補任務</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ex.d.hasNote}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; line-height: 20px; color: {{t.muted}}">{{ex.d.note}}</p></sc-if>
+</div>
+</aside>
+</sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{isZones}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<h1 style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 600; color: {{t.text}}">網路區域</h1>
+<p style="margin: 0; max-width: 72ch; font-size: 14px; line-height: 22px; color: {{t.text2}}">區域是全站共用的維度：資產、golden rule 和例外都掛在同一棵樹上。上層的規則由下層繼承，下層只加自己的規則；要放寬，一律走例外申請。</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 4px; font-size: 13px; line-height: 20px; color: {{t.muted}}"><span>11 個區域，最多三層</span><span>在這裡選區域，會同時切換全站的區域範圍</span></div>
+</div>
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; box-sizing: border-box; padding: 0 16px; border: 1px solid {{t.lineControl}}; border-radius: 8px; background: transparent; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer">管理區域結構</button>
+</header>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px">
+<nav aria-label="區域樹" style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px; box-sizing: border-box; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<sc-for list="{{zone.tree}}" as="z" hint-placeholder-count="11">
+<button type="button" aria-pressed="{{z.pressed}}" onClick="{{z.pick}}" style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; box-sizing: border-box; padding: 0 10px 0 {{z.indent}}; border: 0; border-radius: 8px; background: {{z.bg}}; color: {{z.color}}; font: inherit; font-size: 14px; font-weight: {{z.weight}}; text-align: left; cursor: pointer"><sc-if value="{{z.hasIcon}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{z.icon}}"></path></svg></sc-if><span style="flex: 1 1 auto; min-width: 0">{{z.label}}</span><span style="flex: none; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: {{z.rateColor}}">{{z.rate}}</span><sc-if value="{{z.hasEx}}" hint-placeholder-val="{{ false }}"><span title="未結束的例外" style="flex: none; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 6px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: {{t.accentSoft}}; color: {{t.accent}}; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums">{{z.ex}}</span></sc-if></button>
+</sc-for>
+<span style="padding: 10px 10px 4px; font-size: 12px; line-height: 18px; color: {{t.muted}}">百分比是 golden rule 符合率，徽章是未結束的例外數。</span>
+</nav>
+<section aria-labelledby="zone-title" style="flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<sc-if value="{{zone.hasParent}}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; line-height: 20px; color: {{t.muted}}">{{zone.parentPath}}</span></sc-if>
+<h2 id="zone-title" style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; color: {{t.text}}">{{zone.title}}</h2>
+<p style="margin: 0; font-size: 14px; line-height: 22px; color: {{t.text2}}">{{zone.desc}}</p>
+<span style="font-size: 13px; line-height: 20px; color: {{t.muted}}">{{zone.cap}}</span>
+</div>
+<section aria-label="區域指標" style="display: flex; flex-wrap: wrap; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<sc-for list="{{zone.metrics}}" as="m" hint-placeholder-count="4">
+<div style="flex: 1 1 160px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 18px; border-left: 1px solid {{m.divider}}">
+<span style="font-size: 13px; line-height: 20px; color: {{t.text2}}">{{m.label}}</span>
+<span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px"><span style="font-size: 26px; line-height: 32px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{t.text}}">{{m.value}}</span><span style="font-size: 13px; line-height: 20px; color: {{t.text2}}">{{m.note}}</span></span>
+</div>
+</sc-for>
+</section>
+<div role="tablist" aria-label="區域內容" style="display: flex; gap: 4px; border-bottom: 1px solid {{t.border}}; overflow-x: auto">
+<sc-for list="{{zone.tabs}}" as="tb" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{tb.selected}}" onClick="{{tb.pick}}" style="position: relative; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 0; background: transparent; color: {{tb.color}}; font: inherit; font-size: 14px; font-weight: {{tb.weight}}; white-space: nowrap; cursor: pointer">{{tb.label}}<span style="font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: {{t.muted}}">{{tb.count}}</span><span aria-hidden="true" style="position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: {{tb.bar}}"></span></button></sc-for>
+</div>
+<sc-if value="{{zone.isRules}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<section aria-label="{{zone.ownLabel}}" style="border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 18px"><span style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 15px; line-height: 22px; font-weight: 600; color: {{t.text}}">{{zone.ownLabel}}</span><span style="font-size: 13px; color: {{t.muted}}">{{zone.ownCount}}</span></span><button type="button" onClick="{{zone.addRule}}" style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: {{t.accent}}; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icons.plus}}"></path></svg>在這個區域新增規則</button></div>
+<sc-for list="{{zone.own}}" as="r" hint-placeholder-count="2">
+<div style="display: grid; grid-template-columns: 76px minmax(0, 1fr) 96px 96px 104px; align-items: center; gap: 12px; padding: 10px 18px; border-top: 1px solid {{t.border}}; font-size: 13px; line-height: 20px">
+<span><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border-radius: 12px; background: {{r.sevBg}}; color: {{r.sevColor}}; font-size: 12px; font-weight: 600; white-space: nowrap"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8" opacity="{{r.o1}}"></rect><rect x="3.6" y="5" width="2.2" height="6" rx="0.8" opacity="{{r.o2}}"></rect><rect x="7.2" y="3" width="2.2" height="8" rx="0.8" opacity="{{r.o3}}"></rect><rect x="10.8" y="0" width="2.2" height="11" rx="0.8" opacity="{{r.o4}}"></rect></svg>{{r.sevLabel}}</span></span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: {{t.text}}">{{r.name}}</span><span style="font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; line-height: 18px; color: {{t.muted}}">{{r.id}}</span></span>
+<span style="color: {{t.text2}}">{{r.type}}</span>
+<span style="font-variant-numeric: tabular-nums; color: {{r.passColor}}">{{r.pass}}</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: {{r.stColor}}"><span style="flex: none; width: 8px; height: 8px; border-radius: 50%; background: {{r.stDot}}"></span>{{r.stLabel}}</span>
+</div>
+</sc-for>
+<sc-if value="{{zone.noOwn}}" hint-placeholder-val="{{ false }}"><div style="padding: 14px 18px; border-top: 1px solid {{t.border}}; font-size: 14px; line-height: 22px; color: {{t.muted}}">這個區域沒有自己的規則，全部從上層繼承。</div></sc-if>
+</section>
+<sc-if value="{{zone.hasInh}}" hint-placeholder-val="{{ true }}">
+<section aria-label="繼承的規則" style="border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 18px"><span style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 15px; line-height: 22px; font-weight: 600; color: {{t.text}}">繼承的規則</span><span style="font-size: 13px; color: {{t.muted}}">{{zone.inhCount}}</span></span><button type="button" onClick="{{zone.toggleInh}}" aria-expanded="{{zone.inhExpanded}}" style="height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: {{t.accent}}; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">{{zone.inhBtn}}</button></div>
+<sc-if value="{{zone.showInh}}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{zone.inh}}" as="g" hint-placeholder-count="2">
+<div style="padding: 8px 18px; border-top: 1px solid {{t.border}}; background: {{t.bg}}; font-size: 12px; line-height: 18px; color: {{t.muted}}">{{g.label}}</div>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
+<div style="display: grid; grid-template-columns: 76px minmax(0, 1fr) 96px 96px 104px; align-items: center; gap: 12px; padding: 10px 18px; border-top: 1px solid {{t.border}}; font-size: 13px; line-height: 20px">
+<span><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border-radius: 12px; background: {{r.sevBg}}; color: {{r.sevColor}}; font-size: 12px; font-weight: 600; white-space: nowrap"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8" opacity="{{r.o1}}"></rect><rect x="3.6" y="5" width="2.2" height="6" rx="0.8" opacity="{{r.o2}}"></rect><rect x="7.2" y="3" width="2.2" height="8" rx="0.8" opacity="{{r.o3}}"></rect><rect x="10.8" y="0" width="2.2" height="11" rx="0.8" opacity="{{r.o4}}"></rect></svg>{{r.sevLabel}}</span></span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: {{t.text2}}">{{r.name}}</span><span style="font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; line-height: 18px; color: {{t.muted}}">{{r.id}}</span></span>
+<span style="color: {{t.text2}}">{{r.type}}</span>
+<span style="font-variant-numeric: tabular-nums; color: {{r.passColor}}">{{r.pass}}</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: {{r.stColor}}"><span style="flex: none; width: 8px; height: 8px; border-radius: 50%; background: {{r.stDot}}"></span>{{r.stLabel}}</span>
+</div>
+</sc-for>
+</sc-for>
+</sc-if>
+</section>
+</sc-if>
+<sc-if value="{{zone.hasSub}}" hint-placeholder-val="{{ false }}">
+<section aria-label="子區域另外加的規則" style="border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 18px"><span style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 15px; line-height: 22px; font-weight: 600; color: {{t.text}}">子區域另外加的規則</span><span style="font-size: 13px; color: {{t.muted}}">{{zone.subCount}}</span></span><button type="button" onClick="{{zone.toggleSub}}" aria-expanded="{{zone.subExpanded}}" style="height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: {{t.accent}}; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer">{{zone.subBtn}}</button></div>
+<sc-if value="{{zone.showSub}}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{zone.sub}}" as="g" hint-placeholder-count="2">
+<div style="padding: 8px 18px; border-top: 1px solid {{t.border}}; background: {{t.bg}}; font-size: 12px; line-height: 18px; color: {{t.muted}}">{{g.label}}</div>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
+<div style="display: grid; grid-template-columns: 76px minmax(0, 1fr) 96px 96px 104px; align-items: center; gap: 12px; padding: 10px 18px; border-top: 1px solid {{t.border}}; font-size: 13px; line-height: 20px">
+<span><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border-radius: 12px; background: {{r.sevBg}}; color: {{r.sevColor}}; font-size: 12px; font-weight: 600; white-space: nowrap"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8" opacity="{{r.o1}}"></rect><rect x="3.6" y="5" width="2.2" height="6" rx="0.8" opacity="{{r.o2}}"></rect><rect x="7.2" y="3" width="2.2" height="8" rx="0.8" opacity="{{r.o3}}"></rect><rect x="10.8" y="0" width="2.2" height="11" rx="0.8" opacity="{{r.o4}}"></rect></svg>{{r.sevLabel}}</span></span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: {{t.text}}">{{r.name}}</span><span style="font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; line-height: 18px; color: {{t.muted}}">{{r.id}}</span></span>
+<span style="color: {{t.text2}}">{{r.type}}</span>
+<span style="font-variant-numeric: tabular-nums; color: {{r.passColor}}">{{r.pass}}</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: {{r.stColor}}"><span style="flex: none; width: 8px; height: 8px; border-radius: 50%; background: {{r.stDot}}"></span>{{r.stLabel}}</span>
+</div>
+</sc-for>
+</sc-for>
+</sc-if>
+</section>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{zone.isEx}}" hint-placeholder-val="{{ false }}">
+<section aria-label="這個區域的例外" style="border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}; overflow: hidden">
+<sc-for list="{{zone.ex}}" as="e" hint-placeholder-count="3">
+<button type="button" onClick="{{e.open}}" style="display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; width: 100%; box-sizing: border-box; padding: 12px 18px; border: 0; border-top: 1px solid {{e.divider}}; background: transparent; color: {{t.text}}; font: inherit; text-align: left; cursor: pointer">
+<span style="padding-top: 1px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border-radius: 12px; background: {{e.sevBg}}; color: {{e.sevColor}}; font-size: 12px; font-weight: 600; white-space: nowrap"><svg width="13" height="11" viewBox="0 0 13 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8" opacity="{{e.o1}}"></rect><rect x="3.6" y="5" width="2.2" height="6" rx="0.8" opacity="{{e.o2}}"></rect><rect x="7.2" y="3" width="2.2" height="8" rx="0.8" opacity="{{e.o3}}"></rect><rect x="10.8" y="0" width="2.2" height="11" rx="0.8" opacity="{{e.o4}}"></rect></svg>{{e.sevLabel}}</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="min-width: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: {{t.text}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.title}}</span><span style="display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; line-height: 18px; color: {{t.muted}}"><span style="font-family: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace">{{e.id}}</span><span>{{e.zoneLabel}}</span></span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; color: {{e.stColor}}; white-space: nowrap"><span style="flex: none; width: 8px; height: 8px; border-radius: 50%; background: {{e.stDot}}"></span>{{e.stLabel}}</span><span style="font-size: 12px; line-height: 18px; color: {{t.muted}}; white-space: nowrap">{{e.date}}</span></span>
+</button>
+</sc-for>
+<sc-if value="{{zone.noEx}}" hint-placeholder-val="{{ false }}"><div style="padding: 32px 18px; text-align: center; font-size: 14px; line-height: 22px; color: {{t.muted}}">這個區域目前沒有例外。</div></sc-if>
+</section>
+</sc-if>
+<sc-if value="{{zone.isOther}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 220px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 32px 24px; border: 1.5px dashed {{t.borderStrong}}; border-radius: 12px; text-align: center"><span style="font-size: 15px; line-height: 22px; font-weight: 500; color: {{t.text2}}">{{zone.otherTitle}}</span><span style="max-width: 52ch; font-size: 13px; line-height: 20px; color: {{t.muted}}">{{zone.otherNote}}</span></div>
+</sc-if>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{isCompliance}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 600; color: {{t.text}}">合規總覽</h1>
+<p style="margin: 0; max-width: 72ch; font-size: 14px; line-height: 22px; color: {{t.text2}}">每個區域、每類規則的 golden rule 符合率。點任一格，會打開套用該區域與規則類型的 Golden rules；點例外數，會打開該區域的例外清單。</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 4px; font-size: 13px; line-height: 20px; color: {{t.muted}}"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{t.critical}}"></span>低於 85%</span><span>目標 98%</span><span>只計算已啟用的規則</span></div>
+</header>
+<section aria-label="區域與規則類型的符合率" style="min-width: 0; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.panel}}">
+<div style="overflow-x: auto"><div role="table" aria-label="區域與規則類型的符合率" style="min-width: 820px">
+<div role="row" style="display: grid; grid-template-columns: minmax(220px, 1.4fr) repeat(4, minmax(110px, 1fr)) 72px; gap: 16px; padding: 10px 18px 8px; font-size: 12px; line-height: 18px; color: {{t.muted}}"><span role="columnheader">區域</span><span role="columnheader">防火牆規則</span><span role="columnheader">Switch ACL</span><span role="columnheader">設定基準</span><span role="columnheader">整體</span><span role="columnheader">例外</span></div>
+<sc-for list="{{cm.rows}}" as="c" hint-placeholder-count="11">
+<div role="row" style="display: grid; grid-template-columns: minmax(220px, 1.4fr) repeat(4, minmax(110px, 1fr)) 72px; align-items: center; gap: 16px; padding: 8px 18px; border-top: 1px solid {{t.border}}; background: {{c.bg}}; font-size: 13px; line-height: 20px">
+<span role="rowheader" style="display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: {{c.indent}}; font-weight: {{c.weight}}; color: {{t.text}}"><sc-if value="{{c.hasIcon}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.icon}}"></path></svg></sc-if>{{c.label}}</span>
+<span role="cell"><sc-if value="{{c.fw.has}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{c.fw.pick}}" aria-label="{{c.label}} 防火牆規則 {{c.fw.text}}" style="display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; padding: 4px 0; border: 0; background: transparent; color: {{c.fw.color}}; font: inherit; font-size: 13px; text-align: left; cursor: pointer"><span style="display: flex; align-items: center; gap: 6px; font-weight: 500; font-variant-numeric: tabular-nums"><sc-if value="{{c.fw.low}}" hint-placeholder-val="{{ false }}"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{t.critical}}"></span></sc-if>{{c.fw.text}}</span><span style="position: relative; height: 4px; border-radius: 2px; background: {{t.raised}}; overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{c.fw.w}}; border-radius: 2px; background: {{c.fw.bar}}"></span></span></button></sc-if><sc-if value="{{c.fw.none}}" hint-placeholder-val="{{ false }}"><span style="color: {{t.muted}}">—</span></sc-if></span>
+<span role="cell"><sc-if value="{{c.acl.has}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{c.acl.pick}}" aria-label="{{c.label}} Switch ACL {{c.acl.text}}" style="display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; padding: 4px 0; border: 0; background: transparent; color: {{c.acl.color}}; font: inherit; font-size: 13px; text-align: left; cursor: pointer"><span style="display: flex; align-items: center; gap: 6px; font-weight: 500; font-variant-numeric: tabular-nums"><sc-if value="{{c.acl.low}}" hint-placeholder-val="{{ false }}"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{t.critical}}"></span></sc-if>{{c.acl.text}}</span><span style="position: relative; height: 4px; border-radius: 2px; background: {{t.raised}}; overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{c.acl.w}}; border-radius: 2px; background: {{c.acl.bar}}"></span></span></button></sc-if><sc-if value="{{c.acl.none}}" hint-placeholder-val="{{ false }}"><span style="color: {{t.muted}}">—</span></sc-if></span>
+<span role="cell"><sc-if value="{{c.cfg.has}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{c.cfg.pick}}" aria-label="{{c.label}} 設定基準 {{c.cfg.text}}" style="display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; padding: 4px 0; border: 0; background: transparent; color: {{c.cfg.color}}; font: inherit; font-size: 13px; text-align: left; cursor: pointer"><span style="display: flex; align-items: center; gap: 6px; font-weight: 500; font-variant-numeric: tabular-nums"><sc-if value="{{c.cfg.low}}" hint-placeholder-val="{{ false }}"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{t.critical}}"></span></sc-if>{{c.cfg.text}}</span><span style="position: relative; height: 4px; border-radius: 2px; background: {{t.raised}}; overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{c.cfg.w}}; border-radius: 2px; background: {{c.cfg.bar}}"></span></span></button></sc-if><sc-if value="{{c.cfg.none}}" hint-placeholder-val="{{ false }}"><span style="color: {{t.muted}}">—</span></sc-if></span>
+<span role="cell"><sc-if value="{{c.all.has}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{c.all.pick}}" aria-label="{{c.label}} 整體 {{c.all.text}}" style="display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; padding: 4px 0; border: 0; background: transparent; color: {{c.all.color}}; font: inherit; font-size: 13px; text-align: left; cursor: pointer"><span style="display: flex; align-items: center; gap: 6px; font-weight: 600; font-variant-numeric: tabular-nums"><sc-if value="{{c.all.low}}" hint-placeholder-val="{{ false }}"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{t.critical}}"></span></sc-if>{{c.all.text}}</span><span style="position: relative; height: 4px; border-radius: 2px; background: {{t.raised}}; overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{c.all.w}}; border-radius: 2px; background: {{c.all.bar}}"></span></span></button></sc-if><sc-if value="{{c.all.none}}" hint-placeholder-val="{{ false }}"><span style="color: {{t.muted}}">—</span></sc-if></span>
+<span role="cell"><button type="button" onClick="{{c.exPick}}" aria-label="{{c.label}} 的例外 {{c.ex}} 件" style="padding: 2px 0; border: 0; background: transparent; color: {{t.accent}}; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer">{{c.ex}}</button></span>
+</div>
+</sc-for>
+</div></div>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{isPlaceholder}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><h1 style="margin: 0; font-size: 22px; line-height: 30px; font-weight: 600; color: {{t.text}}">{{placeholder.label}}</h1><sc-if value="{{placeholder.phase}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; line-height: 18px; padding: 1px 8px; border: 1px solid {{t.borderStrong}}; border-radius: 6px; color: {{t.muted}}">{{placeholder.phase}}</span></sc-if></div>
+<p style="margin: 0; font-size: 14px; line-height: 22px; color: {{t.text2}}">{{placeholder.desc}}</p>
+</div>
+<div style="min-height: 420px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 40px 24px; border: 1.5px dashed {{t.borderStrong}}; border-radius: 12px; text-align: center">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{placeholder.icon}}"></path></svg>
+<span style="font-size: 15px; line-height: 22px; font-weight: 500; color: {{t.text2}}">{{placeholder.title}}</span>
+<span style="font-size: 13px; line-height: 20px; color: {{t.muted}}">{{placeholder.note}}</span>
+</div>
+</div>
+</sc-if>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark","section":"主題"},"page":{"editor":"enum","options":["overview","zones","compliance-overview","golden-rules","rule-new","exceptions"],"default":"overview","section":"頁面"},"scope":{"editor":"enum","options":["all","inet","dmz","cloud","azure","aws","gcp","intra","office","dc","ot"],"default":"all","section":"區域範圍"},"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+  palette(theme) {
+    if (theme === 'light') {
+      return {
+        scheme: 'light', bg: '#F3F5F8', sidebar: '#FFFFFF', panel: '#FFFFFF', raised: '#EEF1F5', activeBg: '#EDEEFB',
+        border: '#DDE3EA', borderStrong: '#C5CED9', rail: '#D3DAE3', node: '#AEB8C5',
+        text: '#15202B', text2: '#445264', muted: '#606E80',
+        accent: '#4F57D6', accentSoft: 'rgba(79,87,214,0.10)', accentRing: '#C5C8F2', shadow: '0 10px 28px rgba(21,32,43,0.14)',
+        lineControl: '#7C889A', accentFill: '#4F57D6', onAccent: '#FFFFFF',
+        critical: '#C42B3E', high: '#AE500A', medium: '#876600', low: '#5E6C80',
+        criticalBg: 'rgba(196,43,62,0.09)', highBg: 'rgba(174,80,10,0.10)', mediumBg: 'rgba(135,102,0,0.11)', lowBg: 'rgba(94,108,128,0.10)',
+        ok: '#1A7F50', okBg: 'rgba(26,127,80,0.09)', warn: '#876600'
+      };
+    }
+    return {
+      scheme: 'dark', bg: '#111821', sidebar: '#0C1219', panel: '#161F2A', raised: '#1D2835', activeBg: '#1E2439',
+      border: '#233040', borderStrong: '#2F3E51', rail: '#273445', node: '#3E4E63',
+      text: '#E6EDF5', text2: '#AEBACA', muted: '#8593A6',
+      accent: '#8B93FF', accentSoft: 'rgba(139,147,255,0.16)', accentRing: '#444B7E', shadow: '0 14px 36px rgba(0,0,0,0.5)',
+      lineControl: '#637285', accentFill: '#5B63E8', onAccent: '#FFFFFF',
+      critical: '#FF5C6C', high: '#FF9A3D', medium: '#E5C14A', low: '#8EA0B6',
+      criticalBg: 'rgba(255,92,108,0.14)', highBg: 'rgba(255,154,61,0.14)', mediumBg: 'rgba(229,193,74,0.14)', lowBg: 'rgba(142,160,182,0.14)',
+      ok: '#4CC38A', okBg: 'rgba(76,195,138,0.14)', warn: '#E5C14A'
+    };
+  }
+
+  renderVals() {
+    const s = this.state || {};
+    const theme = s.theme || this.props.theme || 'dark';
+    const t = this.palette(theme);
+    const active = s.active || this.props.page || 'overview';
+    const collapsed = !!s.collapsed;
+    const scope = s.scope || this.props.scope || 'all';
+    const scopeOpen = !!s.scopeOpen;
+
+    const icons = {
+      mark: 'M5 17L12 7l7 6',
+      markNodes: 'M7 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M14 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M21 13a2 2 0 1 1-4 0a2 2 0 1 1 4 0z',
+      overview: 'M4 4h7v7H4z M13 4h7v4h-7z M13 10h7v10h-7z M4 13h7v7H4z',
+      assets: 'M4 4.5h16v6H4z M4 13.5h16v6H4z M8 7.5h.01 M8 16.5h.01',
+      vuln: 'M12 3l7.5 3v5.5c0 4.4-3.1 7.9-7.5 9.5-4.4-1.6-7.5-5.1-7.5-9.5V6z M12 8v4.5 M12 15.5h.01',
+      tasks: 'M9 3.5h6v3H9z M7 5H5v15.5h14V5h-2 M8.5 13.5l2.5 2.5 4.5-5',
+      network: 'M8 6a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M20 6a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M14 18a2 2 0 1 1-4 0a2 2 0 1 1 4 0z M8 6h8 M7 7.8l3.9 8.4 M17 7.8l-3.9 8.4',
+      compliance: 'M7 3h7l4 4v14H7z M14 3v4h4 M10 14l2 2 3.5-3.5',
+      exposure: 'M20 12a8 8 0 1 1-16 0a8 8 0 1 1 16 0z M12 2v4 M12 18v4 M2 12h4 M18 12h4 M12 12h.01',
+      admin: 'M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 5v4 M9 15v4',
+      chevronDown: 'M7 10l5 5 5-5',
+      chevronRight: 'M10 7l5 5-5 5',
+      search: 'M17 11a6 6 0 1 1-12 0a6 6 0 1 1 12 0z M20 20l-4.6-4.6',
+      bell: 'M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z M10 20.5a2 2 0 0 0 4 0',
+      sun: 'M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0z M12 2.5v2 M12 19.5v2 M2.5 12h2 M19.5 12h2 M5.3 5.3l1.4 1.4 M17.3 17.3l1.4 1.4 M5.3 18.7l1.4-1.4 M17.3 6.7l1.4-1.4',
+      moon: 'M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z',
+      globe: 'M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0z M3 12h18 M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z',
+      database: 'M4.5 6c0-1.6 3.4-3 7.5-3s7.5 1.4 7.5 3-3.4 3-7.5 3-7.5-1.4-7.5-3z M4.5 6v12c0 1.6 3.4 3 7.5 3s7.5-1.4 7.5-3V6 M4.5 12c0 1.6 3.4 3 7.5 3s7.5-1.4 7.5-3',
+      collapse: 'M4 4h16v16H4z M9.5 4v16 M16 9.5L13.5 12l2.5 2.5',
+      expand: 'M4 4h16v16H4z M9.5 4v16 M13.5 9.5L16 12l-2.5 2.5',
+      check: 'M5 12.5l4.5 4.5L19 7.5',
+      layers: 'M12 3l9 5-9 5-9-5z M3 13l9 5 9-5',
+      gauge: 'M4 17a8 8 0 1 1 16 0 M12 17l4.5-5.5 M12 17h.01',
+      plus: 'M12 5v14 M5 12h14',
+      close: 'M6 6l12 12 M18 6L6 18',
+      refresh: 'M20 12a8 8 0 1 1-2.34-5.66 M20 4v4h-4',
+      download: 'M12 4v11 M7 10l5 5 5-5 M5 20h14',
+      success: 'M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0z M8 12.5l2.7 2.7L16 10',
+      flag: 'M5 21V4 M5 4h11l-2.5 4 2.5 4H5',
+      building: 'M4 21V4.5L12 2v19 M12 8.5h8V21 M3 21h18 M7 7h2 M7 11h2 M7 15h2 M15 12h2 M15 16h2',
+      warning: 'M12 4l9 16H3z M12 10v4 M12 17h.01'
+    };
+
+    const nav = [
+      { id: 'assets', label: '資產', icon: icons.assets, items: [
+        { id: 'inventory', label: '資產清冊', desc: '整合 CrowdStrike、三朵雲、AD／Entra ID、CMDB 與 NDR 的統一資產清單' },
+        { id: 'zones', label: '網路區域', desc: '全站共用的區域樹，資產、golden rule 與例外都依區域歸類' },
+        { id: 'coverage', label: '覆蓋率與盲區', desc: '找出沒有 EDR、沒有負責人或不在弱點掃描範圍的資產' },
+        { id: 'identity', label: '身分解析審核', badge: '12', hint: '12 筆待審核', desc: '規則無法自動判斷的資產合併與負責人衝突' }
+      ] },
+      { id: 'tasks', label: '任務', icon: icons.tasks, items: [
+        { id: 'remediation', label: '修補任務', badge: '8', tone: 'danger', hint: '8 項已逾期', desc: '派送到各 ITSM 的任務、SLA 狀態與負責人' },
+        { id: 'verification', label: '重掃驗證', desc: '負責人回報修補後的重掃結果，失敗的任務會重新開啟' }
+      ] },
+      { id: 'exc', label: '例外管理', icon: icons.flag, items: [
+        { id: 'exceptions', label: '例外清單', badge: '5', hint: '5 件待審核', desc: '各領域的例外申請、審核與到期追蹤' },
+        { id: 'exception-policy', label: '例外規則', desc: '各嚴重度可申請的最長期限、核准層級與補償控制要求' },
+        { id: 'exception-report', label: '例外報表', desc: '各單位、各來源的例外數量與到期情形' }
+      ] },
+      { id: 'vuln', section: '曝險管理', label: '弱點與修補', icon: icons.vuln, items: [
+        { id: 'risk', label: '風險排序', desc: '依修補動作分組的優先順序，以及每個分數的組成' },
+        { id: 'early', label: '早期預警', badge: '3', hint: '3 則新預警', desc: '新公告或 KEV 進來時，依軟體版本比對出受影響的資產' },
+        { id: 'eol', label: 'EoL 管理', desc: '已經或即將停止支援的作業系統與軟體' }
+      ] },
+      { id: 'network', label: '網路', icon: icons.network, items: [
+        { id: 'zones', label: 'Zone 政策矩陣', desc: '各 zone 之間的允許關係' },
+        { id: 'paths', label: '路徑查詢', phase: 'Phase 2', desc: '兩個 IP 或資產之間能怎麼連、會經過哪些設備' },
+        { id: 'whatif', label: 'What-if 分析', phase: 'Phase 2', desc: '規則變更前，先預估會打開哪些連線' }
+      ] },
+      { id: 'exposure', label: '曝險分析', icon: icons.exposure, items: [
+        { id: 'attack', label: '攻擊路徑', phase: 'Phase 3', desc: '結合可達性、弱點與威脅情資的多跳攻擊路徑' },
+        { id: 'choke', label: '關鍵節點', phase: 'Phase 3', desc: '修補後能切斷最多攻擊路徑的資產' }
+      ] },
+      { id: 'compliance', section: '治理、風險與合規', label: '合規', icon: icons.compliance, items: [
+        { id: 'compliance-overview', label: '合規總覽', desc: '各框架與控制項的符合狀況' },
+        { id: 'golden-rules', label: 'Golden rules', badge: '2', hint: '2 條規則待審核', desc: '網路設備與防火牆必須符合的設定規則' },
+        { id: 'results', label: '檢核結果', badge: '21', tone: 'danger', hint: '21 台設備不符合', desc: '每台設備違反了哪些規則，以及違反的設定內容' },
+        { id: 'evidence', label: '稽核證據', desc: '稽核需要的檢核紀錄與匯出報告' },
+        { id: 'configdiff', label: '設定版本差異', desc: '網路設備設定的備份與版本比對' }
+      ] },
+      { id: 'policy', label: '政策與控制項', icon: icons.layers, items: [
+        { id: 'policies', label: '政策與標準', desc: '公司的資安政策、標準與作業程序' },
+        { id: 'controls', label: '控制項庫', desc: '控制項的定義、負責人與檢核方式' },
+        { id: 'frameworks', label: '框架對應', desc: '控制項對應到 ISO 27001、NIST 等框架與法規的情形' }
+      ] },
+      { id: 'riskmgmt', label: '風險', icon: icons.gauge, items: [
+        { id: 'register', label: '風險登錄', desc: '已識別的風險、等級、負責人與處理計畫' },
+        { id: 'assessment', label: '風險評估', desc: '定期評估與單點評估的紀錄' }
+      ] },
+      { id: 'admin', section: '平台', label: '管理', icon: icons.admin, items: [
+        { id: 'sources', label: '資料源', desc: '各 connector 的同步狀態、筆數與錯誤' },
+        { id: 'roles', label: '角色與權限', desc: 'Console 角色與可以看到的資料範圍' },
+        { id: 'rules', label: '規則設定', desc: '風險評分、SLA 天數與 crown jewels 定義' },
+        { id: 'audit', label: '稽核日誌', desc: '誰在什麼時間做了什麼操作' }
+      ] }
+    ];
+
+    const openWith = (prev, gid, value) => {
+      const o = Object.assign({}, DEFAULT_OPEN, (prev && prev.open) || {});
+      if (gid) o[gid] = value === undefined ? true : value;
+      return o;
+    };
+    const go = (id, gid) => this.setState((prev) => ({ active: id, open: openWith(prev, gid), scopeOpen: false }));
+
+    const navActive = active === 'rule-new' ? 'golden-rules' : active;
+    let page = null;
+    let curSection = '';
+    nav.forEach((g) => {
+      if (g.section) curSection = g.section;
+      g.sec = curSection;
+      g.items.forEach((it) => {
+        if (it.id === navActive) page = { groupId: g.id, section: g.sec, group: g.label, icon: g.icon, label: it.label, desc: it.desc, phase: it.phase || '' };
+      });
+    });
+    const isOverview = !page;
+    const isGoldenRules = active === 'golden-rules';
+    const isRuleEditor = active === 'rule-new';
+    const isExceptions = active === 'exceptions';
+    const isZones = active === 'zones';
+    const isCompliance = active === 'compliance-overview';
+    const DEFAULT_OPEN = page ? { [page.groupId]: true } : { compliance: true };
+    const open = Object.assign({}, DEFAULT_OPEN, s.open || {});
+
+    const ov = {
+      ariaCurrent: isOverview ? 'page' : undefined,
+      bg: isOverview ? t.activeBg : 'transparent',
+      color: isOverview ? t.text : t.text2,
+      weight: isOverview ? 600 : 500,
+      iconColor: isOverview ? t.accent : t.text2,
+      pick: () => go('overview', '')
+    };
+
+    const groups = nav.map((g) => {
+      const isOpen = !!open[g.id];
+      const hasActive = !!page && page.groupId === g.id;
+      const hasBadge = g.items.some((it) => !!it.badge);
+      const hasDanger = g.items.some((it) => it.tone === 'danger');
+      const items = g.items.map((it) => {
+        const on = it.id === navActive;
+        const danger = it.tone === 'danger';
+        return {
+          label: it.label, phase: it.phase || '', badge: it.badge || '', hint: it.hint || it.label,
+          ariaCurrent: on ? 'page' : undefined,
+          bg: on ? t.activeBg : 'transparent',
+          color: on ? t.text : (it.phase ? t.muted : t.text2),
+          weight: on ? 600 : 400,
+          nodeBg: on ? t.accent : (it.phase ? t.sidebar : t.node),
+          nodeBorder: on ? t.accent : (it.phase ? t.muted : t.node),
+          nodeRing: on ? t.accentRing : t.sidebar,
+          badgeBg: danger ? t.criticalBg : t.accentSoft,
+          badgeColor: danger ? t.critical : t.accent,
+          pick: () => go(it.id, g.id)
+        };
+      });
+      return {
+        label: g.label, icon: g.icon, items: items, section: g.section || '',
+        open: isOpen, ariaExpanded: isOpen ? 'true' : 'false',
+        chevron: isOpen ? icons.chevronDown : icons.chevronRight,
+        color: hasActive ? t.text : t.text2,
+        iconColor: hasActive ? t.accent : t.muted,
+        showDot: hasBadge && !isOpen,
+        dotColor: hasDanger ? t.critical : t.accent,
+        railBg: hasActive ? t.activeBg : 'transparent',
+        railIcon: hasActive ? t.accent : t.text2,
+        railDot: hasBadge,
+        toggle: () => this.setState((prev) => {
+          const cur = Object.assign({}, DEFAULT_OPEN, (prev && prev.open) || {});
+          return { open: openWith(prev, g.id, !cur[g.id]) };
+        }),
+        railPick: () => this.setState((prev) => ({ collapsed: false, open: openWith(prev, g.id) }))
+      };
+    });
+
+    // ---------- 網路區域：全站共用的範圍 ----------
+    const zoneDefs = [
+      { id: 'all', label: '全部區域', parent: '', desc: '所有區域共用的規則放在這裡，每個區域都會繼承。' },
+      { id: 'inet', label: 'Internet-facing', parent: 'all', icon: icons.globe, desc: '面向網際網路的區域，對外連線的規則比內部嚴格。' },
+      { id: 'dmz', label: 'DMZ', parent: 'inet', desc: '對外服務所在的網段，只允許必要的對外連線。' },
+      { id: 'cloud', label: 'Cloud', parent: 'inet', desc: '公有雲上的工作負載，用安全群組控管連線。' },
+      { id: 'azure', label: 'Azure', parent: 'cloud', desc: 'Azure 訂閱中的虛擬網路與 NSG。' },
+      { id: 'aws', label: 'AWS', parent: 'cloud', desc: 'AWS 帳號中的 VPC 與安全群組。' },
+      { id: 'gcp', label: 'GCP', parent: 'cloud', desc: 'GCP 專案中的 VPC 與防火牆規則。' },
+      { id: 'intra', label: 'Intranet', parent: 'all', icon: icons.building, desc: '公司內部網路，包含辦公室、資料中心與 OT。' },
+      { id: 'office', label: 'Office', parent: 'intra', desc: '員工與訪客使用的辦公網段，包含分公司。' },
+      { id: 'dc', label: 'Data center', parent: 'intra', desc: '伺服器與核心網路設備所在的資料中心。' },
+      { id: 'ot', label: 'OT', parent: 'intra', desc: '生產線與工控設備的網段，只允許指定的管理連線。' }
+    ];
+    const zmap = {};
+    zoneDefs.forEach((z) => { zmap[z.id] = z; });
+    const zParents = (id) => {
+      const out = [];
+      let p = zmap[id] ? zmap[id].parent : '';
+      while (p) { out.unshift(p); p = zmap[p].parent; }
+      return out;
+    };
+    const zKids = (id) => zoneDefs.filter((z) => z.parent === id).map((z) => z.id);
+    const zDesc = (id) => {
+      const out = [];
+      const walk = (x) => zKids(x).forEach((k) => { out.push(k); walk(k); });
+      walk(id);
+      return out;
+    };
+    const LEAVES = ['dmz', 'azure', 'aws', 'gcp', 'office', 'dc', 'ot'];
+    const ONPREM = ['dmz', 'office', 'dc', 'ot'];
+    const zLeaves = (id) => (LEAVES.indexOf(id) >= 0 ? [id] : zDesc(id).filter((x) => LEAVES.indexOf(x) >= 0));
+    const zPath = (id) => zParents(id).filter((p) => p !== 'all').concat([id]).map((x) => zmap[x].label).join(' › ');
+    const zArea = (id) => {
+      const chain = zParents(id).concat([id]);
+      return chain.indexOf('inet') >= 0 ? 'inet' : (chain.indexOf('intra') >= 0 ? 'intra' : '');
+    };
+    const scopeZ = zmap[scope] ? scope : 'all';
+    const scopeLeaves = zLeaves(scopeZ);
+    const scopeLabel = zPath(scopeZ);
+    const setScope = (id) => this.setState({ scope: id, scopeOpen: false });
+    const scopes = zoneDefs.map((z) => {
+      const on = z.id === scopeZ;
+      const depth = zParents(z.id).length;
+      return {
+        label: z.label, selected: on, pressed: on ? 'true' : 'false',
+        indent: (10 + depth * 16) + 'px', weight: depth <= 1 ? 600 : 400, hasIcon: !!z.icon, icon: z.icon || '',
+        bg: on ? t.activeBg : 'transparent', color: on ? t.text : t.text2,
+        pick: () => setScope(z.id)
+      };
+    });
+
+    const srcData = [
+      { name: 'CrowdStrike', st: 'ok', time: '5 分鐘前' },
+      { name: 'NDR', st: 'ok', time: '5 分鐘前' },
+      { name: '防火牆管理系統', st: 'ok', time: '1 小時前' },
+      { name: 'Azure', st: 'ok', time: '15 分鐘前' },
+      { name: 'AWS', st: 'ok', time: '15 分鐘前' },
+      { name: 'GCP', st: 'warn', time: '延遲 2 小時' },
+      { name: 'AD／Entra ID', st: 'ok', time: '30 分鐘前' },
+      { name: 'CMDB（伺服器）', st: 'ok', time: '今天 06:00' },
+      { name: '弱點掃描', st: 'error', time: '同步失敗' },
+      { name: 'ITSM（伺服器）', st: 'ok', time: '10 分鐘前' }
+    ];
+    const stColor = { ok: t.ok, warn: t.warn, error: t.critical };
+    const sources = srcData.map((d) => ({ name: d.name, time: d.time, dot: stColor[d.st], timeColor: d.st === 'ok' ? t.muted : stColor[d.st] }));
+    const issues = srcData.filter((d) => d.st !== 'ok').length;
+    const hasError = srcData.some((d) => d.st === 'error');
+    const srcColor = issues ? (hasError ? t.critical : t.warn) : t.ok;
+
+    const sev = {
+      critical: { label: '嚴重', c: t.critical, bg: t.criticalBg, n: 4 },
+      high: { label: '高', c: t.high, bg: t.highBg, n: 3 },
+      medium: { label: '中', c: t.medium, bg: t.mediumBg, n: 2 },
+      low: { label: '低', c: t.low, bg: t.lowBg, n: 1 }
+    };
+    const due = {
+      ok: { c: t.text2, dot: t.node }, warn: { c: t.warn, dot: t.warn },
+      danger: { c: t.critical, dot: t.critical }, paused: { c: t.muted, dot: t.muted }
+    };
+    const rowData = [
+      { action: '升級 OpenSSL 至修補版本', tag: 'KEV', assets: '47 台', sev: 'critical', due: '剩 5 天', tone: 'warn', owner: '基礎架構組' },
+      { action: '更新 VPN 閘道韌體', tag: 'KEV', assets: '2 台', sev: 'critical', due: '剩 2 天', tone: 'warn', owner: '網路組' },
+      { action: '移除 any 到 any 的允許規則', tag: 'Golden rule', assets: '2 台', sev: 'critical', due: '剩 3 天', tone: 'warn', owner: '網路組' },
+      { action: '汰換 Windows Server 2012 R2', tag: 'EoL', assets: '9 台', sev: 'high', due: '逾期 3 天', tone: 'danger', owner: '伺服器組' },
+      { action: '更新 Chrome 瀏覽器', tag: '', assets: '312 台', sev: 'high', due: '剩 12 天', tone: 'ok', owner: '桌面支援組' },
+      { action: '停用 SMBv1', tag: '', assets: '18 台', sev: 'medium', due: '剩 40 天', tone: 'ok', owner: '伺服器組' },
+      { action: '隱藏網頁伺服器版本資訊', tag: '', assets: '6 台', sev: 'low', due: '例外至 11/30', tone: 'paused', owner: '應用系統組' }
+    ];
+    const rows = rowData.map((r) => {
+      const m = sev[r.sev];
+      const d = due[r.tone];
+      return {
+        action: r.action, tag: r.tag, assets: r.assets, due: r.due, owner: r.owner,
+        sevLabel: m.label, sevColor: m.c, sevBg: m.bg,
+        o1: 1, o2: m.n >= 2 ? 1 : 0.28, o3: m.n >= 3 ? 1 : 0.28, o4: m.n >= 4 ? 1 : 0.28,
+        dueColor: d.c, dueDot: d.dot
+      };
+    });
+
+    const metrics = [
+      { label: '資產覆蓋率', value: '87%', note: '目標 95%', caption: '有 EDR 或弱點掃描覆蓋的資產比例', segs: [{ w: '87%', c: t.accent }], hasTarget: true, target: '95%' },
+      { label: '高風險曝險', value: '142', note: '嚴重 23、高 119', caption: '需要優先修補的弱點組合', segs: [{ w: '16%', c: t.critical }, { w: '84%', c: t.high }], hasTarget: false, target: '0%' },
+      { label: '修補 SLA 達成率', value: '76%', note: '目標 90%', caption: '本季到期的修補任務', segs: [{ w: '76%', c: t.accent }], hasTarget: true, target: '90%' },
+      { label: '設定合規率', value: '94%', note: '目標 98%', caption: '已啟用 golden rule 的檢核通過比例', segs: [{ w: '94%', c: t.accent }], hasTarget: true, target: '98%' }
+    ].map((m, i) => Object.assign(m, { divider: i === 0 ? 'transparent' : t.border }));
+
+    // ---------- GRC：Golden rules 規則庫 ----------
+    const glyph = (n) => ({ o1: 1, o2: n >= 2 ? 1 : 0.28, o3: n >= 3 ? 1 : 0.28, o4: n >= 4 ? 1 : 0.28 });
+    const grTab = s.grTab || 'all';
+    const grView = s.grView || 'zone';
+    const typeLabel = { fw: '防火牆規則', acl: 'Switch ACL', cfg: '設定基準' };
+    const unitOf = { fw: '台防火牆', sw: '台交換器', net: '台網路設備', fwsg: '台防火牆', sg: '' };
+    // 每條規則定義在一個區域（zone），r 是各末層區域的 [檢核對象數, 不符合數]
+    const grData = [
+      { id: 'GR-FW-001', name: '禁止 any 到 any 的允許規則', type: 'fw', zone: 'all', k: 'fwsg', sev: 'critical', ctrl: 'A.8.20', status: 'on', r: { dmz: [10, 1], azure: [40, 1], aws: [32, 0], gcp: [12, 0], office: [6, 0], dc: [26, 1], ot: [4, 0] } },
+      { id: 'GR-FW-003', name: '規則註解必須包含工單號與到期日', type: 'fw', zone: 'all', k: 'fw', sev: 'medium', ctrl: 'A.8.32', status: 'on', r: { dmz: [10, 4], office: [6, 2], dc: [26, 8], ot: [4, 1] } },
+      { id: 'GR-CFG-001', name: '停用 Telnet，只允許 SSHv2', type: 'cfg', zone: 'all', k: 'net', sev: 'high', ctrl: 'A.8.20', status: 'on', r: { dmz: [16, 0], office: [150, 3], dc: [80, 1], ot: [14, 1] } },
+      { id: 'GR-CFG-002', name: 'NTP 必須指向內部時間伺服器', type: 'cfg', zone: 'all', k: 'net', sev: 'low', ctrl: 'A.8.17', status: 'review', r: { dmz: [16, 0], office: [150, 0], dc: [80, 0], ot: [14, 0] } },
+      { id: 'GR-FW-002', name: '對外開放的規則必須記錄日誌', type: 'fw', zone: 'inet', k: 'fwsg', sev: 'high', ctrl: 'A.8.15', status: 'on', r: { dmz: [10, 2], azure: [40, 2], aws: [32, 1], gcp: [12, 1] } },
+      { id: 'GR-FW-007', name: '只允許從網際網路進 80、443', type: 'fw', zone: 'dmz', k: 'fw', sev: 'critical', ctrl: 'A.8.20', status: 'on', r: { dmz: [10, 1] } },
+      { id: 'GR-FW-008', name: '不得主動連往內部網段', type: 'fw', zone: 'dmz', k: 'fw', sev: 'high', ctrl: 'A.8.22', status: 'on', r: { dmz: [10, 0] } },
+      { id: 'GR-CLD-001', name: '管理埠不得對 0.0.0.0/0 開放', type: 'fw', zone: 'cloud', k: 'sg', sev: 'critical', ctrl: 'A.8.20', status: 'on', r: { azure: [40, 3], aws: [32, 2], gcp: [12, 0] } },
+      { id: 'GR-CLD-002', name: 'NSG 必須啟用流量記錄', type: 'cfg', zone: 'azure', k: 'sg', sev: 'medium', ctrl: 'A.8.15', status: 'on', r: { azure: [40, 7] } },
+      { id: 'GR-ACL-001', name: 'VTY 只允許從管理網段登入', type: 'acl', zone: 'intra', k: 'sw', sev: 'high', ctrl: 'A.8.20', status: 'on', r: { office: [144, 5], dc: [54, 2], ot: [10, 1] } },
+      { id: 'GR-ACL-003', name: 'ACL 結尾必須明確拒絕並記錄', type: 'acl', zone: 'intra', k: 'sw', sev: 'medium', ctrl: 'A.8.20', status: 'change', r: { office: [144, 18], dc: [54, 4], ot: [10, 2] } },
+      { id: 'GR-ACL-005', name: '使用者網段不得存取伺服器管理介面', type: 'acl', zone: 'office', k: 'sw', sev: 'high', ctrl: 'A.8.22', status: 'on', r: { office: [144, 3] } },
+      { id: 'GR-ACL-002', name: '一般網段不得存取管理 VLAN', type: 'acl', zone: 'dc', k: 'sw', sev: 'critical', ctrl: 'A.8.22', status: 'on', r: { dc: [54, 0] } },
+      { id: 'GR-FW-009', name: '伺服器區只接受指定來源', type: 'fw', zone: 'dc', k: 'fw', sev: 'high', ctrl: 'A.8.22', status: 'on', r: { dc: [26, 2] } },
+      { id: 'GR-FW-004', name: '只允許指定的管理連線', type: 'fw', zone: 'ot', k: 'fw', sev: 'critical', ctrl: 'A.8.22', status: 'on', r: { ot: [4, 0] } }
+    ];
+    const ruleIn = (rule, leaves) => {
+      let tot = 0; let fail = 0; let on = 0; let cl = 0;
+      leaves.forEach((lf) => {
+        const v = rule.r[lf];
+        if (!v) return;
+        tot += v[0]; fail += v[1];
+        if (ONPREM.indexOf(lf) >= 0) on += v[0]; else cl += v[0];
+      });
+      return { tot: tot, fail: fail, on: on, cl: cl };
+    };
+    const targetText = (k, st) => {
+      const parts = [];
+      if (st.on > 0) parts.push(st.on + ' ' + unitOf[k]);
+      if (st.cl > 0) parts.push(st.cl + ' 個安全群組');
+      return parts.join('、');
+    };
+    const statusInfo = {
+      on: { label: '啟用', dot: t.ok, color: t.text2 },
+      change: { label: '變更待審核', dot: t.warn, color: t.warn },
+      review: { label: '待審核', dot: t.warn, color: t.warn }
+    };
+    const relTag = (zid) => {
+      if (scopeZ === 'all') return '';
+      if (zid === scopeZ) return '本區域';
+      if (zParents(scopeZ).indexOf(zid) >= 0) return '繼承';
+      return '子區域';
+    };
+    const grScoped = grData.map((r) => Object.assign({}, r, { st: ruleIn(r, scopeLeaves) })).filter((r) => r.st.tot > 0);
+    const grTyped = grScoped.filter((r) => grTab === 'all' || r.type === grTab);
+    const toRow = (r) => {
+      const m = sev[r.sev];
+      const sti = statusInfo[r.status];
+      const live = r.status !== 'review';
+      const ok = r.st.tot - r.st.fail;
+      return Object.assign({
+        isRow: true, isHeader: false,
+        id: r.id, name: r.name, type: typeLabel[r.type], ctrl: r.ctrl,
+        zoneLabel: zmap[r.zone].label, zonePath: zPath(r.zone), scope: targetText(r.k, r.st),
+        sevLabel: m.label, sevColor: m.c, sevBg: m.bg,
+        live: live, notLive: !live,
+        pass: ok + '/' + r.st.tot, passW: Math.round(ok * 100 / r.st.tot) + '%', passColor: r.st.fail === 0 ? t.ok : t.accent,
+        failLink: live && r.st.fail > 0, failText: !live || r.st.fail === 0, failLabel: live ? '0' : '—', fail: String(r.st.fail),
+        openResults: () => go('results', 'compliance'),
+        stLabel: sti.label, stDot: sti.dot, stColor: sti.color
+      }, glyph(m.n));
+    };
+    let grRows = [];
+    if (grView === 'zone') {
+      zoneDefs.forEach((z) => {
+        const inZone = grTyped.filter((r) => r.zone === z.id);
+        if (!inZone.length) return;
+        const ps = zParents(z.id).filter((p) => p !== 'all').map((p) => zmap[p].label);
+        grRows.push({ isHeader: true, isRow: false, hLabel: z.label, hParent: ps.length ? ps.join(' › ') + ' ›' : '', hTag: relTag(z.id), hCount: inZone.length + ' 條' });
+        inZone.forEach((r) => grRows.push(toRow(r)));
+      });
+    } else {
+      grRows = grTyped.map(toRow);
+    }
+    const grCount = (k) => grScoped.filter((r) => k === 'all' || r.type === k).length;
+    const grTabs = [['all', '全部'], ['fw', '防火牆規則'], ['acl', 'Switch ACL'], ['cfg', '設定基準']].map((p) => {
+      const on = grTab === p[0];
+      return {
+        label: p[1], count: String(grCount(p[0])), selected: on ? 'true' : 'false',
+        color: on ? t.text : t.text2, weight: on ? 600 : 500, bar: on ? t.accent : 'transparent',
+        pick: () => this.setState({ grTab: p[0] })
+      };
+    });
+    const grViews = [['zone', '依區域分組'], ['list', '清單']].map((p) => {
+      const on = grView === p[0];
+      return {
+        label: p[1], pressed: on ? 'true' : 'false', bg: on ? t.activeBg : 'transparent', color: on ? t.text : t.text2,
+        ring: on ? 'inset 0 0 0 1px ' + t.borderStrong : 'none', pick: () => this.setState({ grView: p[0] })
+      };
+    });
+    let sTot = 0;
+    let sFail = 0;
+    const bySev = { critical: 0, high: 0, medium: 0, low: 0 };
+    grScoped.filter((r) => r.status !== 'review').forEach((r) => { sTot += r.st.tot; sFail += r.st.fail; bySev[r.sev] += r.st.fail; });
+    const sRate = sTot ? Math.round((sTot - sFail) * 100 / sTot) : 100;
+    const ownN = grScoped.filter((r) => r.zone === scopeZ).length;
+    const inhN = grScoped.filter((r) => zParents(scopeZ).indexOf(r.zone) >= 0).length;
+    const subN = grScoped.length - ownN - inhN;
+    const pendN = grScoped.filter((r) => r.status !== 'on').length;
+    const sevKeys = ['critical', 'high', 'medium', 'low'];
+    const sevNote = sevKeys.filter((k) => bySev[k] > 0).map((k) => sev[k].label + ' ' + bySev[k]).join('、') || '沒有不符合';
+    const sevSegs = sevKeys.filter((k) => bySev[k] > 0).map((k) => ({ w: Math.round(bySev[k] * 100 / sFail) + '%', c: sev[k].c }));
+    const ruleNote = scopeZ === 'all' ? '共用 ' + ownN + '、各區域 ' + subN : '本區域 ' + ownN + '、繼承 ' + inhN + (subN ? '、子區域 ' + subN : '');
+    const grMetrics = [
+      { label: '符合率', value: sRate + '%', note: '目標 98%', caption: '已啟用規則的檢核通過比例', hasMeter: true, segs: [{ w: sRate + '%', c: t.accent }], hasTarget: true, target: '98%' },
+      { label: '不符合的項目', value: String(sFail), note: sevNote, caption: '依規則嚴重度', hasMeter: sFail > 0, segs: sevSegs, hasTarget: false, target: '0%' },
+      { label: '適用的規則', value: String(grScoped.length), note: ruleNote, caption: '下層繼承上層的規則，只加自己的', hasMeter: false, segs: [], hasTarget: false, target: '0%' },
+      { label: '待審核的規則', value: String(pendN), note: pendN ? '最久 3 天' : '沒有待審核', caption: '新規則與規則變更都要先經過核准', hasMeter: false, segs: [], hasTarget: false, target: '0%' }
+    ].map((m, i) => Object.assign(m, { divider: i === 0 ? 'transparent' : t.border }));
+    const flash = s.grFlash || null;
+    const gr = {
+      rows: grRows, tabs: grTabs, views: grViews, metrics: grMetrics,
+      footer: '顯示 ' + grTyped.length + ' 條規則，其中 ' + grTyped.filter((r) => r.status !== 'review').length + ' 條已啟用' + (scopeZ === 'all' ? '' : '，都會套用到 ' + scopeLabel),
+      flashOn: !!flash, flash: flash || { title: '', text: '' },
+      dismiss: () => this.setState({ grFlash: null }),
+      newRule: () => this.setState((prev) => ({ active: 'rule-new', ruleType: 'fw', ruleSev: null, edScope: scopeZ === 'all' ? null : [scopeZ], edRecalc: null, grFlash: null, scopeOpen: false, open: openWith(prev, 'compliance') }))
+    };
+
+    // ---------- GRC：新增規則 ----------
+    const L = (xs) => xs.map((x) => ({ label: x }));
+    const ruleType = s.ruleType || 'fw';
+    const samples = {
+      fw: {
+        id: 'GR-FW-005', name: '禁止從網際網路直接連到伺服器區的 RDP 與 SMB', sev: 'critical',
+        desc: '伺服器區的遠端桌面與檔案分享，只能從 VPN 或管理網段進入。',
+        zones: ['dmz'], kind: 'fwsg', must: '', mustNot: '',
+        controls: L(['ISO 27001:2022 A.8.20 網路安全', 'ISO 27001:2022 A.8.22 網路區隔', 'NIST SP 800-53 SC-7 邊界保護']),
+        fix: '刪除這條規則，或改成只允許從 VPN 網段進入，並在註解寫上工單號。',
+        a: '4', aUnit: '條防火牆規則違反', b: '3', bUnit: '台防火牆',
+        summary: '在 DMZ 10 台防火牆的 1,210 條規則中，有 4 條同時符合所有條件。',
+        examples: [
+          { dev: 'FW-EDGE-01', ref: '規則 #142', ev: '網際網路 → 伺服器區　TCP 3389　允許' },
+          { dev: 'FW-EDGE-01', ref: '規則 #143', ev: '網際網路 → 伺服器區　TCP 445　允許' },
+          { dev: 'FW-EDGE-02', ref: '規則 #87', ev: '網際網路 → 伺服器區　TCP 3389　允許' }
+        ],
+        task: '啟用後會為 3 台防火牆建立修補任務，指派給網路組。'
+      },
+      acl: {
+        id: 'GR-ACL-004', name: '訪客網段不得存取內部網路', sev: 'high',
+        desc: '接入交換器的訪客 VLAN 只能連到網際網路，不能存取公司內部網段。',
+        zones: ['office'], kind: 'sw',
+        must: 'ip access-list extended GUEST-IN\n deny ip 198.51.100.0 0.0.0.255 203.0.113.0 0.0.0.255\n permit ip 198.51.100.0 0.0.0.255 any',
+        mustNot: 'permit ip any any',
+        controls: L(['ISO 27001:2022 A.8.22 網路區隔', 'NIST SP 800-53 AC-4 資訊流控制']),
+        fix: '在 GUEST-IN 加上拒絕內部網段的項目，並移除 permit ip any any。',
+        a: '8', aUnit: '台交換器違反', b: '2', bUnit: '台出現 any any',
+        summary: '在 Office 的 144 台交換器中，6 台缺少必要的 ACL 項目，2 台出現 permit ip any any。',
+        examples: [
+          { dev: 'SW-ACC-3F-02', ref: '缺少', ev: 'deny ip 198.51.100.0 0.0.0.255 203.0.113.0 0.0.0.255' },
+          { dev: 'SW-ACC-5F-01', ref: '第 12 行', ev: 'permit ip any any' },
+          { dev: 'SW-ACC-B1-04', ref: '缺少', ev: 'ip access-list extended GUEST-IN' }
+        ],
+        task: '啟用後會為 8 台交換器建立修補任務，指派給網路組。'
+      },
+      cfg: {
+        id: 'GR-CFG-003', name: 'SNMP 不得使用預設 community', sev: 'high',
+        desc: '網路設備的 SNMP 不能使用 public、private 這類預設字串，一律改用 SNMPv3。',
+        zones: ['all'], kind: 'net',
+        must: 'snmp-server group SNMPV3-RO v3 priv',
+        mustNot: 'snmp-server community public\nsnmp-server community private',
+        controls: L(['ISO 27001:2022 A.8.9 組態管理', 'NIST SP 800-53 CM-6 組態設定']),
+        fix: '移除預設 community，改用 SNMPv3 並啟用加密。',
+        a: '14', aUnit: '台設備違反', b: '3', bUnit: '台使用預設 community',
+        summary: '在 260 台網路設備中，3 台使用預設 community，11 台缺少 SNMPv3 設定。',
+        examples: [
+          { dev: 'SW-ACC-2F-07', ref: '第 88 行', ev: 'snmp-server community public RO' },
+          { dev: 'RT-BR-03', ref: '第 41 行', ev: 'snmp-server community private RW' },
+          { dev: 'SW-CORE-02', ref: '缺少', ev: 'snmp-server group SNMPV3-RO v3 priv' }
+        ],
+        task: '啟用後會為 14 台設備建立修補任務，指派給網路組。'
+      }
+    };
+    const rs = samples[ruleType];
+    const ruleSev = s.ruleSev || rs.sev;
+    const typeDefs = [
+      { id: 'fw', label: '防火牆規則', desc: '檢查防火牆政策裡的每一條規則', icon: icons.network },
+      { id: 'acl', label: 'Switch ACL', desc: '檢查交換器設定裡的 ACL', icon: icons.assets },
+      { id: 'cfg', label: '設定基準', desc: '檢查設備設定必須包含或不得包含的內容', icon: icons.compliance }
+    ];
+    const inv = { fw: { dmz: 10, office: 6, dc: 26, ot: 4 }, sw: { dmz: 6, office: 144, dc: 54, ot: 10 }, sg: { azure: 40, aws: 32, gcp: 12 } };
+    const invOf = (k, lf) => {
+      if (k === 'net') return (inv.fw[lf] || 0) + (inv.sw[lf] || 0);
+      if (k === 'fwsg') return (inv.fw[lf] || 0) + (inv.sg[lf] || 0);
+      return (inv[k] && inv[k][lf]) || 0;
+    };
+    const countText = (k, leaves) => {
+      let on = 0;
+      let cl = 0;
+      leaves.forEach((lf) => { const n = invOf(k, lf); if (ONPREM.indexOf(lf) >= 0) on += n; else cl += n; });
+      const parts = [];
+      if (on > 0) parts.push(on + ' ' + unitOf[k]);
+      if (cl > 0) parts.push(cl + ' 個安全群組');
+      return parts.join('、') || '不適用';
+    };
+    const edSel = s.edScope || rs.zones;
+    const covered = (id) => edSel.indexOf(id) >= 0 || zParents(id).some((p) => edSel.indexOf(p) >= 0);
+    const edZones = zoneDefs.map((z) => {
+      const picked = edSel.indexOf(z.id) >= 0;
+      const via = zParents(z.id).filter((p) => edSel.indexOf(p) >= 0);
+      const implied = !picked && via.length > 0;
+      const depth = zParents(z.id).length;
+      return {
+        label: z.label, checked: picked || implied, implied: implied,
+        via: implied ? zmap[via[via.length - 1]].label : '', count: countText(rs.kind, zLeaves(z.id)),
+        indent: (10 + depth * 20) + 'px', weight: depth <= 1 ? 600 : 400, color: implied ? t.muted : t.text,
+        toggle: () => this.setState((prev) => {
+          const cur = (prev.edScope || rs.zones).slice();
+          const i = cur.indexOf(z.id);
+          if (i >= 0) { cur.splice(i, 1); return { edScope: cur }; }
+          const d = zDesc(z.id);
+          return { edScope: cur.filter((x) => d.indexOf(x) < 0).concat([z.id]) };
+        })
+      };
+    });
+    const edLeaves = LEAVES.filter((lf) => covered(lf));
+    const edKey = (xs) => xs.slice().sort().join(',');
+    const edChanged = edKey(edSel) !== edKey(s.edRecalc || rs.zones);
+    const backToList = (title, text) => this.setState((prev) => ({ active: 'golden-rules', grFlash: { title: title, text: text }, scopeOpen: false, open: openWith(prev, 'compliance') }));
+    const ed = {
+      rule: rs,
+      types: typeDefs.map((d) => {
+        const on = d.id === ruleType;
+        return {
+          label: d.label, desc: d.desc, icon: d.icon, pressed: on ? 'true' : 'false',
+          border: on ? t.accent : t.border, bg: on ? t.activeBg : t.panel, iconColor: on ? t.accent : t.text2,
+          pick: () => this.setState({ ruleType: d.id, ruleSev: null, edScope: null, edRecalc: null })
+        };
+      }),
+      sevOpts: ['critical', 'high', 'medium', 'low'].map((k) => {
+        const on = k === ruleSev;
+        return {
+          label: sev[k].label, pressed: on ? 'true' : 'false',
+          bg: on ? t.activeBg : 'transparent', color: on ? t.text : t.text2, ring: on ? 'inset 0 0 0 1px ' + t.borderStrong : 'none',
+          pick: () => this.setState({ ruleSev: k })
+        };
+      }),
+      isFw: ruleType === 'fw', isConfig: ruleType !== 'fw',
+      zones: edZones,
+      scopeCount: edLeaves.length ? '涵蓋 ' + countText(rs.kind, edLeaves) + '。' : '還沒有選擇區域。',
+      scopeChanged: edChanged, calcLabel: edChanged ? '範圍已變更' : '剛剛試算', calcColor: edChanged ? t.warn : t.muted,
+      recalc: () => this.setState({ edRecalc: edSel.slice() }),
+      conds: [
+        { join: '條件', field: '來源 zone', op: '是', values: L(['網際網路']) },
+        { join: '而且', field: '目的 zone', op: '是', values: L(['伺服器區']) },
+        { join: '而且', field: '服務', op: '包含任一', values: L(['RDP（TCP 3389）', 'SMB（TCP 445）']) },
+        { join: '而且', field: '動作', op: '是', values: L(['允許']) }
+      ],
+      cancel: () => go('golden-rules', 'compliance'),
+      save: () => backToList('已儲存草稿', '「' + rs.name + '」可以稍後再送出審核。'),
+      submit: () => backToList('已送出審核', '「' + rs.name + '」需要另一位資安主管核准後才會啟用。')
+    };
+
+    // ---------- 例外管理 ----------
+    const exTab = s.exTab || 'pending';
+    const exDec = s.exDecisions || {};
+    const approverOf = { critical: 'CISO', high: '資安主管', medium: '資安主管', low: '資安分析師' };
+    const exData = [
+      { id: 'EX-2026-0147', title: '延後汰換 Windows Server 2012 R2', source: 'EoL', finding: '修補任務：汰換 Windows Server 2012 R2', scope: '9 台資產，伺服器區', sev: 'high', residual: 'medium', owner: '伺服器組', requester: '陳怡君（伺服器組）', base: 'pending', waited: '已等 4 天', until: '2027/06/30', span: '約 9 個月', cap: '2027/03/30',
+        limit: '申請期限約 9 個月，超過 Intranet 例外的上限 180 天。核准後到期日會縮短為 2027/03/30；需要更長的期限，請改由 CISO 核准。',
+        reason: '這 9 台主機執行舊版生產排程系統，廠商預計 2027 年第二季才提供支援新作業系統的版本。',
+        controls: ['已移到獨立 VLAN，只允許跳板機連入', 'CrowdStrike 持續監控並開啟防護', '每週檢查登入紀錄'],
+        history: [['送出申請', '陳怡君，10/01 14:20'], ['補上補償控制', '陳怡君，10/02 09:05']] },
+      { id: 'EX-2026-0146', title: 'FW-DMZ-01 三條規則暫不開啟日誌', source: 'Golden rule', finding: 'GR-FW-002 對外開放的規則必須記錄日誌', scope: '3 條防火牆規則', sev: 'high', residual: 'medium', owner: '網路組', requester: '王志豪（網路組）', base: 'pending', waited: '已等 2 天', until: '2026/12/31', span: '約 3 個月',
+        reason: '這三條規則的流量很大，開啟日誌會超過目前 SIEM 的授權量；擴充授權的採購預計 12 月完成。',
+        controls: ['NDR 持續監看這三條規則的流量', '每月抽查連線紀錄'],
+        history: [['送出申請', '王志豪，10/03 10:12']] },
+      { id: 'EX-2026-0145', title: '生產線 HMI 延後更新 OpenSSL', source: '弱點', finding: '修補動作：升級 OpenSSL 至修補版本', scope: '4 台 OT 設備', sev: 'critical', residual: 'high', owner: 'OT 維運組', requester: '張家豪（OT 維運組）', base: 'pending', waited: '已等 1 天', until: '2026/12/31', span: '約 3 個月',
+        reason: '設備廠商還沒認證新版本，自行更新會失去保固；廠商預計 12 月底提供認證版本。',
+        controls: ['OT 防火牆只允許指定的管理連線', '關閉不必要的對外服務'],
+        history: [['送出申請', '張家豪，10/04 16:40']] },
+      { id: 'EX-2026-0144', title: '舊版報表系統暫時允許 SMBv1', source: '組態', finding: '修補動作：停用 SMBv1', scope: '2 台資產', sev: 'medium', residual: 'low', owner: '應用系統組', requester: '黃建宏（應用系統組）', base: 'pending', waited: '已等 1 天', until: '2026/11/30', span: '約 2 個月',
+        reason: '報表系統的檔案匯出元件只支援 SMBv1，新版元件 11 月上線。',
+        controls: ['只允許報表伺服器之間的 SMB 連線'],
+        history: [['送出申請', '黃建宏，10/04 11:05']] },
+      { id: 'EX-2026-0143', title: '外包廠商 VPN 帳號暫不啟用 MFA', source: '政策', finding: '政策：遠端存取必須使用多因素驗證', scope: '3 個帳號', sev: 'high', residual: 'medium', owner: '資訊處', requester: '李佩珊（資訊處）', base: 'pending', waited: '今天送出', until: '2026/10/31', span: '26 天',
+        reason: '廠商的 MFA 裝置還在寄送中，預計 10 月中到貨。',
+        controls: ['帳號只能在上班時間登入', '只允許存取專案伺服器'],
+        history: [['送出申請', '李佩珊，10/05 09:30']] },
+      { id: 'EX-2026-0131', title: 'AWS 測試帳號暫時對外開放 SSH', source: 'Golden rule', finding: 'GR-CLD-001 管理埠不得對 0.0.0.0/0 開放', scope: '2 個安全群組', sev: 'critical', residual: 'medium', owner: '雲端平台組', requester: '周子翔（雲端平台組）', base: 'active', until: '2026/11/15', remain: '剩 41 天',
+        reason: '廠商協助搬遷測試環境，連線 IP 不固定，搬遷期間暫時對外開放 SSH。',
+        controls: ['只允許金鑰登入，關閉密碼登入', '每天 18:00 自動關閉連線埠'],
+        history: [['送出申請', '周子翔，08/18 10:30'], ['CISO 核准', '吳宗翰，08/19 09:00']] },
+      { id: 'EX-2026-0121', title: '網頁伺服器暫不隱藏版本資訊', source: '組態', finding: '修補動作：隱藏網頁伺服器版本資訊', scope: '6 台資產', sev: 'low', residual: 'low', owner: '應用系統組', requester: '黃建宏（應用系統組）', base: 'active', until: '2026/11/30', remain: '剩 56 天',
+        reason: '這批伺服器 11 月汰換，新主機已預設隱藏版本資訊。',
+        controls: ['WAF 已攔截版本探測請求'],
+        history: [['送出申請', '黃建宏，09/01 15:10'], ['核准', '林佳穎，09/02 10:20']] },
+      { id: 'EX-2026-0112', title: 'DMZ 舊站台暫時保留 TLS 1.0', source: '弱點', finding: '弱點：伺服器仍支援 TLS 1.0', scope: '1 台資產', sev: 'medium', residual: 'low', owner: '應用系統組', requester: '黃建宏（應用系統組）', base: 'active', until: '2026/11/18', remain: '剩 44 天',
+        reason: '少數合作夥伴的舊系統只支援 TLS 1.0，已通知對方在 11 月中前升級。',
+        controls: ['只允許合作夥伴的固定 IP 連線', 'WAF 記錄所有 TLS 1.0 連線'],
+        history: [['送出申請', '黃建宏，08/20 10:00'], ['核准', '林佳穎，08/21 16:45']] },
+      { id: 'EX-2026-0109', title: '分公司交換器允許總部 IT 網段登入', source: 'Golden rule', finding: 'GR-ACL-001 VTY 只允許從管理網段登入', scope: '8 台交換器', sev: 'high', residual: 'medium', owner: '網路組', requester: '王志豪（網路組）', base: 'expiring', until: '2026/10/20', remain: '剩 15 天',
+        reason: '分公司還沒有獨立的管理網段，網路改建排在 11 月。',
+        controls: ['只允許總部 IT 網段的兩個 IP', '登入一律經過 TACACS+ 驗證'],
+        history: [['送出申請', '王志豪，07/15 09:00'], ['核准', '林佳穎，07/16 14:30']] },
+      { id: 'EX-2026-0098', title: '測試環境 ACL 結尾不加明確拒絕', source: 'Golden rule', finding: 'GR-ACL-003 ACL 結尾必須明確拒絕並記錄', scope: '12 台交換器', sev: 'medium', residual: 'low', owner: '網路組', requester: '王志豪（網路組）', base: 'expiring', until: '2026/10/12', remain: '剩 7 天',
+        reason: '測試環境需要觀察完整的流量，暫時不加結尾拒絕。',
+        controls: ['測試環境與正式環境之間有防火牆隔離'],
+        history: [['送出申請', '王志豪，07/10 11:20'], ['核准', '林佳穎，07/11 09:15']] },
+      { id: 'EX-2026-0087', title: '舊 ERP 介面暫時使用 Telnet', source: 'Golden rule', finding: 'GR-CFG-001 停用 Telnet，只允許 SSHv2', scope: '2 台網路設備', sev: 'high', residual: 'medium', owner: '應用系統組', requester: '黃建宏（應用系統組）', base: 'overdue', until: '2026/09/30', remain: '逾期 5 天',
+        reason: '舊 ERP 的設備監控模組只支援 Telnet，新模組上線延後。',
+        controls: ['Telnet 只允許 ERP 伺服器的 IP', '連線紀錄送到 SIEM'],
+        history: [['核准', '林佳穎，06/30 10:00'], ['例外到期，問題仍未修正', '系統，09/30 23:59']] },
+      { id: 'EX-2026-0076', title: '研發網段允許 any 到 any 的測試連線', source: 'Golden rule', finding: 'GR-FW-001 禁止 any 到 any 的允許規則', scope: '1 條防火牆規則', sev: 'critical', residual: 'high', owner: '研發部', requester: '吳承翰（研發部）', base: 'rejected', until: '2026/12/31', span: '約 3 個月',
+        reason: '測試新服務時需要暫時開放全部連線。',
+        controls: [],
+        history: [['送出申請', '吳承翰，09/10 13:00'], ['拒絕：請改為只開放測試需要的服務', '林佳穎，09/11 09:40']] }
+    ];
+    const pendingLike = (st) => st === 'pending' || st === 'escalated' || st === 'returned';
+    const exStatus = (r) => {
+      const k = exDec[r.id];
+      if (k === 'approved') return 'active';
+      if (k) return k;
+      return r.base;
+    };
+    const stMeta = {
+      pending: { label: '待審核', dot: t.warn, text: t.warn },
+      escalated: { label: '已轉給 CISO', dot: t.warn, text: t.warn },
+      returned: { label: '已退回補件', dot: t.muted, text: t.muted },
+      active: { label: '有效', dot: t.ok, text: t.text2 },
+      expiring: { label: '即將到期', dot: t.warn, text: t.warn },
+      overdue: { label: '已到期未處理', dot: t.critical, text: t.critical },
+      rejected: { label: '已拒絕', dot: t.muted, text: t.muted },
+      revoked: { label: '已撤銷', dot: t.muted, text: t.muted },
+      tasked: { label: '已轉為修補任務', dot: t.muted, text: t.muted }
+    };
+    const tabMembers = {
+      pending: ['pending', 'escalated', 'returned'],
+      active: ['active', 'expiring'],
+      expiring: ['expiring'],
+      overdue: ['overdue'],
+      ended: ['rejected', 'revoked', 'tasked']
+    };
+    const exZone = {
+      'EX-2026-0147': 'dc', 'EX-2026-0146': 'dmz', 'EX-2026-0145': 'ot', 'EX-2026-0144': 'dc', 'EX-2026-0143': 'dmz', 'EX-2026-0131': 'aws',
+      'EX-2026-0121': 'dmz', 'EX-2026-0112': 'dmz', 'EX-2026-0109': 'office', 'EX-2026-0098': 'dc', 'EX-2026-0087': 'dc', 'EX-2026-0076': 'office'
+    };
+    const exEvery = exData.map((r) => {
+      const approvedNow = exDec[r.id] === 'approved';
+      return Object.assign({}, r, { zone: exZone[r.id] || 'dc', st: exStatus(r), approvedNow: approvedNow, untilEff: approvedNow && r.cap ? r.cap : r.until });
+    });
+    const exAll = exEvery.filter((r) => scopeLeaves.indexOf(r.zone) >= 0);
+    const cnt = (sts) => exAll.filter((r) => sts.indexOf(r.st) >= 0).length;
+    const exVisible = exAll.filter((r) => tabMembers[exTab].indexOf(r.st) >= 0);
+    const selId = s.exSel && exVisible.some((r) => r.id === s.exSel) ? s.exSel : (exVisible.length ? exVisible[0].id : '');
+    const dateLine = (r) => {
+      if (pendingLike(r.st) || r.st === 'rejected') return '申請至 ' + r.until;
+      if (r.st === 'active' || r.st === 'expiring' || r.st === 'overdue') return '到期 ' + r.untilEff + (r.remain && !r.approvedNow ? '，' + r.remain : '');
+      return '';
+    };
+    const exRows = exVisible.map((r, i) => {
+      const m = stMeta[r.st];
+      const sv = sev[r.sev];
+      const on = r.id === selId;
+      return Object.assign({
+        id: r.id, title: r.title, source: r.source, scope: r.scope, owner: r.owner, zoneLabel: zmap[r.zone].label,
+        stLabel: r.st === 'pending' && r.waited ? m.label + '，' + r.waited : m.label, stColor: m.text, stDot: m.dot, dateLine: dateLine(r),
+        sevLabel: sv.label, sevColor: sv.c, sevBg: sv.bg,
+        selected: on ? 'true' : 'false', bg: on ? t.activeBg : 'transparent', divider: i === 0 ? 'transparent' : t.border,
+        pick: () => this.setState({ exSel: r.id })
+      }, glyph(sv.n));
+    });
+    const chip = (k) => Object.assign({ label: sev[k].label, c: sev[k].c, bg: sev[k].bg }, glyph(sev[k].n));
+    const decide = (id, kind, title, text) => this.setState((prev) => ({ exDecisions: Object.assign({}, prev.exDecisions || {}, { [id]: kind }), exFlash: { title: title, text: text } }));
+    const exNotes = {
+      returned: '已退回給申請人補件，補件後會重新進入待審核。',
+      escalated: '已轉給 CISO，等待核准。',
+      rejected: '已拒絕，相關任務繼續計算 SLA。',
+      revoked: '已撤銷，相關任務重新開始計算 SLA。',
+      tasked: '已轉為修補任務，指派給申請單位。'
+    };
+    const decLog = { approved: '核准例外', rejected: '拒絕', returned: '退回補件', escalated: '轉給 CISO', revoked: '撤銷例外', tasked: '轉為修補任務' };
+    const sel = exAll.find((r) => r.id === selId) || null;
+    let exd = null;
+    if (sel) {
+      const m = stMeta[sel.st];
+      const approver = approverOf[sel.sev];
+      const k = exDec[sel.id];
+      const hist = sel.history.slice();
+      if (k && decLog[k]) hist.push([decLog[k] + (k === 'approved' ? '，到期日 ' + sel.untilEff : ''), '林佳穎，剛剛']);
+      const shown = hist.reverse().map((h, i) => ({ title: h[0], meta: h[1], node: i === 0 && pendingLike(sel.st) ? t.accent : t.node }));
+      const exArea = zArea(sel.zone);
+      const capDays = Math.min(exArea === 'inet' ? 90 : 180, sel.sev === 'critical' ? 90 : 999);
+      const capLabel = capDays + ' 天（' + (exArea === 'inet' ? 'Internet-facing' : 'Intranet') + (sel.sev === 'critical' ? '、嚴重等級' : '') + '）';
+      exd = {
+        id: sel.id, title: sel.title, stDot: m.dot, stColor: m.text,
+        stLabel: sel.st === 'pending' && sel.waited ? m.label + '，' + sel.waited : m.label,
+        source: sel.source, finding: sel.finding, scope: sel.scope, requester: sel.requester, approver: approver,
+        zonePath: zPath(sel.zone), capLabel: capLabel,
+        untilLabel: pendingLike(sel.st) || sel.st === 'rejected' ? '申請至 ' + sel.until + (sel.span ? '（' + sel.span + '）' : '') : '到期 ' + sel.untilEff + (sel.remain && !sel.approvedNow ? '（' + sel.remain + '）' : ''),
+        sevChip: chip(sel.sev), resChip: chip(sel.residual),
+        overLimit: !!sel.limit && sel.st === 'pending', limit: sel.limit || '',
+        reason: sel.reason, controls: L(sel.controls), hasControls: sel.controls.length > 0, noControls: sel.controls.length === 0,
+        history: shown,
+        canDecide: sel.st === 'pending' && approver !== 'CISO',
+        canEscalate: sel.st === 'pending' && approver === 'CISO',
+        canManage: sel.st === 'active' || sel.st === 'expiring',
+        canOverdue: sel.st === 'overdue',
+        hasNote: !!exNotes[sel.st], note: exNotes[sel.st] || '',
+        approve: () => decide(sel.id, 'approved', '已核准例外', sel.id + ' 的到期日是 ' + (sel.cap || sel.until) + '，期間內相關任務暫停計算 SLA。'),
+        reject: () => decide(sel.id, 'rejected', '已拒絕例外', sel.id + ' 的相關任務繼續計算 SLA，申請人會收到通知。'),
+        giveBack: () => decide(sel.id, 'returned', '已退回補件', '申請人會收到通知，補件後會重新進入待審核。'),
+        escalate: () => decide(sel.id, 'escalated', '已轉給 CISO', sel.id + ' 是嚴重等級，等待 CISO 核准。'),
+        revoke: () => decide(sel.id, 'revoked', '已撤銷例外', sel.id + ' 的相關任務重新開始計算 SLA。'),
+        toTask: () => decide(sel.id, 'tasked', '已建立修補任務', sel.id + ' 已轉為修補任務，指派給' + sel.owner + '。'),
+        remind: () => this.setState({ exFlash: { title: '已提醒申請人', text: sel.requester + ' 會收到通知：到期前需要修補，或重新申請例外。' } })
+      };
+    }
+    const exTabs = [['pending', '待審核'], ['active', '有效'], ['expiring', '即將到期'], ['overdue', '已到期未處理'], ['ended', '已結束']].map((p) => {
+      const on = exTab === p[0];
+      return {
+        label: p[1], count: String(cnt(tabMembers[p[0]])), selected: on ? 'true' : 'false',
+        color: on ? t.text : t.text2, weight: on ? 600 : 500, bar: on ? t.accent : 'transparent',
+        pick: () => this.setState({ exTab: p[0] })
+      };
+    });
+    const exMetrics = [
+      { label: '待審核', value: String(cnt(['pending', 'escalated'])), note: '最久已等 4 天', caption: '依嚴重度由 CISO、資安主管或資安分析師核准' },
+      { label: '有效例外', value: String(cnt(['active', 'expiring'])), note: '期間內 SLA 暫停', caption: '每一件都有到期日與補償控制' },
+      { label: '30 天內到期', value: String(cnt(['expiring'])), note: '到期前 14 天提醒', caption: '到期前需要修補，或重新申請' },
+      { label: '已到期未處理', value: String(cnt(['overdue'])), note: '問題仍在', caption: '請建立修補任務，或請申請人重新申請' }
+    ].map((m, i) => Object.assign(m, { hasMeter: false, segs: [], hasTarget: false, target: '0%', divider: i === 0 ? 'transparent' : t.border }));
+    const exFlash = s.exFlash || null;
+    const ex = {
+      rows: exRows, tabs: exTabs, metrics: exMetrics, empty: exRows.length === 0,
+      footer: '共 ' + exRows.length + ' 件',
+      hasSel: !!exd, d: exd || { sevChip: chip('low'), resChip: chip('low'), controls: [], history: [] },
+      flashOn: !!exFlash, flash: exFlash || { title: '', text: '' },
+      dismiss: () => this.setState({ exFlash: null }),
+      goPolicy: () => go('exception-policy', 'exc')
+    };
+
+    // ---------- 網路區域頁 ----------
+    const openSts = ['pending', 'escalated', 'returned', 'active', 'expiring', 'overdue'];
+    const zStat = (id) => {
+      const lv = zLeaves(id);
+      let tot = 0;
+      let fail = 0;
+      grData.forEach((r) => { if (r.status === 'review') return; const st = ruleIn(r, lv); tot += st.tot; fail += st.fail; });
+      const exs = exEvery.filter((e) => lv.indexOf(e.zone) >= 0 && openSts.indexOf(e.st) >= 0);
+      return { tot: tot, fail: fail, rate: tot ? Math.round((tot - fail) * 100 / tot) : 100, ex: exs.length, exPending: exs.filter((e) => e.st === 'pending' || e.st === 'escalated').length };
+    };
+    const zTree = zoneDefs.map((z) => {
+      const st = zStat(z.id);
+      const on = z.id === scopeZ;
+      const depth = zParents(z.id).length;
+      return {
+        label: z.label, hasIcon: !!z.icon, icon: z.icon || '', indent: (10 + depth * 18) + 'px', weight: depth <= 1 ? 600 : 400,
+        rate: st.rate + '%', rateColor: st.rate < 85 ? t.critical : t.text2, hasEx: st.ex > 0, ex: String(st.ex),
+        pressed: on ? 'true' : 'false', bg: on ? t.activeBg : 'transparent', color: on ? t.text : t.text2,
+        pick: () => setScope(z.id)
+      };
+    });
+    const zRow = (r) => {
+      const m = sev[r.sev];
+      const sti = statusInfo[r.status];
+      const live = r.status !== 'review';
+      return Object.assign({
+        id: r.id, name: r.name, type: typeLabel[r.type], sevLabel: m.label, sevColor: m.c, sevBg: m.bg,
+        pass: live ? (r.st.tot - r.st.fail) + '/' + r.st.tot : '尚未啟用', passColor: live ? (r.st.fail ? t.text : t.ok) : t.muted,
+        stLabel: sti.label, stDot: sti.dot, stColor: sti.color
+      }, glyph(m.n));
+    };
+    const zOwn = grScoped.filter((r) => r.zone === scopeZ).map(zRow);
+    const zInh = zParents(scopeZ).map((p) => ({ label: '來自 ' + zmap[p].label, rows: grScoped.filter((r) => r.zone === p).map(zRow) })).filter((g) => g.rows.length);
+    const zSub = zDesc(scopeZ).map((d) => ({ label: zPath(d), rows: grScoped.filter((r) => r.zone === d).map(zRow) })).filter((g) => g.rows.length);
+    const nRows = (gs) => gs.reduce((a, g) => a + g.rows.length, 0);
+    const zTab = s.zTab || 'rules';
+    const zs = zStat(scopeZ);
+    const zAreaId = zArea(scopeZ);
+    const tabOf = (st) => (pendingLike(st) ? 'pending' : (st === 'active' || st === 'expiring' || st === 'overdue' ? st : 'ended'));
+    const zEx = exEvery.filter((e) => scopeLeaves.indexOf(e.zone) >= 0 && openSts.indexOf(e.st) >= 0).map((e, i) => {
+      const m = stMeta[e.st];
+      const sv = sev[e.sev];
+      return Object.assign({
+        id: e.id, title: e.title, zoneLabel: zmap[e.zone].label, stLabel: m.label, stColor: m.text, stDot: m.dot, date: dateLine(e),
+        sevLabel: sv.label, sevColor: sv.c, sevBg: sv.bg, divider: i === 0 ? 'transparent' : t.border,
+        open: () => this.setState((prev) => ({ active: 'exceptions', exSel: e.id, exTab: tabOf(e.st), scopeOpen: false, open: openWith(prev, 'exc') }))
+      }, glyph(sv.n));
+    });
+    const zone = {
+      tree: zTree,
+      title: zmap[scopeZ].label, desc: zmap[scopeZ].desc,
+      hasParent: zParents(scopeZ).filter((p) => p !== 'all').length > 0,
+      parentPath: zParents(scopeZ).filter((p) => p !== 'all').map((p) => zmap[p].label).join(' › ') + ' ›',
+      cap: zAreaId === 'inet' ? '例外期限上限 90 天（Internet-facing 的規定）；嚴重等級由 CISO 核准。' : (zAreaId === 'intra' ? '例外期限上限 180 天（Intranet 的規定）；嚴重等級最長 90 天，由 CISO 核准。' : '例外期限上限依區域：Internet-facing 90 天、Intranet 180 天。'),
+      metrics: [
+        { label: '符合率', value: zs.rate + '%', note: '目標 98%' },
+        { label: '不符合的項目', value: String(zs.fail), note: '已啟用的規則' },
+        { label: '適用的規則', value: String(grScoped.length), note: ruleNote },
+        { label: '未結束的例外', value: String(zs.ex), note: '待審核 ' + zs.exPending }
+      ].map((m, i) => Object.assign(m, { divider: i === 0 ? 'transparent' : t.border })),
+      tabs: [['rules', 'Golden rules', String(grScoped.length)], ['exceptions', '例外', String(zEx.length)], ['assets', '資產', ''], ['flows', '連線政策', '']].map((p) => {
+        const on = zTab === p[0];
+        return { label: p[1], count: p[2], selected: on ? 'true' : 'false', color: on ? t.text : t.text2, weight: on ? 600 : 500, bar: on ? t.accent : 'transparent', pick: () => this.setState({ zTab: p[0] }) };
+      }),
+      isRules: zTab === 'rules', isEx: zTab === 'exceptions', isOther: zTab === 'assets' || zTab === 'flows',
+      otherTitle: zTab === 'assets' ? '這個區域的資產' : '這個區域的連線政策',
+      otherNote: zTab === 'assets' ? '列出屬於這個區域的資產與網路設備，資料來自資產清冊。這個分頁之後再設計。' : '這個區域可以連到哪些區域、經過哪些設備，對應曝險管理的 Zone 政策矩陣。這個分頁之後再設計。',
+      ownLabel: scopeZ === 'all' ? '全部區域共用的規則' : '本區域的規則', ownCount: zOwn.length + ' 條', own: zOwn, noOwn: zOwn.length === 0,
+      inh: zInh, hasInh: zInh.length > 0, inhCount: nRows(zInh) + ' 條', showInh: !!s.zShowInh, inhExpanded: s.zShowInh ? 'true' : 'false', inhBtn: s.zShowInh ? '收合' : '顯示',
+      toggleInh: () => this.setState({ zShowInh: !s.zShowInh }),
+      sub: zSub, hasSub: zSub.length > 0, subCount: nRows(zSub) + ' 條', showSub: !!s.zShowSub, subExpanded: s.zShowSub ? 'true' : 'false', subBtn: s.zShowSub ? '收合' : '顯示',
+      toggleSub: () => this.setState({ zShowSub: !s.zShowSub }),
+      ex: zEx, noEx: zEx.length === 0,
+      addRule: () => this.setState((prev) => ({ active: 'rule-new', ruleType: 'fw', ruleSev: null, edScope: scopeZ === 'all' ? null : [scopeZ], edRecalc: null, scopeOpen: false, open: openWith(prev, 'compliance') }))
+    };
+
+    // ---------- 合規總覽：區域 × 規則類型 ----------
+    const cmCell = (id, type) => {
+      const lv = zLeaves(id);
+      let tot = 0;
+      let fail = 0;
+      grData.forEach((r) => { if (r.status === 'review' || (type && r.type !== type)) return; const st = ruleIn(r, lv); tot += st.tot; fail += st.fail; });
+      const goTo = () => this.setState((prev) => ({ scope: id, grTab: type || 'all', active: 'golden-rules', scopeOpen: false, open: openWith(prev, 'compliance') }));
+      if (!tot) return { has: false, none: true, text: '—', w: '0%', color: t.muted, low: false, bar: t.accent, pick: goTo };
+      const rate = Math.round((tot - fail) * 100 / tot);
+      const low = rate < 85;
+      return { has: true, none: false, text: rate + '%', w: rate + '%', color: low ? t.critical : t.text, low: low, bar: low ? t.critical : t.accent, pick: goTo };
+    };
+    const cm = {
+      rows: zoneDefs.map((z) => {
+        const depth = zParents(z.id).length;
+        return {
+          label: z.label, hasIcon: !!z.icon, icon: z.icon || '', indent: (depth * 18) + 'px', weight: depth <= 1 ? 600 : 400, bg: depth === 0 ? t.bg : 'transparent',
+          fw: cmCell(z.id, 'fw'), acl: cmCell(z.id, 'acl'), cfg: cmCell(z.id, 'cfg'), all: cmCell(z.id, ''),
+          ex: String(zStat(z.id).ex),
+          exPick: () => this.setState((prev) => ({ scope: z.id, active: 'exceptions', scopeOpen: false, open: openWith(prev, 'exc') }))
+        };
+      })
+    };
+
+    const crumbList = isOverview ? ['總覽'] : [page.section, page.group, page.label].filter((x) => !!x);
+    if (isRuleEditor) crumbList.push('新增規則');
+    const crumbs = crumbList.map((label, i) => {
+      const last = i === crumbList.length - 1;
+      return { label: label, notFirst: i > 0, color: last ? t.text : t.muted, weight: last ? 500 : 400 };
+    });
+
+    const placeholder = page ? {
+      label: page.label, desc: page.desc, phase: page.phase, icon: page.icon,
+      title: page.phase ? '這項功能排在 ' + page.phase : '頁面內容待設計',
+      note: page.phase ? '目前只保留導覽位置' : '框架階段先確認導覽與版面，內容之後再補'
+    } : { label: '', desc: '', phase: '', icon: icons.overview, title: '', note: '' };
+
+    return {
+      t: t, icons: icons, ov: ov, groups: groups,
+      scopes: scopes, scopeLabel: scopeLabel, scopeOpen: scopeOpen, scopeExpanded: scopeOpen ? 'true' : 'false',
+      toggleScope: () => this.setState({ scopeOpen: !scopeOpen }),
+      expandScope: () => this.setState({ collapsed: false, scopeOpen: true }),
+      expanded: !collapsed, collapsed: collapsed, sideW: collapsed ? '68px' : '264px',
+      toggleCollapsed: () => this.setState({ collapsed: !collapsed, scopeOpen: false }),
+      sources: sources, srcColor: srcColor,
+      srcSummary: issues ? issues + ' 個異常' : '全部正常',
+      srcTopLabel: issues ? issues + ' 個資料源異常' : '資料已同步',
+      goSources: () => go('sources', 'admin'),
+      goRisk: () => go('risk', 'vuln'),
+      rows: rows, metrics: metrics,
+      isOverview: isOverview, isPlaceholder: !isOverview && !isGoldenRules && !isRuleEditor && !isExceptions && !isZones && !isCompliance, placeholder: placeholder,
+      isGoldenRules: isGoldenRules, isRuleEditor: isRuleEditor, isExceptions: isExceptions, isZones: isZones, isCompliance: isCompliance,
+      crumbs: crumbs, gr: gr, ed: ed, ex: ex, zone: zone, cm: cm,
+      themeIcon: theme === 'dark' ? icons.sun : icons.moon,
+      themeLabel: theme === 'dark' ? '切換為淺色主題' : '切換為深色主題',
+      toggleTheme: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' })
+    };
+  }
+}
+</script>
+</body>
+</html>

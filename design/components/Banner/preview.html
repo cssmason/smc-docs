@@ -1,0 +1,16 @@
+<!-- @dsCard group="回饋" height=400 subtitle="異常、注意、成功與一般資訊" -->
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>Banner — preview</title>
+<style>.demo{display:flex;flex-direction:column;gap:var(--space-12);padding:var(--space-24);max-width:880px}</style>
+</head>
+<body>
+<div class="demo">
+<div class="smc-banner smc-banner-error" role="alert"><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0z M9 9l6 6 M15 9l-6 6"/></svg><div class="smc-banner-body"><span class="smc-banner-title">弱點掃描同步失敗</span><span class="smc-banner-text">最後一次成功是 2 小時前，這一頁的弱點資料可能過期。請檢查 API 金鑰。</span></div><div class="smc-banner-actions"><a class="smc-btn smc-btn-secondary smc-btn-sm" href="#">查看資料源</a><button type="button" class="smc-btn smc-btn-ghost smc-btn-sm">重試</button></div></div>
+<div class="smc-banner smc-banner-warn" role="status"><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z M12 10v4 M12 17h.01"/></svg><div class="smc-banner-body"><span class="smc-banner-title">GCP 資料延遲 2 小時</span><span class="smc-banner-text">GCP 上的資產與組態可能不是最新狀態，系統會自動重試。</span></div></div>
+<div class="smc-banner smc-banner-ok" role="status"><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0z M8 12.5l2.7 2.7L16 10"/></svg><div class="smc-banner-body"><span class="smc-banner-title">已連接 ITSM（伺服器）</span><span class="smc-banner-text">之後建立的修補任務會自動開立工單。</span></div><div class="smc-banner-actions"><button type="button" class="smc-btn smc-btn-icon smc-btn-sm" aria-label="關閉"><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></div></div>
+<div class="smc-banner" role="status"><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0z M12 11v5 M12 8h.01"/></svg><div class="smc-banner-body"><span class="smc-banner-title">例外審核規則更新</span><span class="smc-banner-text">11/1 起，嚴重等級的例外需要兩位主管核准。</span></div><div class="smc-banner-actions"><a class="smc-btn smc-btn-link" href="#">查看規則</a></div></div>
+</div>
+<script>document.querySelectorAll('a[href="#"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });</script>
+</body>
+</html>

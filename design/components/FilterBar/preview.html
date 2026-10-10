@@ -1,0 +1,22 @@
+<!-- @dsCard group="資料操作" height=96 subtitle="搜尋、已套用與可加入的篩選、結果數" -->
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>FilterBar — preview</title>
+<style>.demo{padding:var(--space-24)}</style>
+</head>
+<body>
+<div class="demo">
+<div class="smc-filterbar" role="search" aria-label="篩選修補動作">
+<div class="smc-search is-compact"><label class="smc-visually-hidden" for="fq">搜尋</label><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 11a6 6 0 1 1-12 0a6 6 0 1 1 12 0z M20 20l-4.6-4.6"/></svg><input id="fq" type="search" placeholder="搜尋修補動作、CVE 或資產"></div>
+<span class="smc-chip is-applied"><button type="button" class="smc-chip-main"><span class="smc-chip-key">嚴重度：</span>嚴重、高</button><button type="button" class="smc-chip-remove" aria-label="移除嚴重度篩選"><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></span>
+<span class="smc-chip is-applied"><button type="button" class="smc-chip-main"><span class="smc-chip-key">環境：</span>Azure</button><button type="button" class="smc-chip-remove" aria-label="移除環境篩選"><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></span>
+<button type="button" class="smc-chip" aria-haspopup="menu">負責單位<svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+<button type="button" class="smc-chip" aria-haspopup="menu">期限<svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+<button type="button" class="smc-chip is-add"><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14 M5 12h14"/></svg>新增篩選</button>
+<button type="button" class="smc-btn smc-btn-link">清除全部</button>
+<div class="smc-filterbar-meta"><span>38 項符合</span><button type="button" class="smc-btn smc-btn-secondary smc-btn-sm">儲存檢視</button></div>
+</div>
+</div>
+
+</body>
+</html>

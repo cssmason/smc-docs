@@ -1,0 +1,22 @@
+<!-- @dsCard group="浮層" height=760 subtitle="從表格開啟的資產快速檢視" -->
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head><meta charset="utf-8"><title>Drawer — preview</title>
+<style>.demo{position:relative;height:760px;overflow:hidden;background:var(--surface-page)}.demo>.smc-drawer{position:absolute}.todo{display:flex;flex-direction:column;gap:var(--space-10);margin:0;padding:0;list-style:none}.todo li{display:flex;align-items:center;gap:var(--space-10);font-size:13px;line-height:20px}.todo-t{flex:1 1 auto;min-width:0;color:var(--text-primary)}</style>
+</head>
+<body>
+<div class="demo">
+<aside class="smc-drawer" aria-labelledby="dr-t">
+<div class="smc-drawer-header"><div class="smc-drawer-heading"><h2 class="smc-drawer-title smc-mono" id="dr-t">SRV-APP-07</h2><div class="smc-drawer-sub"><span>Windows Server 2019</span><span>伺服器區</span><span class="smc-status smc-status-ok">5 分鐘前同步</span></div></div><button type="button" class="smc-btn smc-btn-icon smc-btn-sm" aria-label="關閉"><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18"/></svg></button></div>
+<div class="smc-drawer-body">
+<section class="smc-drawer-section"><h3 class="smc-drawer-section-title">基本資料</h3>
+<dl class="smc-kv"><dt>負責單位</dt><dd>伺服器組<span class="smc-tag smc-tag-quiet">推導</span><span class="smc-kv-source">依 CMDB（伺服器）</span></dd><dt>IP</dt><dd><span class="smc-id"><span class="smc-id-text">192.0.2.17</span></span></dd><dt>資料來源</dt><dd>CrowdStrike、AD、CMDB（伺服器）</dd><dt>標籤</dt><dd><span class="smc-tag">crown jewel</span></dd></dl></section>
+<section class="smc-drawer-section"><h3 class="smc-drawer-section-title">待處理</h3><ul class="todo"><li><span class="smc-sev smc-sev-critical"><svg viewBox="0 0 13 11" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8"/><rect x="3.6" y="5" width="2.2" height="6" rx="0.8"/><rect x="7.2" y="3" width="2.2" height="8" rx="0.8"/><rect x="10.8" y="0" width="2.2" height="11" rx="0.8"/></svg>嚴重</span><span class="todo-t">升級 OpenSSL 至修補版本</span><span class="smc-status smc-status-warn">剩 5 天</span></li><li><span class="smc-sev smc-sev-high"><svg viewBox="0 0 13 11" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8"/><rect x="3.6" y="5" width="2.2" height="6" rx="0.8"/><rect x="7.2" y="3" width="2.2" height="8" rx="0.8"/><rect x="10.8" y="0" width="2.2" height="11" rx="0.8"/></svg>高</span><span class="todo-t">關閉對外開放的 RDP 規則</span><span class="smc-status">剩 7 天</span></li><li><span class="smc-sev smc-sev-medium"><svg viewBox="0 0 13 11" aria-hidden="true"><rect x="0" y="7" width="2.2" height="4" rx="0.8"/><rect x="3.6" y="5" width="2.2" height="6" rx="0.8"/><rect x="7.2" y="3" width="2.2" height="8" rx="0.8"/><rect x="10.8" y="0" width="2.2" height="11" rx="0.8"/></svg>中</span><span class="todo-t">停用 SMBv1</span><span class="smc-status">剩 40 天</span></li></ul></section>
+<section class="smc-drawer-section"><h3 class="smc-drawer-section-title">最近活動</h3><ol class="smc-timeline"><li class="smc-timeline-item is-current"><span class="smc-timeline-node" aria-hidden="true"></span><div class="smc-timeline-body"><span class="smc-timeline-title">任務重新開啟</span><span class="smc-timeline-meta">系統，今天 09:12</span></div></li><li class="smc-timeline-item is-error"><span class="smc-timeline-node" aria-hidden="true"></span><div class="smc-timeline-body"><span class="smc-timeline-title">重掃驗證失敗</span><span class="smc-timeline-meta">弱點掃描，今天 09:10</span></div></li><li class="smc-timeline-item "><span class="smc-timeline-node" aria-hidden="true"></span><div class="smc-timeline-body"><span class="smc-timeline-title">負責人回報已修補</span><span class="smc-timeline-meta">林志明（基礎架構組），昨天 17:40</span></div></li></ol></section>
+</div>
+<div class="smc-drawer-footer"><a class="smc-btn smc-btn-link" href="#"><svg class="smc-icon smc-icon-16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6"/></svg>開啟完整頁面</a><button type="button" class="smc-btn smc-btn-primary">建立任務</button></div>
+</aside>
+</div>
+<script>document.querySelectorAll('a[href="#"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });</script>
+</body>
+</html>
