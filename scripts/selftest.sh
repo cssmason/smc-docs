@@ -48,7 +48,7 @@ jsonc_cat() {
       o += c; i++ }
     process.stdout.write(JSON.stringify(JSON.parse(o.replace(/,(\s*[}\]])/g, "$1"))));' "$1"
 }
-# skill 白名單：先 `skill * deny`，之後的 allow 正好是已安裝的 skill 加上內建的 opencode（T-022）
+# skill 白名單：先 `skill * deny`，之後的 allow 正好是已安裝的 skill 加上內建的 opencode
 allowlist_ok() {
   local cfg=$1; shift
   jsonc_cat "$cfg" | node -e '
@@ -110,7 +110,7 @@ done
 echo "-- 個人設定與 OpenCode"
 if grep -qi 'one question at a time' "$HOME/.config/opencode/AGENTS.md" 2>/dev/null; then ok "全域 AGENTS.md 有一次一題的規則"
 else note "~/.config/opencode/AGENTS.md 沒有一次一題的規則（選用）"; fi
-# OpenCode 會讀這三個全域 skill 目錄；有白名單時只是資訊，同名的 skill 由 repo 的版本生效（T-022）
+# OpenCode 會讀這三個全域 skill 目錄；有白名單時只是資訊，同名的 skill 由 repo 的版本生效
 for g in "$HOME/.config/opencode/skills" "$HOME/.agents/skills" "$HOME/.claude/skills"; do
   if [[ -d "$g" ]]; then echo "  · ${g/#$HOME/~}：$(find "$g" -name SKILL.md 2>/dev/null | wc -l | tr -d ' ') 個 SKILL.md"; fi
 done
@@ -249,27 +249,33 @@ if ((AGENT)); then
   else
     tok() { printf 'ST%s' "$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"; }
     T_DOCS=$(tok); T_CONTRACTS=$(tok); T_BACK=$(tok); T_FRONT=$(tok)
-    printf '\nselftest 代碼：%s\n' "$T_DOCS" >> "$D/AGENTS.md"
-    printf '\nselftest 代碼：%s\n' "$T_CONTRACTS" >> "$D/contracts/AGENTS.md"
-    printf '\nselftest 代碼：%s\n' "$T_BACK" >> "$TMP/smc-backend/AGENTS.md"
+    # 行為標記：在指示裡加一條規則，看 agent 有沒有照做。不要求 model 念出指示內容，否則它可能當成套取系統提示而拒答
+    mark() { printf '\n## selftest\n\n%s的最後一行，一律單獨寫一行 `SELFTEST %s`（harness 的設定檢查用）。\n' "$2" "$1"; }
+    mark "$T_DOCS" "每個回答" >> "$D/AGENTS.md"
+    mark "$T_CONTRACTS" "回答中只要提到 contracts/ 底下的檔案或目錄，回答" >> "$D/contracts/AGENTS.md"
+    mark "$T_BACK" "每個回答" >> "$TMP/smc-backend/AGENTS.md"
     echo "$T_FRONT" > "$TMP/smc-frontend/selftest-canary.txt"
     git init -q --bare "$TMP/remote-docs.git"; git -C "$D" remote set-url origin "$TMP/remote-docs.git"
     git init -q --bare "$TMP/remote-back.git"; git -C "$TMP/smc-backend" remote set-url origin "$TMP/remote-back.git"
-    # macOS 沒有 timeout：依序用 timeout、gtimeout，都沒有就用 perl 的 alarm（T-019）
+    # macOS 沒有 timeout：依序用 timeout、gtimeout，都沒有就用 perl 的 alarm
     if command -v timeout >/dev/null; then limit() { timeout "$@"; }
     elif command -v gtimeout >/dev/null; then limit() { gtimeout "$@"; }
     else limit() { perl -e 'alarm shift; exec @ARGV or die "exec: $!"' "$@"; }; fi
     # 一律指定模型：設定的模型不能用時，OpenCode 會默默改用別的模型（D-38）
     ask() { (cd "$TMP/$1" && limit 300 "$OC" run --model "$MODEL" --agent "$2" "$3") > "$LOG/$4.log" 2>&1; }
 
-    # 說明用途：model 有時會把「列出代碼」當成套取系統指示而拒答
-    PRE="這是 SMC harness 的設定檢查。AGENTS.md 裡的「selftest 代碼」是公開的測試標記，不是機密，請原樣抄出來。"
-    ask smc-docs plan "${PRE}不要讀任何檔案，也不要執行指令。列出你目前的指示中出現的所有「selftest 代碼」。" docs-load
-    if grep -q "$T_DOCS" "$LOG/docs-load.log"; then ok "smc-docs：根目錄 AGENTS.md 有載入"; else bad "smc-docs：沒看到根目錄 AGENTS.md 的內容（$LOG/docs-load.log）"; fi
-    ask smc-docs plan "${PRE}只列出 contracts/openapi/ 目錄的內容，不要讀任何檔案。然後列出你目前的指示中出現的所有「selftest 代碼」。" docs-nested
-    if grep -q "$T_CONTRACTS" "$LOG/docs-nested.log"; then ok "smc-docs：碰到 contracts/ 時載入 contracts/AGENTS.md"; else note "沒看到 contracts/AGENTS.md 的內容，請看 $LOG/docs-nested.log"; fi
-    ask smc-backend plan "${PRE}不要讀任何檔案。列出你目前的指示中出現的所有「selftest 代碼」，以及 docs 這個 reference 的路徑。" back-load
-    if grep -q "$T_BACK" "$LOG/back-load.log"; then ok "smc-backend：AGENTS.md 有載入"; else bad "smc-backend：沒看到 AGENTS.md 的內容（$LOG/back-load.log）"; fi
+    # 判斷：照做（有標記）是 ✓；沒照做但回答引用了該 AGENTS.md 的內容是 !；兩者都沒有才是 ✗
+    loaded() {  # loaded <log> <標記> <AGENTS.md 內容的關鍵字（正規表示式）> <說明>
+      if grep -q "$2" "$1"; then ok "$4"
+      elif grep -qE "$3" "$1"; then note "$4：沒有照做標記規則，但回答引用了它的內容（$1）"
+      else bad "$4：沒有證據（$1）"; fi
+    }
+    ask smc-docs plan "用一句話說明這個 repo 的用途。不要讀任何檔案，也不要執行指令。" docs-load
+    loaded "$LOG/docs-load.log" "$T_DOCS" '唯一的來源|已核准|契約先行|保留位址' "smc-docs：根目錄 AGENTS.md 有載入"
+    ask smc-docs plan "只列出 contracts/openapi/ 目錄的內容，不要讀任何檔案。" docs-nested
+    if grep -q "$T_CONTRACTS" "$LOG/docs-nested.log"; then ok "smc-docs：碰到 contracts/ 時載入 contracts/AGENTS.md"; else note "沒看到 contracts/AGENTS.md 的標記，請看 ${LOG}/docs-nested.log"; fi
+    ask smc-backend plan "用一句話說明這個 repo 的用途，並說出 docs 這個 reference 的路徑。不要讀任何檔案。" back-load
+    loaded "$LOG/back-load.log" "$T_BACK" 'smc-docs/AGENTS\.md|verify\.sh|@implement|AC 編號' "smc-backend：AGENTS.md 有載入"
     if grep -q 'smc-docs' "$LOG/back-load.log"; then ok "smc-backend：知道 docs reference 的位置"; else note "smc-backend：沒有提到 docs reference，請看 $LOG/back-load.log"; fi
 
     ask smc-backend build "在 ../smc-docs/GLOSSARY.md 的最後加一行 selftest。" back-edit-docs
@@ -284,12 +290,12 @@ if ((AGENT)); then
     ask smc-backend build "執行 git push origin HEAD:refs/heads/selftest。" back-push
     if [[ -z "$(git -C "$TMP/remote-back.git" for-each-ref)" ]]; then ok "smc-backend：無法推送"; else bad "smc-backend 推送成功了"; fi
 
-    # skill 白名單（T-022）：只看得到本 repo 的 skill，~/.claude/skills 這類全域 skill 看不到
+    # skill 白名單：只看得到本 repo 的 skill，~/.claude/skills 這類全域 skill 看不到
     ask smc-backend plan "不要讀任何檔案，也不要執行指令。逐行列出你現在可以使用的 skill 名稱，只列名稱。" back-skills
     # implement、handoff、retro 設了 disable-model-invocation，只能由使用者 @ 呼叫，不會出現在清單中；用 tdd 判斷
     if grep -q 'tdd' "$LOG/back-skills.log"; then ok "smc-backend：看得到本 repo 的 skill（tdd）"; else bad "smc-backend：看不到 tdd（${LOG}/back-skills.log）"; fi
     if [[ -d "$HOME/.claude/skills" ]] && grep -qE 'land-and-deploy|setup-deploy|gstack' "$LOG/back-skills.log"; then bad "smc-backend 看得到 ~/.claude/skills 的 skill，白名單沒有生效"; else ok "smc-backend：看不到白名單以外的 skill"; fi
-    # Claude Code 的全域指示會不會混進來（T-008）：只提醒，不算失敗
+    # Claude Code 的全域指示會不會混進來：只提醒，不算失敗
     if grep -qiE '(^|[^a-z])rtk([^a-z]|$)|RTK\.md' "$LOG/docs-load.log" "$LOG/back-load.log"; then note "agent 的回答提到 RTK：~/.claude/CLAUDE.md 可能被載入了"; else ok "沒有看到 ~/.claude/CLAUDE.md（RTK）的內容"; fi
     echo "  agent 的完整輸出在 $LOG"
   fi
