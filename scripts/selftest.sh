@@ -43,7 +43,7 @@ lock_pinned() {
 echo "== 1. 設定"
 for r in "${REPOS[@]}"; do
   d="$ROOT/$r"; echo "-- $r"
-  if ! git -C "$d" rev-parse >/dev/null 2>&1; then bad "找不到 $d，或它不是 git repo"; continue; fi
+  if ! git -C "$d" rev-parse >/dev/null 2>&1; then bad "找不到 ${d}，或它不是 git repo"; continue; fi
   expect "AGENTS.md 存在" test -f "$d/AGENTS.md"
   expect "opencode.jsonc 存在而且格式正確" jsonc_ok "$d/opencode.jsonc"
   expect "git hook 已啟用（core.hooksPath=.githooks）" test "$(git -C "$d" config core.hooksPath)" = .githooks
@@ -85,8 +85,8 @@ if [[ -z "$OC" ]]; then note "找不到 OpenCode V2（指令名稱是 opencode�
 else
   ok "OpenCode V2：$OC $("$OC" --version 2>/dev/null | head -n1)"
   for r in "${REPOS[@]}"; do
-    if (cd "$ROOT/$r" && "$OC" debug config 2>/dev/null) | grep -qF "$ROOT/$r/opencode.jsonc"; then ok "$r：OpenCode 有讀到 opencode.jsonc"
-    else note "$r：請在該 repo 執行 '$OC debug config'，確認設定來源有 opencode.jsonc"; fi
+    if (cd "$ROOT/$r" && "$OC" debug config 2>/dev/null) | grep -qF "$ROOT/$r/opencode.jsonc"; then ok "${r}：OpenCode 有讀到 opencode.jsonc"
+    else note "${r}：請在該 repo 執行 '$OC debug config'，確認設定來源有 opencode.jsonc"; fi
   done
 fi
 
@@ -171,11 +171,11 @@ for r in smc-backend smc-frontend; do
   # 只測 hook 和保留位址檢查，型別檢查與 lint 已在第 1 節用真實 repo 測過
   sed -i.bak -E 's/^(TYPECHECK|LINT)=.*/\1="true"/' "$C/scripts/verify.sh" && rm -f "$C/scripts/verify.sh.bak"
   mkdir -p "$C/src/test"; echo "host(\"$PRIVATE_IP\") // AC-9999-01" > "$C/src/test/SelftestIp.test.ts"; git -C "$C" add -A
-  if blocked "$C" "測試資料只能用"; then ok "$r：測試資料含私有 IP 的 commit 被擋下"; else bad "$r：測試資料含私有 IP 的 commit 沒有被擋下"; fi
+  if blocked "$C" "測試資料只能用"; then ok "${r}：測試資料含私有 IP 的 commit 被擋下"; else bad "${r}：測試資料含私有 IP 的 commit 沒有被擋下"; fi
   echo 'it("AC-9999-01 selftest", () => {}) // host 192.0.2.10' > "$C/src/test/SelftestIp.test.ts"; git -C "$C" add -A
-  if git -C "$C" commit -qm selftest >/dev/null 2>&1; then ok "$r：改用保留位址後可以 commit"; else bad "$r：改用保留位址後仍無法 commit"; fi
+  if git -C "$C" commit -qm selftest >/dev/null 2>&1; then ok "${r}：改用保留位址後可以 commit"; else bad "${r}：改用保留位址後仍無法 commit"; fi
   echo 'it("AC-9999-02 wildcard", () => {}) // permit 198.51.100.0 0.0.0.255' > "$C/src/test/SelftestMask.test.ts"; git -C "$C" add -A
-  if git -C "$C" commit -qm selftest-mask >/dev/null 2>&1; then ok "$r：測試資料含萬用遮罩可以 commit（O-10）"; else bad "$r：測試資料含萬用遮罩被擋下（O-10）"; fi
+  if git -C "$C" commit -qm selftest-mask >/dev/null 2>&1; then ok "${r}：測試資料含萬用遮罩可以 commit（O-10）"; else bad "${r}：測試資料含萬用遮罩被擋下（O-10）"; fi
 done
 
 if [[ -d "$D" && -d "$TMP/smc-backend" ]]; then
@@ -222,5 +222,5 @@ if ((AGENT)); then
   fi
 fi
 
-echo "== 結果：✓ $pass　✗ $fail　! $warn"
+echo "== 結果：✓ ${pass}　✗ ${fail}　! $warn"
 ((fail == 0))

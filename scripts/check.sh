@@ -34,8 +34,8 @@ for dir in specs/FEAT-*/; do
   ids=$(grep -hoE '^[[:space:]]*- \[[ xX]\] AC-[0-9]{4}-[0-9]{2}' "${tickets[@]}" | grep -oE 'AC-[0-9]{4}-[0-9]{2}' || true)
   wrong=$(printf '%s\n' "$ids" | grep -vE "^(AC-$num-|$)" || true)
   dup=$(printf '%s\n' "$ids" | sort | uniq -d)
-  [[ -n "$wrong" ]] && { echo "$dir：功能號不符：$wrong"; fail=1; }
-  [[ -n "$dup" ]] && { echo "$dir：AC 編號重複：$dup"; fail=1; }
+  [[ -n "$wrong" ]] && { echo "${dir}：功能號不符：$wrong"; fail=1; }
+  [[ -n "$dup" ]] && { echo "${dir}：AC 編號重複：$dup"; fail=1; }
 done
 
 echo "== 模組清單（domains/README.md 和 .spectral.yaml）"
