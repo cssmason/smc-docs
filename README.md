@@ -11,3 +11,5 @@ git config core.hooksPath .githooks
 ```
 
 commit 前會自動執行 `scripts/check.sh`。不要用 `--no-verify` 繞過。
+
+CI（`.github/workflows/check.yml`）只執行 `scripts/check.sh`，和本機的檢查相同。

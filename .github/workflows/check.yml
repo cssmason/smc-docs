@@ -1,0 +1,31 @@
+# smc-docs 的 CI：只呼叫 repo 內的 scripts/check.sh（D-37；換平台時只要改這個檔）。
+name: check
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # check.sh 要和 main 的分岔點比對契約，所以要完整的歷史
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+      - name: Install oasdiff 1.33.0
+        run: |
+          curl -fsSL -o /tmp/oasdiff.tgz https://github.com/oasdiff/oasdiff/releases/download/v1.33.0/oasdiff_1.33.0_linux_amd64.tar.gz
+          echo "43a4e328e2d13ba1552d760aa68d2485c75c5621f309f6ff64ae895188345247  /tmp/oasdiff.tgz" | sha256sum -c -
+          sudo tar -xzf /tmp/oasdiff.tgz -C /usr/local/bin oasdiff
+          oasdiff --version
+      - run: bash scripts/check.sh
