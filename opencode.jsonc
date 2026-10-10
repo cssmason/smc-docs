@@ -12,5 +12,16 @@
     // 不准繞過 git hook
     { "action": "shell", "resource": "*--no-verify*", "effect": "deny" },
     { "action": "shell", "resource": "git commit -n*", "effect": "deny" },
+    // skill 白名單：只允許本 repo 的 8 個和內建的 opencode；~/.claude/skills 等全域 skill 一律不用。放在最後（後面的規則優先）
+    { "action": "skill", "resource": "*", "effect": "deny" },
+    { "action": "skill", "resource": "opencode", "effect": "allow" },
+    { "action": "skill", "resource": "grill-with-docs", "effect": "allow" },
+    { "action": "skill", "resource": "grilling", "effect": "allow" },
+    { "action": "skill", "resource": "domain-modeling", "effect": "allow" },
+    { "action": "skill", "resource": "to-spec", "effect": "allow" },
+    { "action": "skill", "resource": "to-tickets", "effect": "allow" },
+    { "action": "skill", "resource": "handoff", "effect": "allow" },
+    { "action": "skill", "resource": "retro", "effect": "allow" },
+    { "action": "skill", "resource": "writing-for-agents", "effect": "allow" },
   ],
 }
