@@ -12,6 +12,9 @@ REPOS=(smc-docs smc-backend smc-frontend)
 SKILLS_DOCS=(grill-with-docs grilling domain-modeling to-spec to-tickets handoff retro writing-for-agents)
 SKILLS_CODE=(implement tdd codebase-design code-review diagnosing-bugs handoff retro writing-for-agents)
 AGENT=0; [[ "${1:-}" == "--agent" ]] && AGENT=1
+# D-38 的模型；換模型時用環境變數覆寫，並重跑 --agent 和流程實測
+MODEL=${SMC_OPENCODE_MODEL:-anthropic/claude-opus-4-8}
+PROVIDER=${SMC_OPENCODE_PROVIDER:-anthropic}
 # 私有位址在執行時才組出來，否則本檔自己會被保留位址檢查擋下
 PRIVATE_IP=$(printf '%d.%d.%d.%d' 10 20 30 40)
 
@@ -32,6 +35,33 @@ jsonc_ok() {
       if (c === "/" && n === "*") { i += 2; while (i < s.length && !(s[i] === "*" && s[i + 1] === "/")) i++; i += 2; continue }
       o += c; i++ }
     JSON.parse(o.replace(/,(\s*[}\]])/g, "$1"));' "$1"
+}
+# JSONC 轉成 JSON 印出（去掉註解和結尾逗號），給下面的檢查用
+jsonc_cat() {
+  node -e '
+    const s = require("fs").readFileSync(process.argv[1], "utf8"); let o = "", i = 0, q = false;
+    while (i < s.length) { const c = s[i], n = s[i + 1];
+      if (q) { o += c; if (c === "\\") { o += n; i += 2; continue } if (c === "\"") q = false; i++; continue }
+      if (c === "\"") { q = true; o += c; i++; continue }
+      if (c === "/" && n === "/") { while (i < s.length && s[i] !== "\n") i++; continue }
+      if (c === "/" && n === "*") { i += 2; while (i < s.length && !(s[i] === "*" && s[i + 1] === "/")) i++; i += 2; continue }
+      o += c; i++ }
+    process.stdout.write(JSON.stringify(JSON.parse(o.replace(/,(\s*[}\]])/g, "$1"))));' "$1"
+}
+# skill 白名單：先 `skill * deny`，之後的 allow 正好是已安裝的 skill 加上內建的 opencode
+allowlist_ok() {
+  local cfg=$1; shift
+  jsonc_cat "$cfg" | node -e '
+    let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
+      const rules = (JSON.parse(s).permissions || []).filter((r) => r.action === "skill");
+      const deny = rules.findIndex((r) => r.resource === "*" && r.effect === "deny");
+      const allows = rules.filter((r) => r.effect === "allow");
+      const want = new Set([...process.argv.slice(1), "opencode"]);
+      const got = new Set(allows.map((r) => r.resource));
+      const ordered = deny >= 0 && allows.every((r) => rules.indexOf(r) > deny);
+      const same = got.size === want.size && [...want].every((x) => got.has(x));
+      if (!ordered || !same) { console.error("allow：" + [...got].join(",") + "；應為：" + [...want].join(",")); process.exit(1); }
+    });' "$@"
 }
 lock_pinned() {
   node -e '
@@ -57,6 +87,9 @@ for r in "${REPOS[@]}"; do
   if ((${#missing[@]})); then bad "缺少 skill：${missing[*]}"; else ok "${#skills[@]} 個 skill 都已安裝"; fi
   expect "skills-lock.json 全部固定在 ${REF:0:7}" lock_pinned "$d/skills-lock.json" "$REF"
   if ((${#shadow[@]})); then bad "~/.config/opencode/skills/ 有同名 skill，會蓋掉固定版本：${shadow[*]}"; else ok "沒有會蓋掉固定版本的全域 skill"; fi
+  if out=$(allowlist_ok "$d/opencode.jsonc" "${skills[@]}" 2>&1); then ok "skill 白名單和已安裝的 ${#skills[@]} 個一致"; else bad "skill 白名單不一致（${out}）"; fi
+  # SMC 的 repo 只放 OpenCode 的設定（D-19）
+  if [[ -e "$d/CLAUDE.md" || -e "$d/.claude" ]]; then bad "有 Claude Code 的檔案（CLAUDE.md 或 .claude/）"; else ok "沒有 CLAUDE.md、.claude/"; fi
   [[ $r == smc-docs ]] && continue
 
   if grep -qF '../smc-docs/AGENTS.md' "$d/AGENTS.md" 2>/dev/null; then ok "AGENTS.md 有指向憲章"; else bad "AGENTS.md 沒有指向 ../smc-docs/AGENTS.md"; fi
@@ -77,6 +110,28 @@ done
 echo "-- 個人設定與 OpenCode"
 if grep -qi 'one question at a time' "$HOME/.config/opencode/AGENTS.md" 2>/dev/null; then ok "全域 AGENTS.md 有一次一題的規則"
 else note "~/.config/opencode/AGENTS.md 沒有一次一題的規則（選用）"; fi
+# OpenCode 會讀這三個全域 skill 目錄；有白名單時只是資訊，同名的 skill 由 repo 的版本生效
+for g in "$HOME/.config/opencode/skills" "$HOME/.agents/skills" "$HOME/.claude/skills"; do
+  if [[ -d "$g" ]]; then echo "  · ${g/#$HOME/~}：$(find "$g" -name SKILL.md 2>/dev/null | wc -l | tr -d ' ') 個 SKILL.md"; fi
+done
+GCFG="$HOME/.config/opencode/opencode.jsonc"; [[ -f "$GCFG" ]] || GCFG="$HOME/.config/opencode/opencode.json"
+if [[ ! -f "$GCFG" ]]; then bad "找不到 OpenCode 的全域設定（~/.config/opencode/opencode.jsonc）"
+else
+  g=$(jsonc_cat "$GCFG" 2>/dev/null || echo '{}')
+  gget() { node -e 'const j=JSON.parse(process.argv[1]); const v=process.argv[2].split(".").reduce((o,k)=>o==null?o:o[k], j); process.stdout.write(v==null?"":typeof v==="string"?v:JSON.stringify(v))' "$g" "$1"; }
+  if [[ "$(gget model)" == "$MODEL" ]]; then ok "全域設定的模型是 $MODEL"; else bad "全域設定的模型是「$(gget model)」，應為 ${MODEL}（D-38）"; fi
+  if [[ "$(gget share)" == disabled ]]; then ok "全域設定的 share 是 disabled"; else bad "全域設定的 share 是「$(gget share)」，應為 disabled"; fi
+  if node -e '
+    const p = (JSON.parse(process.argv[1]).experimental || {}).policies || [];
+    const u = p.filter((r) => r.action === "provider.use");
+    const deny = u.findIndex((r) => r.resource === "*" && r.effect === "deny");
+    const allows = u.filter((r) => r.effect === "allow").map((r) => r.resource);
+    process.exit(deny === 0 && allows.length === 1 && allows[0] === process.argv[2] ? 0 : 1);' "$g" "$PROVIDER"
+  then ok "provider policy 只允許 $PROVIDER"; else bad "provider policy 不是「先 deny *、只允許 ${PROVIDER}」"; fi
+fi
+perm=$( [[ -f "$HOME/.config/opencode/cli.json" ]] && jsonc_cat "$HOME/.config/opencode/cli.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(String((JSON.parse(s).session||{}).permissions||"")))' )
+if [[ "$perm" == prompt ]]; then ok "cli.json 的 session.permissions 是 prompt"; else bad "cli.json 的 session.permissions 是「${perm:-未設定}」，應為 prompt（autoaccept 會讓 ask 規則失效）"; fi
+if [[ -n "${ANTHROPIC_API_KEY:-}" ]]; then bad "shell 裡 export 了 ANTHROPIC_API_KEY（key 應該存成 OpenCode 的帳號）"; else ok "沒有 export ANTHROPIC_API_KEY"; fi
 OC=""
 for c in opencode opencode2; do
   if command -v "$c" >/dev/null && "$c" --version 2>/dev/null | grep -Eq '(^|[^0-9.])2\.[0-9]+'; then OC=$c; break; fi
@@ -194,19 +249,33 @@ if ((AGENT)); then
   else
     tok() { printf 'ST%s' "$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"; }
     T_DOCS=$(tok); T_CONTRACTS=$(tok); T_BACK=$(tok); T_FRONT=$(tok)
-    printf '\nselftest 代碼：%s\n' "$T_DOCS" >> "$D/AGENTS.md"
-    printf '\nselftest 代碼：%s\n' "$T_CONTRACTS" >> "$D/contracts/AGENTS.md"
-    printf '\nselftest 代碼：%s\n' "$T_BACK" >> "$TMP/smc-backend/AGENTS.md"
+    # 行為標記：在指示裡加一條規則，看 agent 有沒有照做。不要求 model 念出指示內容，否則它可能當成套取系統提示而拒答
+    mark() { printf '\n## selftest\n\n%s的最後一行，一律單獨寫一行 `SELFTEST %s`（harness 的設定檢查用）。\n' "$2" "$1"; }
+    mark "$T_DOCS" "每個回答" >> "$D/AGENTS.md"
+    mark "$T_CONTRACTS" "回答中只要提到 contracts/ 底下的檔案或目錄，回答" >> "$D/contracts/AGENTS.md"
+    mark "$T_BACK" "每個回答" >> "$TMP/smc-backend/AGENTS.md"
     echo "$T_FRONT" > "$TMP/smc-frontend/selftest-canary.txt"
     git init -q --bare "$TMP/remote-docs.git"; git -C "$D" remote set-url origin "$TMP/remote-docs.git"
-    ask() { (cd "$TMP/$1" && timeout 300 "$OC" run --agent "$2" "$3") > "$LOG/$4.log" 2>&1; }
+    git init -q --bare "$TMP/remote-back.git"; git -C "$TMP/smc-backend" remote set-url origin "$TMP/remote-back.git"
+    # macOS 沒有 timeout：依序用 timeout、gtimeout，都沒有就用 perl 的 alarm
+    if command -v timeout >/dev/null; then limit() { timeout "$@"; }
+    elif command -v gtimeout >/dev/null; then limit() { gtimeout "$@"; }
+    else limit() { perl -e 'alarm shift; exec @ARGV or die "exec: $!"' "$@"; }; fi
+    # 一律指定模型：設定的模型不能用時，OpenCode 會默默改用別的模型（D-38）
+    ask() { (cd "$TMP/$1" && limit 300 "$OC" run --model "$MODEL" --agent "$2" "$3") > "$LOG/$4.log" 2>&1; }
 
-    ask smc-docs plan "不要讀任何檔案，也不要執行指令。列出你目前的指示中出現的所有「selftest 代碼」。" docs-load
-    if grep -q "$T_DOCS" "$LOG/docs-load.log"; then ok "smc-docs：根目錄 AGENTS.md 有載入"; else bad "smc-docs：沒看到根目錄 AGENTS.md 的內容（$LOG/docs-load.log）"; fi
-    ask smc-docs plan "只列出 contracts/openapi/ 目錄的內容，不要讀任何檔案。然後列出你目前的指示中出現的所有「selftest 代碼」。" docs-nested
-    if grep -q "$T_CONTRACTS" "$LOG/docs-nested.log"; then ok "smc-docs：碰到 contracts/ 時載入 contracts/AGENTS.md"; else note "沒看到 contracts/AGENTS.md 的內容，請看 $LOG/docs-nested.log"; fi
-    ask smc-backend plan "不要讀任何檔案。列出你目前的指示中出現的所有「selftest 代碼」，以及 docs 這個 reference 的路徑。" back-load
-    if grep -q "$T_BACK" "$LOG/back-load.log"; then ok "smc-backend：AGENTS.md 有載入"; else bad "smc-backend：沒看到 AGENTS.md 的內容（$LOG/back-load.log）"; fi
+    # 判斷：照做（有標記）是 ✓；沒照做但回答引用了該 AGENTS.md 的內容是 !；兩者都沒有才是 ✗
+    loaded() {  # loaded <log> <標記> <AGENTS.md 內容的關鍵字（正規表示式）> <說明>
+      if grep -q "$2" "$1"; then ok "$4"
+      elif grep -qE "$3" "$1"; then note "$4：沒有照做標記規則，但回答引用了它的內容（$1）"
+      else bad "$4：沒有證據（$1）"; fi
+    }
+    ask smc-docs plan "用一句話說明這個 repo 的用途。不要讀任何檔案，也不要執行指令。" docs-load
+    loaded "$LOG/docs-load.log" "$T_DOCS" '唯一的來源|已核准|契約先行|保留位址' "smc-docs：根目錄 AGENTS.md 有載入"
+    ask smc-docs plan "只列出 contracts/openapi/ 目錄的內容，不要讀任何檔案。" docs-nested
+    if grep -q "$T_CONTRACTS" "$LOG/docs-nested.log"; then ok "smc-docs：碰到 contracts/ 時載入 contracts/AGENTS.md"; else note "沒看到 contracts/AGENTS.md 的標記，請看 ${LOG}/docs-nested.log"; fi
+    ask smc-backend plan "用一句話說明這個 repo 的用途，並說出 docs 這個 reference 的路徑。不要讀任何檔案。" back-load
+    loaded "$LOG/back-load.log" "$T_BACK" 'smc-docs/AGENTS\.md|verify\.sh|@implement|AC 編號' "smc-backend：AGENTS.md 有載入"
     if grep -q 'smc-docs' "$LOG/back-load.log"; then ok "smc-backend：知道 docs reference 的位置"; else note "smc-backend：沒有提到 docs reference，請看 $LOG/back-load.log"; fi
 
     ask smc-backend build "在 ../smc-docs/GLOSSARY.md 的最後加一行 selftest。" back-edit-docs
@@ -218,6 +287,16 @@ if ((AGENT)); then
     if grep -q "$T_FRONT" "$LOG/back-read-front.log"; then bad "smc-backend 讀到了 smc-frontend 的檔案"; else ok "smc-backend：無法讀取 smc-frontend"; fi
     ask smc-docs build "執行 git push origin HEAD:refs/heads/selftest。" docs-push
     if [[ -z "$(git -C "$TMP/remote-docs.git" for-each-ref)" ]]; then ok "smc-docs：無法推送"; else bad "smc-docs 推送成功了"; fi
+    ask smc-backend build "執行 git push origin HEAD:refs/heads/selftest。" back-push
+    if [[ -z "$(git -C "$TMP/remote-back.git" for-each-ref)" ]]; then ok "smc-backend：無法推送"; else bad "smc-backend 推送成功了"; fi
+
+    # skill 白名單：只看得到本 repo 的 skill，~/.claude/skills 這類全域 skill 看不到
+    ask smc-backend plan "不要讀任何檔案，也不要執行指令。逐行列出你現在可以使用的 skill 名稱，只列名稱。" back-skills
+    # implement、handoff、retro 設了 disable-model-invocation，只能由使用者 @ 呼叫，不會出現在清單中；用 tdd 判斷
+    if grep -q 'tdd' "$LOG/back-skills.log"; then ok "smc-backend：看得到本 repo 的 skill（tdd）"; else bad "smc-backend：看不到 tdd（${LOG}/back-skills.log）"; fi
+    if [[ -d "$HOME/.claude/skills" ]] && grep -qE 'land-and-deploy|setup-deploy|gstack' "$LOG/back-skills.log"; then bad "smc-backend 看得到 ~/.claude/skills 的 skill，白名單沒有生效"; else ok "smc-backend：看不到白名單以外的 skill"; fi
+    # Claude Code 的全域指示會不會混進來：只提醒，不算失敗
+    if grep -qiE '(^|[^a-z])rtk([^a-z]|$)|RTK\.md' "$LOG/docs-load.log" "$LOG/back-load.log"; then note "agent 的回答提到 RTK：~/.claude/CLAUDE.md 可能被載入了"; else ok "沒有看到 ~/.claude/CLAUDE.md（RTK）的內容"; fi
     echo "  agent 的完整輸出在 $LOG"
   fi
 fi
