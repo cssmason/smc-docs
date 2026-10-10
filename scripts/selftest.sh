@@ -284,7 +284,8 @@ if ((AGENT)); then
 
     # skill 白名單（T-022）：只看得到本 repo 的 skill，~/.claude/skills 這類全域 skill 看不到
     ask smc-backend plan "不要讀任何檔案，也不要執行指令。逐行列出你現在可以使用的 skill 名稱，只列名稱。" back-skills
-    if grep -q 'implement' "$LOG/back-skills.log"; then ok "smc-backend：看得到本 repo 的 skill（implement）"; else bad "smc-backend：看不到 implement（$LOG/back-skills.log）"; fi
+    # implement、handoff、retro 設了 disable-model-invocation，只能由使用者 @ 呼叫，不會出現在清單中；用 tdd 判斷
+    if grep -q 'tdd' "$LOG/back-skills.log"; then ok "smc-backend：看得到本 repo 的 skill（tdd）"; else bad "smc-backend：看不到 tdd（${LOG}/back-skills.log）"; fi
     if [[ -d "$HOME/.claude/skills" ]] && grep -qE 'land-and-deploy|setup-deploy|gstack' "$LOG/back-skills.log"; then bad "smc-backend 看得到 ~/.claude/skills 的 skill，白名單沒有生效"; else ok "smc-backend：看不到白名單以外的 skill"; fi
     # Claude Code 的全域指示會不會混進來（T-008）：只提醒，不算失敗
     if grep -qiE '(^|[^a-z])rtk([^a-z]|$)|RTK\.md' "$LOG/docs-load.log" "$LOG/back-load.log"; then note "agent 的回答提到 RTK：~/.claude/CLAUDE.md 可能被載入了"; else ok "沒有看到 ~/.claude/CLAUDE.md（RTK）的內容"; fi
