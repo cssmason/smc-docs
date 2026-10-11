@@ -189,19 +189,19 @@ for r in "$DOCS_REPO" "$BACKEND_REPO" "$FRONTEND_REPO"; do bash "$RENAME" "$WORK
 
 - **確認：** 每個 repo 都印出 `✓ … 已改名`。腳本最後會自己檢查有沒有殘留的舊名稱，有的話會列出來並停止。
 
-不用腳本時，對每個 repo 執行以下指令，效果相同。docs repo 裡的 `scripts/harness/rename.sh` 不要改，它要保留名稱對照表：
+不用腳本時，對每個 repo 執行以下指令，效果相同。docs repo 裡的 `scripts/harness/rename.sh` 和這份手冊不要改：前者要保留名稱對照表，後者說明的是原始 repo 的位置：
 
 ```sh
 cd "$WORKSPACE/<repo>"
-grep -rIl --exclude-dir=.agents --exclude=skills-lock.json --exclude=pnpm-lock.yaml --exclude=rename.sh -E 'smc-(docs|backend|frontend)|cssmason' . |
+grep -rIl --exclude-dir=.agents --exclude=skills-lock.json --exclude=pnpm-lock.yaml --exclude=rename.sh --exclude=setup-ubuntu-manual.md -E 'smc-(docs|backend|frontend)|cssmason' . |
   xargs perl -CSD -i -pe '
     s{cssmason/smc-docs}{$ENV{CI_DOCS_REPOSITORY} || "CHANGE-ME/$ENV{DOCS_REPO}"}ge;
     s{(?<![A-Za-z0-9_-])smc-docs(?![A-Za-z0-9_-])}{$ENV{DOCS_REPO}}g;
     s{(?<![A-Za-z0-9_-])smc-backend(?![A-Za-z0-9_-])}{$ENV{BACKEND_REPO}}g;
     s{(?<![A-Za-z0-9_-])smc-frontend(?![A-Za-z0-9_-])}{$ENV{FRONTEND_REPO}}g;
     s{anthropic/claude-sonnet-4-6#medium}{$ENV{SMC_IMPLEMENTER_MODEL}}g'
-# 確認：除了 rename.sh，不應該再找到舊名稱
-grep -rInE --exclude-dir=.agents --exclude=skills-lock.json --exclude=pnpm-lock.yaml --exclude=rename.sh '(^|[^A-Za-z0-9_-])smc-(docs|backend|frontend)([^A-Za-z0-9_-]|$)|cssmason' .
+# 確認：除了 rename.sh 和這份手冊，不應該再找到舊名稱
+grep -rInE --exclude-dir=.agents --exclude=skills-lock.json --exclude=pnpm-lock.yaml --exclude=rename.sh --exclude=setup-ubuntu-manual.md '(^|[^A-Za-z0-9_-])smc-(docs|backend|frontend)([^A-Za-z0-9_-]|$)|cssmason' .
 ```
 
 ## 11. CI
