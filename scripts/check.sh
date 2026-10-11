@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# smc-docs 提交前檢查。需要 Node.js（npx）和 oasdiff。
+# smc-docs pre-commit checks. Requires Node.js (npx) and oasdiff.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
 shopt -s nullglob
@@ -46,7 +46,7 @@ lint=$(awk '/smc-tag-is-module:/{f=1} f&&/values:/{print; exit}' .spectral.yaml 
 echo "== 保留位址"
 leaks=$(git grep -nIoE --untracked '([0-9]{1,3}\.){3}[0-9]{1,3}' -- . ':!node_modules' ':!.agents' \
   | grep -vE ':(192\.0\.2|198\.51\.100|203\.0\.113)\.[0-9]{1,3}$' \
-  | grep -vE ':(0|255)\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$' || true)  # 0.x、255.x 是任意位址、萬用遮罩和網路遮罩，不是內網主機（O-10）
+  | grep -vE ':(0|255)\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$' || true)  # 0.x and 255.x are any-address, wildcard and netmask values, not internal hosts (O-10)
 [[ -z "$leaks" ]] || { echo "$leaks"; echo "請改用 192.0.2.0/24、198.51.100.0/24、203.0.113.0/24"; fail=1; }
 
 ((fail)) && echo "未通過" || echo "全部通過"

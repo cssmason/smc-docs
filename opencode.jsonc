@@ -1,25 +1,46 @@
-// smc-docs 的 OpenCode 設定（V2）
+// OpenCode config for smc-docs (V2). In permissions, the last matching rule wins.
 {
   "$schema": "https://opencode.ai/config.json",
   "permissions": [
-    // harness 檔案（護欄、檢查、設定）的修改要使用者確認。放在最前面，讓後面對 code repo 的 deny 仍然優先
+    // Edits to harness files (guardrails, checks, config) need user confirmation. Kept first so the code-repo denies below still win
     { "action": "edit", "resource": "*/scripts/*", "effect": "ask" },
     { "action": "edit", "resource": "*/.githooks/*", "effect": "ask" },
     { "action": "edit", "resource": "*/.github/workflows/*", "effect": "ask" },
     { "action": "edit", "resource": "*/opencode.jsonc", "effect": "ask" },
     { "action": "edit", "resource": "*/AGENTS.md", "effect": "ask" },
     { "action": "edit", "resource": "*/.spectral.yaml", "effect": "ask" },
-    // 可以讀兩個 code repo（拆票時看現況、trace.sh），不可以改
+    // The two code repos are readable (current state when splitting tickets, trace.sh) but not editable
     { "action": "external_directory", "resource": "*/smc-backend/*", "effect": "allow" },
     { "action": "external_directory", "resource": "*/smc-frontend/*", "effect": "allow" },
     { "action": "edit", "resource": "*/smc-backend/*", "effect": "deny" },
     { "action": "edit", "resource": "*/smc-frontend/*", "effect": "deny" },
-    // main 代表已核准，推送由人做
+    // main means approved; pushing is done by a person
     { "action": "shell", "resource": "git push *", "effect": "deny" },
-    // 不准繞過 git hook
+    // Never bypass git hooks
     { "action": "shell", "resource": "*--no-verify*", "effect": "deny" },
     { "action": "shell", "resource": "git commit -n*", "effect": "deny" },
-    // skill 白名單：只允許本 repo 的 8 個和內建的 opencode；~/.claude/skills 等全域 skill 一律不用。放在最後（後面的規則優先）
+    // agent-browser (D-46): every command asks; it may only attach to the dedicated Chrome on port 9222 (env/macos.md).
+    // Denied: reusing a real profile or its login state, cookie/storage/credential access, uploads, the AI chat and the dashboard.
+    { "action": "shell", "resource": "*agent-browser*", "effect": "ask" },
+    { "action": "shell", "resource": "npx *agent-browser*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser connect *", "effect": "deny" },
+    { "action": "shell", "resource": "agent-browser connect 9222", "effect": "ask" },
+    { "action": "shell", "resource": "*agent-browser*--cdp*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser*--auto-connect*", "effect": "deny" },
+    { "action": "shell", "resource": "*AGENT_BROWSER_*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser*--profile*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser*--state*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser*--restore*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser*--headers*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser cookies*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser storage*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser auth*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser state*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser upload*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser chat*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser dashboard*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser profiles*", "effect": "deny" },
+    // Skill allowlist: only this repo's skills and the built-in opencode skill; global skills such as ~/.claude/skills are never used. Kept last (the last matching rule wins)
     { "action": "skill", "resource": "*", "effect": "deny" },
     { "action": "skill", "resource": "opencode", "effect": "allow" },
     { "action": "skill", "resource": "grill-with-docs", "effect": "allow" },
@@ -30,5 +51,7 @@
     { "action": "skill", "resource": "handoff", "effect": "allow" },
     { "action": "skill", "resource": "retro", "effect": "allow" },
     { "action": "skill", "resource": "writing-for-agents", "effect": "allow" },
+    { "action": "skill", "resource": "git-commit", "effect": "allow" },
+    { "action": "skill", "resource": "agent-browser", "effect": "allow" },
   ],
 }

@@ -1,5 +1,5 @@
-# smc-docs 的 API 契約規則（Spectral），由 scripts/check.sh 執行。
-# smc-tag-is-module 的模組清單必須和 domains/README.md 一致，check.sh 會比對。
+# API contract rules for smc-docs (Spectral), run by scripts/check.sh.
+# The module list in smc-tag-is-module must match domains/README.md; check.sh compares them.
 extends: ["spectral:oas"]
 
 rules:

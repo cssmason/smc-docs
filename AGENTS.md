@@ -36,6 +36,8 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 6. **敏感資料留在後端。** 拓撲、設定和弱點細節不寫入瀏覽器儲存，也不進 log。
 7. **範例只用保留位址。** `192.0.2.0/24`、`198.51.100.0/24`、`203.0.113.0/24`、`2001:db8::/32`、`example.com`。私有位址就是公司內網，同樣不能用。
 8. **內容留在本機。** 祕密不進 repo；工具都在本機執行，不把內容貼到外部服務。也不要用 `execute` 工具裡的 `fetch` 對外送出 repo 的內容（權限規則管不到它）。
+   需要上網查資料時只用 `agent-browser`，先 `agent-browser connect 9222`，連到使用者另外開的專用 Chrome（沒有登入任何帳號）。查詢字串和填入網頁的內容不帶 repo 或 SMC 的內容；不登入任何網站，不連其他瀏覽器或應用程式。
+9. **語言。** 和使用者對話用繁體中文。程式碼、註解、識別字、測試名稱和 commit message 一律用英文，術語的英文照 `GLOSSARY.md`。spec、票和 `docs/` 用繁體中文。畫面上的文字、腳本印給人看的訊息不在此限。
 
 ## 依規模決定流程
 
@@ -55,7 +57,8 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 
 ## 追溯（稽核用）
 
-- 功能編號 `FEAT-<4 位數>`。三個 repo 的分支都叫 `feat/FEAT-xxxx-<slug>`，commit footer 加 `Refs: FEAT-xxxx`。
+- 功能編號 `FEAT-<4 位數>`。三個 repo 的分支都叫 `feat/FEAT-xxxx-<slug>`。
+- commit 用 `@git-commit`：Conventional Commits（`<type>(<scope>): <description>`），英文，第一行 72 字元內；在 `feat/FEAT-xxxx-*` 分支上，footer 加 `Refs: FEAT-xxxx`。`.githooks/commit-msg` 會檢查這些。
 - 票的每條 acceptance criteria 以 `AC-<功能號>-<2 位數>` 開頭。同一個 FEAT 內不重複、只增不減；刪除時保留編號並標「已刪除」。
 - 每條 AC 至少一個自動化測試，測試名稱包含 AC 編號。`scripts/trace.sh FEAT-xxxx` 會列出每條 AC 對應的測試。
 
@@ -64,7 +67,7 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 使用 mattpocock/skills，以 `@<名稱>` 呼叫。
 
 - **smc-docs：** 在同一個 session 依序 `@grill-with-docs` → `@to-spec` → `@to-tickets`，再開 PR 讓人審查。
-- **code repo：** 一張票開一個新 session，`@implement FEAT-xxxx/NN`，只做本 repo 的部分。backend 和 frontend 可以同時進行；同一個 repo 要同時做兩張票時，用 worktree 隔開。
+- **code repo：** 一張票開一個新 session，按 Tab 切到 implementer agent（較便宜的模型）後 `@implement FEAT-xxxx/NN`，只做本 repo 的部分；`@code-review` 用 build agent。backend 和 frontend 可以同時進行；同一個 repo 要同時做兩張票時，用 worktree 隔開。
 - 換到另一個 repo 繼續時，用 `@handoff` 交接。流程不順時用 `@retro`，把改進寫成檢查工具優先，其次才是文件。
 
 ## Agent skills

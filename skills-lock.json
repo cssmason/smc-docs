@@ -1,12 +1,26 @@
 {
   "version": 1,
   "skills": {
+    "agent-browser": {
+      "source": "vercel-labs/agent-browser",
+      "ref": "021d9255e543d2f1ab66b87f338d85c3d7a910be",
+      "sourceType": "github",
+      "skillPath": "skills/agent-browser/SKILL.md",
+      "computedHash": "dd491d53824ad9286ec950aee667098446332429a6d41fe28b4ba11f1959264c"
+    },
     "domain-modeling": {
       "source": "mattpocock/skills",
       "ref": "6fd947921b935b7e1e69293a200400f0fdd5c15f",
       "sourceType": "github",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
       "computedHash": "b3eb40152b81f0c98fd2095a023c019452dbdce56f7540cc67fece2972db8369"
+    },
+    "git-commit": {
+      "source": "github/awesome-copilot",
+      "ref": "e24be77e6f203409cf99ab7d5a67e1540cb386d3",
+      "sourceType": "github",
+      "skillPath": "skills/git-commit/SKILL.md",
+      "computedHash": "2607fc60629b82b257136dd2a7a373f0a4466c0b49df7746d845d59313c99b21"
     },
     "grill-with-docs": {
       "source": "mattpocock/skills",
