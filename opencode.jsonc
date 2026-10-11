@@ -6,6 +6,8 @@
     { "action": "edit", "resource": "*/scripts/*", "effect": "ask" },
     { "action": "edit", "resource": "*/.githooks/*", "effect": "ask" },
     { "action": "edit", "resource": "*/.github/workflows/*", "effect": "ask" },
+    { "action": "edit", "resource": "*/.gitlab-ci.yml", "effect": "ask" },
+    { "action": "edit", "resource": "*/azure-pipelines.yml", "effect": "ask" },
     { "action": "edit", "resource": "*/opencode.jsonc", "effect": "ask" },
     { "action": "edit", "resource": "*/AGENTS.md", "effect": "ask" },
     { "action": "edit", "resource": "*/.spectral.yaml", "effect": "ask" },
