@@ -14,7 +14,7 @@ SKILLS_CODE=(implement tdd codebase-design code-review diagnosing-bugs handoff r
 # Skills from other sources, each pinned to its own commit (D-45, D-46): name=source@ref
 SKILLS_EXTRA=(git-commit=github/awesome-copilot@e24be77e6f203409cf99ab7d5a67e1540cb386d3
   agent-browser=vercel-labs/agent-browser@021d9255e543d2f1ab66b87f338d85c3d7a910be)
-IMPLEMENTER_MODEL=anthropic/claude-sonnet-4-6#low
+IMPLEMENTER_MODEL=anthropic/claude-sonnet-4-6#medium
 AGENT=0; [[ "${1:-}" == "--agent" ]] && AGENT=1
 # Model per D-38; override with the environment variable when switching models, then rerun --agent and the workflow evals
 MODEL=${SMC_OPENCODE_MODEL:-anthropic/claude-opus-4-8}
