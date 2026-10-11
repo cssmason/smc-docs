@@ -19,6 +19,27 @@
     // Never bypass git hooks
     { "action": "shell", "resource": "*--no-verify*", "effect": "deny" },
     { "action": "shell", "resource": "git commit -n*", "effect": "deny" },
+    // agent-browser (D-46): every command asks; it may only attach to the dedicated Chrome on port 9222 (env/macos.md).
+    // Denied: reusing a real profile or its login state, cookie/storage/credential access, uploads, the AI chat and the dashboard.
+    { "action": "shell", "resource": "*agent-browser*", "effect": "ask" },
+    { "action": "shell", "resource": "npx *agent-browser*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser connect *", "effect": "deny" },
+    { "action": "shell", "resource": "agent-browser connect 9222", "effect": "ask" },
+    { "action": "shell", "resource": "*agent-browser*--cdp*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser*--auto-connect*", "effect": "deny" },
+    { "action": "shell", "resource": "*AGENT_BROWSER_*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser*--profile*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser*--state*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser*--restore*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser*--headers*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser cookies*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser storage*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser auth*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser state*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser upload*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser chat*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser dashboard*", "effect": "deny" },
+    { "action": "shell", "resource": "*agent-browser profiles*", "effect": "deny" },
     // Skill allowlist: only this repo's skills and the built-in opencode skill; global skills such as ~/.claude/skills are never used. Kept last (the last matching rule wins)
     { "action": "skill", "resource": "*", "effect": "deny" },
     { "action": "skill", "resource": "opencode", "effect": "allow" },
@@ -31,5 +52,6 @@
     { "action": "skill", "resource": "retro", "effect": "allow" },
     { "action": "skill", "resource": "writing-for-agents", "effect": "allow" },
     { "action": "skill", "resource": "git-commit", "effect": "allow" },
+    { "action": "skill", "resource": "agent-browser", "effect": "allow" },
   ],
 }

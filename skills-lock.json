@@ -1,6 +1,13 @@
 {
   "version": 1,
   "skills": {
+    "agent-browser": {
+      "source": "vercel-labs/agent-browser",
+      "ref": "021d9255e543d2f1ab66b87f338d85c3d7a910be",
+      "sourceType": "github",
+      "skillPath": "skills/agent-browser/SKILL.md",
+      "computedHash": "dd491d53824ad9286ec950aee667098446332429a6d41fe28b4ba11f1959264c"
+    },
     "domain-modeling": {
       "source": "mattpocock/skills",
       "ref": "6fd947921b935b7e1e69293a200400f0fdd5c15f",
