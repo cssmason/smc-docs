@@ -145,6 +145,10 @@ for r in "${REPOS[@]}"; do
   if [[ -e "$d/CLAUDE.md" || -e "$d/.claude" ]]; then bad "有 Claude Code 的檔案（CLAUDE.md 或 .claude/）"; else ok "沒有 CLAUDE.md、.claude/"; fi
   [[ $r == smc-docs ]] && continue
 
+  # T-049: trace.sh only matches AC-xxxx-NN, so Java tests carry it in @DisplayName
+  if [[ $r == smc-backend ]]; then
+    if grep -qF '@DisplayName' "$d/AGENTS.md"; then ok "AGENTS.md：Java 的 AC 測試加 @DisplayName"; else bad "AGENTS.md 沒寫 Java 測試要加 @DisplayName（T-049）"; fi
+  fi
   if grep -qF '../smc-docs/AGENTS.md' "$d/AGENTS.md" 2>/dev/null; then ok "AGENTS.md 有指向憲章"; else bad "AGENTS.md 沒有指向 ../smc-docs/AGENTS.md"; fi
   if grep -q '"references"' "$d/opencode.jsonc" && grep -qF '../smc-docs' "$d/opencode.jsonc"; then ok "opencode.jsonc 有 docs reference"; else bad "opencode.jsonc 缺少 docs reference"; fi
   im=$(jsonc_cat "$d/opencode.jsonc" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=((JSON.parse(s).agents||{}).implementer)||{};process.stdout.write(a.mode==="primary"?String(a.model||""):"")})')
