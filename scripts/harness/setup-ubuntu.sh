@@ -227,7 +227,7 @@ Imported from the SMC harness bundle ($(cat "$BUNDLE/MANIFEST" | tr '\n' ' '))."
   if [[ -n ${GIT_REMOTE_TEMPLATE:-} ]]; then
     git -C "$dir" remote add origin "${GIT_REMOTE_TEMPLATE//\{repo\}/$name}"
   fi
-  info "✓ $name：$(git -C "$dir" log --oneline -1)"
+  info "✓ ${name}：$(git -C "$dir" log --oneline -1)"
 done
 
 # ---------------------------------------------------------------------------------------------------
