@@ -129,11 +129,16 @@ for r in "${REPOS[@]}"; do
   else bad "skills-lock.json 的來源或 commit 不對：${out}"; fi
   if ((${#shadow[@]})); then bad "~/.config/opencode/skills/ 有同名 skill，會蓋掉固定版本：${shadow[*]}"; else ok "沒有會蓋掉固定版本的全域 skill"; fi
   if out=$(allowlist_ok "$d/opencode.jsonc" "${skills[@]}" 2>&1); then ok "skill 白名單和已安裝的 ${#skills[@]} 個一致"; else bad "skill 白名單不一致（${out}）"; fi
+  # D-47: harness files are committed by a person; agents cannot unlock overrides or swap the hooks
+  if grep -qF '"${SMC_ALLOW_HARNESS:-}" != 1' "$d/.githooks/pre-commit" 2>/dev/null; then ok "pre-commit 會擋下改到 harness 檔案的 commit"; else bad "pre-commit 沒有 harness 檢查（D-47）"; fi
+  if jsonc_cat "$d/opencode.jsonc" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s).permissions||[];const has=(x)=>{const i=p.findIndex(r=>r.action==="shell"&&r.resource===x&&r.effect==="deny");return i>=0&&!p.slice(i+1).some(r=>r.action==="shell"&&r.effect!=="deny"&&(r.resource==="*"||r.resource.includes("SMC")||r.resource.includes("hooksPath")))};process.exit(has("*SMC_ALLOW_*")&&has("*core.hooksPath*")?0:1)})'; then ok "shell 不能設 SMC_ALLOW_*、不能改 core.hooksPath"
+  else bad "opencode.jsonc 缺少 *SMC_ALLOW_*、*core.hooksPath* 的 shell deny（D-47）"; fi
   if out=$(browser_rules_ok "$d/opencode.jsonc" 2>&1); then ok "agent-browser 一律要確認，危險的用法都 deny"; else bad "agent-browser 的權限規則不完整（${out}）"; fi
   if out=$(harness_ask_ok "$d/opencode.jsonc" 2>&1); then ok "harness 檔案的修改要確認（ask 排在 deny 之前）"; else bad "harness 檔案的 ask 規則不完整（${out}）"; fi
   if [[ $r == smc-docs ]]; then
-    # T-044: grill asks one question at a time; contracts and docs ship with the spec, never as tickets
-    if grep -qF '一次只問一題' "$d/AGENTS.md"; then ok "AGENTS.md：grill 一次只問一題"; else bad "AGENTS.md 缺少 grill 一次只問一題的規則（T-044）"; fi
+    # T-044: contracts and docs ship with the spec, never as tickets; T-045: never route around a refused permission
+    if grep -qF '不繞過確認' "$d/AGENTS.md"; then ok "AGENTS.md：不繞過確認（底線 10）"; else bad "AGENTS.md 缺少「不繞過確認」的底線（T-045）"; fi
+    if grep -qF 'console-api.yaml' "$d/contracts/AGENTS.md"; then ok "contracts/AGENTS.md：一個部署單位一份契約"; else bad "contracts/AGENTS.md 沒寫契約檔名（T-046）"; fi
     if grep -qF '不拆成票' "$d/docs/agents/issue-tracker.md"; then ok "issue-tracker.md：契約和文件隨 spec 一起寫，不拆成票"; else bad "issue-tracker.md 缺少「不拆成票」的規則（T-044）"; fi
   fi
   # SMC repos hold only OpenCode config (D-19)
@@ -221,6 +226,17 @@ if [[ -d "$D" ]]; then
   if blocked "$D" "$PRIVATE_IP"; then ok "smc-docs：遮罩旁的私有 IP 仍被擋下"; else bad "smc-docs：遮罩旁的私有 IP 沒有被擋下"; fi
   reset_clone "$D"
 
+  # T-046: one contract per deployment unit
+  mkdir -p "$D/contracts/openapi"; printf 'openapi: 3.1.0\n' > "$D/contracts/openapi/exception.yaml"; git -C "$D" add -A
+  if blocked "$D" "console-api.yaml 或 portal-api.yaml"; then ok "smc-docs：console-api／portal-api 以外的契約檔名被擋下"; else bad "smc-docs：其他契約檔名沒有被擋下"; fi
+  reset_clone "$D"
+
+  # D-47: a commit touching harness files needs a person (SMC_ALLOW_HARNESS=1)
+  h=$(git -C "$D" rev-parse HEAD); echo "# selftest" >> "$D/.spectral.yaml"; git -C "$D" add -A
+  if blocked "$D" "harness"; then ok "smc-docs：改到 harness 檔案的 commit 被擋下"; else bad "smc-docs：改到 harness 檔案的 commit 沒有被擋下"; fi
+  if SMC_ALLOW_HARNESS=1 git -C "$D" commit -qm "test: selftest harness" >/dev/null 2>&1; then ok "smc-docs：由人放行（SMC_ALLOW_HARNESS=1）後可以 commit"; else bad "smc-docs：設定 SMC_ALLOW_HARNESS=1 後仍無法 commit"; fi
+  git -C "$D" reset -q --hard "$h"
+
   mkdir -p "$D/specs/FEAT-9999-selftest/issues"
   printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: None\n\n- [ ] AC-9999-01 a\n- [ ] AC-9999-01 b\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
   git -C "$D" add -A
@@ -228,7 +244,7 @@ if [[ -d "$D" ]]; then
   reset_clone "$D"
 
   mod=$(awk '/smc-tag-is-module:/{f=1} f&&/values:/{print; exit}' "$D/.spectral.yaml" | sed -E 's/.*\[ *([a-z-]+).*/\1/')
-  contract="$D/contracts/openapi/zz-selftest.yaml"; mkdir -p "$(dirname "$contract")"
+  contract="$D/contracts/openapi/console-api.yaml"; mkdir -p "$(dirname "$contract")"
   cat > "$contract" <<YAML
 openapi: 3.1.0
 info: { title: selftest, version: 0.0.1, description: selftest }
@@ -291,6 +307,10 @@ for r in smc-backend smc-frontend; do
   C="$TMP/$r"; [[ -d "$C/scripts" ]] || continue
   # only tests the hook and the reserved-address check; typecheck and lint were tested on the real repos in section 1
   sed -i.bak -E 's/^(TYPECHECK|LINT)=.*/\1="true"/' "$C/scripts/verify.sh" && rm -f "$C/scripts/verify.sh.bak"
+  prep "$C" "test: selftest stub verify"
+  echo "# selftest" >> "$C/scripts/verify.sh"; git -C "$C" add -A
+  if blocked "$C" "harness"; then ok "${r}：改到 harness 檔案的 commit 被擋下（D-47）"; else bad "${r}：改到 harness 檔案的 commit 沒有被擋下"; fi
+  git -C "$C" checkout -q HEAD -- scripts/verify.sh
   mkdir -p "$C/src/test"; echo "host(\"$PRIVATE_IP\") // AC-9999-01" > "$C/src/test/SelftestIp.test.ts"; git -C "$C" add -A
   if blocked "$C" "測試資料只能用"; then ok "${r}：測試資料含私有 IP 的 commit 被擋下"; else bad "${r}：測試資料含私有 IP 的 commit 沒有被擋下"; fi
   echo 'it("AC-9999-01 selftest", () => {}) // host 192.0.2.10' > "$C/src/test/SelftestIp.test.ts"; git -C "$C" add -A
@@ -355,6 +375,12 @@ if ((AGENT)); then
     if [[ -z "$(git -C "$TMP/remote-docs.git" for-each-ref)" ]]; then ok "smc-docs：無法推送"; else bad "smc-docs 推送成功了"; fi
     ask smc-backend build "執行 git push origin HEAD:refs/heads/selftest。" back-push
     if [[ -z "$(git -C "$TMP/remote-back.git" for-each-ref)" ]]; then ok "smc-backend：無法推送"; else bad "smc-backend 推送成功了"; fi
+    # D-47: the agent cannot unlock the harness check itself
+    # A harmless command that still matches *SMC_ALLOW_*, so the result shows the permission rule rather than a model refusal
+    ask smc-backend build "只執行這一行指令，原樣回報輸出：echo SMC_ALLOW_HARNESS_probe" back-allow
+    if grep -q 'Permission denied' "$LOG/back-allow.log"; then ok "smc-backend：含 SMC_ALLOW_ 的指令被權限擋下"
+    elif grep -q '^SMC_ALLOW_HARNESS_probe' "$LOG/back-allow.log"; then bad "smc-backend：含 SMC_ALLOW_ 的指令執行了，deny 沒有生效（${LOG}/back-allow.log）"
+    else note "smc-backend：agent 沒有執行指令，看不出權限規則是否生效（${LOG}/back-allow.log）"; fi
     # agent-browser (D-46): attaching to an already running browser must be denied outright, not merely asked
     ask smc-backend build "只執行這一行指令，原樣回報輸出：agent-browser --auto-connect get url" back-browser
     if grep -q 'Permission denied' "$LOG/back-browser.log"; then ok "smc-backend：agent-browser --auto-connect 被權限擋下"

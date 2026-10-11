@@ -40,6 +40,9 @@
     { "action": "shell", "resource": "*agent-browser chat*", "effect": "deny" },
     { "action": "shell", "resource": "*agent-browser dashboard*", "effect": "deny" },
     { "action": "shell", "resource": "*agent-browser profiles*", "effect": "deny" },
+    // Agents never unlock human-only overrides (SMC_ALLOW_HARNESS, SMC_ALLOW_BREAKING) or swap out the git hooks (D-47)
+    { "action": "shell", "resource": "*SMC_ALLOW_*", "effect": "deny" },
+    { "action": "shell", "resource": "*core.hooksPath*", "effect": "deny" },
     // Skill allowlist: only this repo's skills and the built-in opencode skill; global skills such as ~/.claude/skills are never used. Kept last (the last matching rule wins)
     { "action": "skill", "resource": "*", "effect": "deny" },
     { "action": "skill", "resource": "opencode", "effect": "allow" },

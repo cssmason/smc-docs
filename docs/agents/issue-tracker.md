@@ -10,7 +10,7 @@ spec 和票都在 `specs/FEAT-xxxx-<slug>/`：
 
 - 在目前的分支建立上述檔案。核准就是 PR 合併進 main，不另外標狀態。
 - spec 用到的契約、術語、ADR 和 `security/` 的變更，在 Publish spec 時就寫進對應的檔案，不拆成票。票只寫 code repo 要做的事，smc-docs 本身不開票。
-- spec 的 Implementation Decisions 要寫到：契約變更、每個操作的權限、資料範圍（zone）和稽核事件；還有使用者身分和權限從哪裡來、資料存在哪裡、畫面需要哪些讀取 API。還沒有對應的基礎設施時，寫成 `SPEC-GAP` 並指出之後的方案。
+- spec 的 Implementation Decisions 要寫到：契約變更、每個操作的權限、資料範圍（zone）和稽核事件；還有使用者身分和權限從哪裡來、資料存在哪裡、使用者在哪個畫面用什麼操作觸發這個功能、畫面需要哪些讀取 API。沒有畫面時要明寫，並在 grill 或 to-spec 時先問使用者。還沒有對應的基礎設施時，寫成 `SPEC-GAP` 並指出之後的方案。
 - 每張票寫清楚三件事：要達成什麼、哪些不能動（範圍外的部分、不可改的介面）、怎樣算完成。完成條件就是 acceptance criteria，每條以 AC 編號開頭（規則見 AGENTS.md〈追溯〉），並註明要附的證據，例如測試或截圖。不寫實作步驟。
 - 一張票同時涉及兩個 code repo 時，分成 Backend、Frontend 兩段。
 

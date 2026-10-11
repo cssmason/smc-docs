@@ -1,3 +1,15 @@
 #!/usr/bin/env bash
 # smc-docs: automatic checks before each commit. Enable with: git config core.hooksPath .githooks
+# Harness files (guardrails, checks, config, dependencies) are committed by a person only (D-47).
+# An agent whose edit was refused must not route around it through the shell; this catches it at commit time.
+harness='(^|/)scripts/|^\.githooks/|^\.github/workflows/|^\.agents/|^skills-lock\.json$|^\.spectral\.yaml$|^docs/agents/|(^|/)(opencode\.jsonc|AGENTS\.md)$'
+if [[ "${SMC_ALLOW_HARNESS:-}" != 1 ]]; then
+  changed=$(git diff --cached --name-only | grep -E "$harness" || true)
+  if [[ -n "$changed" ]]; then
+    echo "✗ 這次 commit 改到 harness 檔案，只能由人 commit（D-47）："
+    echo "$changed" | sed 's/^/    /'
+    echo "  請使用者確認內容後執行：SMC_ALLOW_HARNESS=1 git commit …"
+    exit 1
+  fi
+fi
 exec "$(git rev-parse --show-toplevel)/scripts/check.sh"
