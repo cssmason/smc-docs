@@ -1,4 +1,4 @@
-# smc-docs 的 CI：只呼叫 repo 內的 scripts/check.sh（D-37；換平台時只要改這個檔）。
+# CI for smc-docs: only calls scripts/check.sh in this repo (D-37; switching CI platforms only touches this file).
 name: check
 on:
   pull_request:
@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # check.sh 要和 main 的分岔點比對契約，所以要完整的歷史
+      # check.sh diffs contracts against the merge base with main, so it needs full history
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0

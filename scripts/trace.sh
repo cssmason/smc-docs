@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 列出一個功能的每條 AC 在兩個 code repo 中對應的測試，作為稽核追溯的依據。
-# 用法：scripts/trace.sh FEAT-0012
+# Lists, for each AC of a feature, the matching tests in both code repos, as audit traceability.
+# Usage: scripts/trace.sh FEAT-0012
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 shopt -s nullglob
