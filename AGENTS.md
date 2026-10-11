@@ -38,6 +38,7 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 8. **內容留在本機。** 祕密不進 repo；工具都在本機執行，不把內容貼到外部服務。也不要用 `execute` 工具裡的 `fetch` 對外送出 repo 的內容（權限規則管不到它）。
    需要上網查資料時只用 `agent-browser`，先 `agent-browser connect 9222`，連到使用者另外開的專用 Chrome（沒有登入任何帳號）。查詢字串和填入網頁的內容不帶 repo 或 SMC 的內容；不登入任何網站，不連其他瀏覽器或應用程式。
 9. **語言。** 和使用者對話用繁體中文。程式碼、註解、識別字、測試名稱和 commit message 一律用英文，術語的英文照 `GLOSSARY.md`。spec、票和 `docs/` 用繁體中文。畫面上的文字、腳本印給人看的訊息不在此限。
+10. **不繞過確認。** 權限被拒、或使用者拒絕確認時，停下來說明原因，不要改用其他工具（shell 寫檔、`sed -i`、`cat >`、`tee`、另寫腳本）做到同一件事。需要改 harness 檔案（護欄、檢查、設定、依賴）時，說明理由，由使用者處理；這類檔案的 commit 也只能由人做，git hook 會擋下。
 
 ## 依規模決定流程
 
@@ -67,7 +68,6 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 使用 mattpocock/skills，以 `@<名稱>` 呼叫。
 
 - **smc-docs：** 在同一個 session 依序 `@grill-with-docs` → `@to-spec` → `@to-tickets`，再開 PR 讓人審查。
-  - grill 時**一次只問一題**，附上建議答案，等回答後再問下一題。skill 說一輪問完整個 frontier 時，仍照這條做。
   - `@to-spec` 時，在同一個 session 把 spec 用到的契約（`contracts/openapi/`）、`GLOSSARY.md` 詞條、ADR 和 `security/` 一起寫好，`scripts/check.sh` 通過後才 `@to-tickets`。spec、這些文件和票放在同一個 PR。
 - **code repo：** 一張票開一個新 session，按 Tab 切到 implementer agent（較便宜的模型）後 `@implement FEAT-xxxx/NN`，只做本 repo 的部分；`@code-review` 用 build agent。backend 和 frontend 可以同時進行；同一個 repo 要同時做兩張票時，用 worktree 隔開。
 - 換到另一個 repo 繼續時，用 `@handoff` 交接。流程不順時用 `@retro`，把改進寫成檢查工具優先，其次才是文件。

@@ -6,6 +6,14 @@ shopt -s nullglob
 fail=0
 contracts=(contracts/openapi/*.yaml)
 
+echo "== 契約檔名（一個部署單位一份）"
+for f in contracts/openapi/*.yaml contracts/openapi/*.yml; do
+  case ${f##*/} in
+    console-api.yaml | portal-api.yaml) ;;
+    *) echo "✗ ${f}：契約只能是 console-api.yaml 或 portal-api.yaml，模組用 tag 區分（contracts/AGENTS.md）"; fail=1 ;;
+  esac
+done
+
 echo "== 契約規則（Spectral）"
 if ((${#contracts[@]})); then
   npx --yes @stoplight/spectral-cli@6.17.0 lint --fail-severity=error "${contracts[@]}" || fail=1
