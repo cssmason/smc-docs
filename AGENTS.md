@@ -61,7 +61,7 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 - 功能編號 `FEAT-<4 位數>`。三個 repo 的分支都叫 `feat/FEAT-xxxx-<slug>`。
 - commit 用 `@git-commit`：Conventional Commits（`<type>(<scope>): <description>`），英文，第一行 72 字元內；在 `feat/FEAT-xxxx-*` 分支上，footer 加 `Refs: FEAT-xxxx`。`.githooks/commit-msg` 會檢查這些。
 - 票的每條 acceptance criteria 以 `AC-<功能號>-<2 位數>` 開頭。同一個 FEAT 內不重複、只增不減；刪除時保留編號並標「已刪除」。
-- 每條 AC 至少一個自動化測試，測試名稱包含 AC 編號。`scripts/trace.sh FEAT-xxxx` 會列出每條 AC 對應的測試。
+- 每條 AC 至少一個自動化測試，測試名稱包含 AC 編號。Java 的方法名稱不能有連字號，所以 Java 測試要加 `@DisplayName("AC-0001-01 …")`；`trace.sh` 只認 `AC-xxxx-NN` 這種寫法，`AC_0001_01` 找不到。`scripts/trace.sh FEAT-xxxx` 會列出每條 AC 對應的測試。
 
 ## 開發流程
 
