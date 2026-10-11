@@ -35,6 +35,7 @@ info() { echo "  $*"; }
 die() { echo "✗ $*" >&2; exit 1; }
 SUDO=""; [[ $EUID -ne 0 ]] && SUDO="sudo"
 TARGET_USER=${SUDO_USER:-$(id -un)}
+apt_get() { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get "$@"; }
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 
 # ---------------------------------------------------------------------------------------------------
@@ -98,8 +99,9 @@ else
   fi
   grep -qF '.config/smc/env.sh' "$HOME/.bashrc" 2>/dev/null || echo '[ -f "$HOME/.config/smc/env.sh" ] && . "$HOME/.config/smc/env.sh"' >> "$HOME/.bashrc"
 
-  $SUDO apt-get update -qq
-  $SUDO apt-get install -y -qq git curl ca-certificates gnupg unzip xz-utils perl lsb-release >/dev/null
+  apt_get update -qq
+  # libatomic1: Node.js 26 needs it and minimal images do not ship it
+  apt_get install -y -qq git curl ca-certificates gnupg unzip xz-utils perl lsb-release libatomic1 >/dev/null
   info "✓ apt 基本套件"
 
   # Node.js: the exact version from nodejs.org, checked against its SHASUMS256.txt
@@ -113,6 +115,7 @@ else
     $SUDO tar -xJf "$tmp/$tgz" -C /usr/local --strip-components=1
     rm -rf "$tmp"
   fi
+  [[ "$(node -v 2>&1)" == "v$NODE_VERSION" ]] || die "Node.js 沒有正確安裝：$(node -v 2>&1 | head -n1)"
   info "✓ Node.js $(node -v)"
   # Node 25+ no longer bundles corepack (T-003); pnpm comes from packageManager in package.json
   if [[ "$(corepack --version 2>/dev/null)" != "$COREPACK_VERSION" ]]; then
@@ -126,7 +129,7 @@ else
     $SUDO install -m 0755 -d /etc/apt/keyrings
     curl -fsSL https://packages.adoptium.net/artifactory/api/gpg/key/public | $SUDO gpg --dearmor --yes -o /etc/apt/keyrings/adoptium.gpg
     echo "deb [signed-by=/etc/apt/keyrings/adoptium.gpg] https://packages.adoptium.net/artifactory/deb ${VERSION_CODENAME} main" | $SUDO tee /etc/apt/sources.list.d/adoptium.list >/dev/null
-    $SUDO apt-get update -qq && $SUDO apt-get install -y -qq temurin-21-jdk >/dev/null
+    apt_get update -qq && apt_get install -y -qq temurin-21-jdk >/dev/null
   fi
   JAVA_HOME=$(dirname "$(dirname "$(readlink -f "$(command -v java)")")"); export JAVA_HOME
   grep -qF 'JAVA_HOME=' "$ENV_SH" || echo "export JAVA_HOME='$JAVA_HOME'" >> "$ENV_SH"
@@ -141,7 +144,7 @@ else
       $SUDO install -m 0755 -d /etc/apt/keyrings
       curl -fsSL https://download.docker.com/linux/ubuntu/gpg | $SUDO tee /etc/apt/keyrings/docker.asc >/dev/null
       echo "deb [arch=$ARCH signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable" | $SUDO tee /etc/apt/sources.list.d/docker.list >/dev/null
-      $SUDO apt-get update -qq && $SUDO apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin >/dev/null
+      apt_get update -qq && apt_get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin >/dev/null
     fi
     [[ $TARGET_USER == root ]] || id -nG "$TARGET_USER" | grep -qw docker || $SUDO usermod -aG docker "$TARGET_USER"
     info "✓ $(docker --version)（docker 群組：重新登入後生效）"
