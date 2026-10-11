@@ -3,6 +3,8 @@
 在公司的 Ubuntu 上重現 macOS 驗證過的 OpenCode 工作流（harness-v1）。harness 都在 repo 裡（D-35），所以 Ubuntu 上不用重建，只要：裝環境、依公司的命名建立 repo、套用 OpenCode 的全域設定、跑檢查。
 
 - 快速版：建置包裡的 `QUICKSTART.md`。
+- 不用腳本、從零開始手動建置（建置包帶不進公司、但可以連 GitHub 時）：`setup-ubuntu-manual.md`。
+- 建置包也放在 smc-docs 的 GitHub Release（private），用 `gh release download` 或瀏覽器下載。
 - 版本：`docs/harness/VERSIONS.md`。
 
 ## 建置包
