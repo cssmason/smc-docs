@@ -130,7 +130,7 @@ for r in "${REPOS[@]}"; do
   if ((${#shadow[@]})); then bad "~/.config/opencode/skills/ 有同名 skill，會蓋掉固定版本：${shadow[*]}"; else ok "沒有會蓋掉固定版本的全域 skill"; fi
   if out=$(allowlist_ok "$d/opencode.jsonc" "${skills[@]}" 2>&1); then ok "skill 白名單和已安裝的 ${#skills[@]} 個一致"; else bad "skill 白名單不一致（${out}）"; fi
   # D-47: harness files are committed by a person; agents cannot unlock overrides or swap the hooks
-  if grep -qF 'SMC_ALLOW_HARNESS' "$d/.githooks/pre-commit" 2>/dev/null; then ok "pre-commit 會擋下改到 harness 檔案的 commit"; else bad "pre-commit 沒有 harness 檢查（D-47）"; fi
+  if grep -qF '"${SMC_ALLOW_HARNESS:-}" != 1' "$d/.githooks/pre-commit" 2>/dev/null; then ok "pre-commit 會擋下改到 harness 檔案的 commit"; else bad "pre-commit 沒有 harness 檢查（D-47）"; fi
   if jsonc_cat "$d/opencode.jsonc" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s).permissions||[];const has=(x)=>{const i=p.findIndex(r=>r.action==="shell"&&r.resource===x&&r.effect==="deny");return i>=0&&!p.slice(i+1).some(r=>r.action==="shell"&&r.effect!=="deny"&&(r.resource==="*"||r.resource.includes("SMC")||r.resource.includes("hooksPath")))};process.exit(has("*SMC_ALLOW_*")&&has("*core.hooksPath*")?0:1)})'; then ok "shell 不能設 SMC_ALLOW_*、不能改 core.hooksPath"
   else bad "opencode.jsonc 缺少 *SMC_ALLOW_*、*core.hooksPath* 的 shell deny（D-47）"; fi
   if out=$(browser_rules_ok "$d/opencode.jsonc" 2>&1); then ok "agent-browser 一律要確認，危險的用法都 deny"; else bad "agent-browser 的權限規則不完整（${out}）"; fi
