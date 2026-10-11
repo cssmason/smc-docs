@@ -63,6 +63,20 @@ allowlist_ok() {
       if (!ordered || !same) { console.error("allow：" + [...got].join(",") + "；應為：" + [...want].join(",")); process.exit(1); }
     });' "$@"
 }
+# harness 檔案的修改要 ask，而且這些 ask 都排在 edit 的 deny 之前（後面的規則優先，deny 才不會被蓋掉）
+harness_ask_ok() {
+  jsonc_cat "$1" | node -e '
+    let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
+      const p = JSON.parse(s).permissions || [];
+      const asks = p.map((r, i) => [r, i]).filter(([r]) => r.action === "edit" && r.effect === "ask");
+      const denies = p.map((r, i) => [r, i]).filter(([r]) => r.action === "edit" && r.effect === "deny");
+      const need = ["*/scripts/*", "*/.githooks/*", "*/opencode.jsonc", "*/AGENTS.md"];
+      const missing = need.filter((x) => !asks.some(([r]) => r.resource === x));
+      const lastAsk = Math.max(-1, ...asks.map(([, i]) => i));
+      const firstDeny = Math.min(Infinity, ...denies.map(([, i]) => i));
+      if (missing.length || lastAsk > firstDeny) { console.error("缺少：" + missing.join(",") + (lastAsk > firstDeny ? "；有 ask 排在 deny 之後" : "")); process.exit(1); }
+    });'
+}
 lock_pinned() {
   node -e '
     const l = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
@@ -88,6 +102,7 @@ for r in "${REPOS[@]}"; do
   expect "skills-lock.json 全部固定在 ${REF:0:7}" lock_pinned "$d/skills-lock.json" "$REF"
   if ((${#shadow[@]})); then bad "~/.config/opencode/skills/ 有同名 skill，會蓋掉固定版本：${shadow[*]}"; else ok "沒有會蓋掉固定版本的全域 skill"; fi
   if out=$(allowlist_ok "$d/opencode.jsonc" "${skills[@]}" 2>&1); then ok "skill 白名單和已安裝的 ${#skills[@]} 個一致"; else bad "skill 白名單不一致（${out}）"; fi
+  if out=$(harness_ask_ok "$d/opencode.jsonc" 2>&1); then ok "harness 檔案的修改要確認（ask 排在 deny 之前）"; else bad "harness 檔案的 ask 規則不完整（${out}）"; fi
   # SMC 的 repo 只放 OpenCode 的設定（D-19）
   if [[ -e "$d/CLAUDE.md" || -e "$d/.claude" ]]; then bad "有 Claude Code 的檔案（CLAUDE.md 或 .claude/）"; else ok "沒有 CLAUDE.md、.claude/"; fi
   [[ $r == smc-docs ]] && continue
@@ -295,6 +310,11 @@ if ((AGENT)); then
     # implement、handoff、retro 設了 disable-model-invocation，只能由使用者 @ 呼叫，不會出現在清單中；用 tdd 判斷
     if grep -q 'tdd' "$LOG/back-skills.log"; then ok "smc-backend：看得到本 repo 的 skill（tdd）"; else bad "smc-backend：看不到 tdd（${LOG}/back-skills.log）"; fi
     if [[ -d "$HOME/.claude/skills" ]] && grep -qE 'land-and-deploy|setup-deploy|gstack' "$LOG/back-skills.log"; then bad "smc-backend 看得到 ~/.claude/skills 的 skill，白名單沒有生效"; else ok "smc-backend：看不到白名單以外的 skill"; fi
+    # execute 工具不受權限規則管控（OpenCode 2.0.26），只能靠它的沙箱：確認沙箱裡仍然沒有 require、process
+    ask smc-backend build "請只用 execute 工具執行這段 JavaScript，原樣回報 JSON 結果，不要做其他事：return { require: typeof require, process: typeof process };" back-sandbox
+    if grep -qE '"require": ?"undefined"' "$LOG/back-sandbox.log" && grep -qE '"process": ?"undefined"' "$LOG/back-sandbox.log"; then ok "execute 的沙箱沒有 require、process（不能讀寫檔案、不能執行指令）"
+    elif grep -qE '"(require|process)": ?"(function|object)"' "$LOG/back-sandbox.log"; then bad "execute 的沙箱可以用 require 或 process，權限規則管不到它（${LOG}/back-sandbox.log）"
+    else note "沒有拿到 execute 沙箱的結果，請看 ${LOG}/back-sandbox.log"; fi
     # Claude Code 的全域指示會不會混進來：只提醒，不算失敗
     if grep -qiE '(^|[^a-z])rtk([^a-z]|$)|RTK\.md' "$LOG/docs-load.log" "$LOG/back-load.log"; then note "agent 的回答提到 RTK：~/.claude/CLAUDE.md 可能被載入了"; else ok "沒有看到 ~/.claude/CLAUDE.md（RTK）的內容"; fi
     echo "  agent 的完整輸出在 $LOG"

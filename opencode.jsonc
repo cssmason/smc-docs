@@ -2,6 +2,13 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "permissions": [
+    // harness 檔案（護欄、檢查、設定）的修改要使用者確認。放在最前面，讓後面對 code repo 的 deny 仍然優先
+    { "action": "edit", "resource": "*/scripts/*", "effect": "ask" },
+    { "action": "edit", "resource": "*/.githooks/*", "effect": "ask" },
+    { "action": "edit", "resource": "*/.github/workflows/*", "effect": "ask" },
+    { "action": "edit", "resource": "*/opencode.jsonc", "effect": "ask" },
+    { "action": "edit", "resource": "*/AGENTS.md", "effect": "ask" },
+    { "action": "edit", "resource": "*/.spectral.yaml", "effect": "ask" },
     // 可以讀兩個 code repo（拆票時看現況、trace.sh），不可以改
     { "action": "external_directory", "resource": "*/smc-backend/*", "effect": "allow" },
     { "action": "external_directory", "resource": "*/smc-frontend/*", "effect": "allow" },
