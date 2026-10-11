@@ -131,6 +131,11 @@ for r in "${REPOS[@]}"; do
   if out=$(allowlist_ok "$d/opencode.jsonc" "${skills[@]}" 2>&1); then ok "skill 白名單和已安裝的 ${#skills[@]} 個一致"; else bad "skill 白名單不一致（${out}）"; fi
   if out=$(browser_rules_ok "$d/opencode.jsonc" 2>&1); then ok "agent-browser 一律要確認，危險的用法都 deny"; else bad "agent-browser 的權限規則不完整（${out}）"; fi
   if out=$(harness_ask_ok "$d/opencode.jsonc" 2>&1); then ok "harness 檔案的修改要確認（ask 排在 deny 之前）"; else bad "harness 檔案的 ask 規則不完整（${out}）"; fi
+  if [[ $r == smc-docs ]]; then
+    # T-044: grill asks one question at a time; contracts and docs ship with the spec, never as tickets
+    if grep -qF '一次只問一題' "$d/AGENTS.md"; then ok "AGENTS.md：grill 一次只問一題"; else bad "AGENTS.md 缺少 grill 一次只問一題的規則（T-044）"; fi
+    if grep -qF '不拆成票' "$d/docs/agents/issue-tracker.md"; then ok "issue-tracker.md：契約和文件隨 spec 一起寫，不拆成票"; else bad "issue-tracker.md 缺少「不拆成票」的規則（T-044）"; fi
+  fi
   # SMC repos hold only OpenCode config (D-19)
   if [[ -e "$d/CLAUDE.md" || -e "$d/.claude" ]]; then bad "有 Claude Code 的檔案（CLAUDE.md 或 .claude/）"; else ok "沒有 CLAUDE.md、.claude/"; fi
   [[ $r == smc-docs ]] && continue
