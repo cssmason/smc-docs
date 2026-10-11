@@ -2,8 +2,9 @@
 # Renames one extracted repo tree from the harness-v1 names to the names chosen at setup (D-48).
 # Usage: rename.sh <dir>   (inputs come from the environment, see setup.env.example)
 # Replaces whole tokens only (smc-docs, smc-backend, smc-frontend), so code namespaces such as
-# io.smc, @smc/*, SMC_* and x-smc-permission are untouched. Skips vendored skills, lock files and this file
-# (its own name table must survive, so a renamed docs repo can rename again).
+# io.smc, @smc/*, SMC_* and x-smc-permission are untouched. Skips vendored skills, lock files, this file
+# (its own name table must survive, so a renamed docs repo can rename again) and the manual, which
+# describes where the original repos come from.
 set -euo pipefail
 
 dir=${1:?usage: rename.sh <dir>}
@@ -16,7 +17,7 @@ SMC_OPENCODE_PROVIDER=${SMC_OPENCODE_PROVIDER:-anthropic}
 # Text files only; vendored skills, lock files and build output keep their content
 files() {
   find "$dir" \( -name .git -o -name node_modules -o -name target -o -name build -o -path "$dir/.agents" \) -prune -o \
-    -type f ! -name skills-lock.json ! -name pnpm-lock.yaml ! -path '*/scripts/harness/rename.sh' -print |
+    -type f ! -name skills-lock.json ! -name pnpm-lock.yaml ! -path '*/scripts/harness/rename.sh' ! -path '*/docs/harness/setup-ubuntu-manual.md' -print |
     while IFS= read -r f; do grep -Iq . "$f" 2>/dev/null && printf '%s\n' "$f"; done
 }
 

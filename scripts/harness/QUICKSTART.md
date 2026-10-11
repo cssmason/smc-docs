@@ -1,6 +1,6 @@
 # 快速指引：在 Ubuntu 建置 SMC 的 OpenCode 工作流
 
-這個建置包有三個 repo 的 harness-v1 內容（沒有 git 歷史）、安裝腳本和 CI 範本。填好輸入、執行一支腳本，就會完成：裝環境 → 依你的命名建立三個 repo → OpenCode 全域設定 → 自我檢查。完整說明在 `setup-ubuntu.md`。
+這個建置包有三個 repo 的 harness-v1 內容（沒有 git 歷史）、安裝腳本和 CI 範本。填好輸入、執行一支腳本，就會完成：裝環境 → 依你的命名建立三個 repo → OpenCode 全域設定 → 自我檢查。完整說明在 `setup-ubuntu.md`；不用腳本、一步一步手動建置，見 `setup-ubuntu-manual.md`。
 
 ## 需要先準備
 

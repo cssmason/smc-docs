@@ -33,6 +33,7 @@ show scripts/harness/QUICKSTART.md > "$b/QUICKSTART.md"
 show scripts/harness/rename.sh > "$b/lib/rename.sh"
 show docs/harness/VERSIONS.md > "$b/VERSIONS.md"
 show docs/harness/setup-ubuntu.md > "$b/setup-ubuntu.md"
+show docs/harness/setup-ubuntu-manual.md > "$b/setup-ubuntu-manual.md"
 for p in gitlab azure; do
   mkdir -p "$b/ci/$p"
   for t in docs backend frontend; do show "scripts/harness/ci/$p/$t.yml" > "$b/ci/$p/$t.yml"; done
