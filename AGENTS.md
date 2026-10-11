@@ -67,6 +67,8 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 使用 mattpocock/skills，以 `@<名稱>` 呼叫。
 
 - **smc-docs：** 在同一個 session 依序 `@grill-with-docs` → `@to-spec` → `@to-tickets`，再開 PR 讓人審查。
+  - grill 時**一次只問一題**，附上建議答案，等回答後再問下一題。skill 說一輪問完整個 frontier 時，仍照這條做。
+  - `@to-spec` 時，在同一個 session 把 spec 用到的契約（`contracts/openapi/`）、`GLOSSARY.md` 詞條、ADR 和 `security/` 一起寫好，`scripts/check.sh` 通過後才 `@to-tickets`。spec、這些文件和票放在同一個 PR。
 - **code repo：** 一張票開一個新 session，按 Tab 切到 implementer agent（較便宜的模型）後 `@implement FEAT-xxxx/NN`，只做本 repo 的部分；`@code-review` 用 build agent。backend 和 frontend 可以同時進行；同一個 repo 要同時做兩張票時，用 worktree 隔開。
 - 換到另一個 repo 繼續時，用 `@handoff` 交接。流程不順時用 `@retro`，把改進寫成檢查工具優先，其次才是文件。
 
