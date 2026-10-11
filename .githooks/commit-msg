@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Checks the commit message (D-45): an English Conventional Commits header, and Refs: FEAT-xxxx on feature branches.
+# Enable with: git config core.hooksPath .githooks
+set -uo pipefail
+
+fail() { echo "✗ commit message：$*" >&2; exit 1; }
+
+# Ignore the comment lines git adds in the editor
+msg=$(grep -v '^#' "$1")
+header=$(printf '%s\n' "$msg" | sed -n '1p')
+
+# Messages git writes itself
+case $header in
+  "Merge "* | "Revert \""* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+
+types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+re="^(${types})(\([a-z0-9._/-]+\))?!?: [^[:space:]]"
+[[ $header =~ $re ]] || fail "第一行要是 Conventional Commits：<type>(<scope>): <description>，type 是 ${types//|/、}"
+((${#header} <= 72)) || fail "第一行有 ${#header} 個字元，上限 72"
+
+# English only: no CJK characters or full-width punctuation anywhere in the message
+if printf '%s' "$msg" | perl -CSD -ne 'exit 1 if /[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\x{3000}-\x{303F}\x{FF00}-\x{FFEF}]/'; then :; else
+  fail "commit message 要用英文（AGENTS.md 底線 9）"
+fi
+
+# On feat/FEAT-xxxx-* branches the footer must reference the same feature
+branch=$(git symbolic-ref --short -q HEAD || true)
+if [[ $branch =~ ^feat/(FEAT-[0-9]{4})- ]]; then
+  feat=${BASH_REMATCH[1]}
+  printf '%s\n' "$msg" | grep -Eq "^Refs: (.*[^0-9A-Za-z-])?${feat}([^0-9]|$)" || fail "分支是 ${branch}，footer 要有「Refs: ${feat}」"
+fi
+exit 0

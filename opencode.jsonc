@@ -30,5 +30,6 @@
     { "action": "skill", "resource": "handoff", "effect": "allow" },
     { "action": "skill", "resource": "retro", "effect": "allow" },
     { "action": "skill", "resource": "writing-for-agents", "effect": "allow" },
+    { "action": "skill", "resource": "git-commit", "effect": "allow" },
   ],
 }

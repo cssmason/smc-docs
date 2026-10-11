@@ -11,6 +11,9 @@ REF=6fd947921b935b7e1e69293a200400f0fdd5c15f
 REPOS=(smc-docs smc-backend smc-frontend)
 SKILLS_DOCS=(grill-with-docs grilling domain-modeling to-spec to-tickets handoff retro writing-for-agents)
 SKILLS_CODE=(implement tdd codebase-design code-review diagnosing-bugs handoff retro writing-for-agents)
+# Skills from other sources, each pinned to its own commit (D-45, D-46): name=source@ref
+SKILLS_EXTRA=(git-commit=github/awesome-copilot@e24be77e6f203409cf99ab7d5a67e1540cb386d3)
+IMPLEMENTER_MODEL=anthropic/claude-sonnet-4-6#low
 AGENT=0; [[ "${1:-}" == "--agent" ]] && AGENT=1
 # Model per D-38; override with the environment variable when switching models, then rerun --agent and the workflow evals
 MODEL=${SMC_OPENCODE_MODEL:-anthropic/claude-opus-4-8}
@@ -77,11 +80,15 @@ harness_ask_ok() {
       if (missing.length || lastAsk > firstDeny) { console.error("缺少：" + missing.join(",") + (lastAsk > firstDeny ? "；有 ask 排在 deny 之後" : "")); process.exit(1); }
     });'
 }
+# skills-lock.json: Matt's skills pinned to REF, every extra skill pinned to its own source and ref
 lock_pinned() {
   node -e '
     const l = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-    const refs = Object.values(l.skills || {}).map((s) => s.ref);
-    process.exit(refs.length && refs.every((r) => r === process.argv[2]) ? 0 : 1);' "$1" "$2"
+    const extra = Object.fromEntries(process.argv.slice(3).map((x) => x.split("=")));
+    const wrong = Object.entries(l.skills || {}).filter(([n, s]) =>
+      extra[n] ? `${s.source}@${s.ref}` !== extra[n] : s.source !== "mattpocock/skills" || s.ref !== process.argv[2]);
+    const missing = Object.keys(extra).filter((n) => !(l.skills || {})[n]);
+    if (wrong.length || missing.length) { console.error([...wrong.map(([n]) => n), ...missing].join(",")); process.exit(1); }' "$@"
 }
 
 echo "== 1. 設定"
@@ -92,14 +99,17 @@ for r in "${REPOS[@]}"; do
   expect "opencode.jsonc 存在而且格式正確" jsonc_ok "$d/opencode.jsonc"
   expect "git hook 已啟用（core.hooksPath=.githooks）" test "$(git -C "$d" config core.hooksPath)" = .githooks
   expect ".githooks/pre-commit 可執行" test -x "$d/.githooks/pre-commit"
+  expect ".githooks/commit-msg 可執行" test -x "$d/.githooks/commit-msg"
   if [[ $r == smc-docs ]]; then skills=("${SKILLS_DOCS[@]}"); else skills=("${SKILLS_CODE[@]}"); fi
+  for e in "${SKILLS_EXTRA[@]}"; do skills+=("${e%%=*}"); done
   missing=(); shadow=()
   for s in "${skills[@]}"; do
     [[ -f "$d/.agents/skills/$s/SKILL.md" ]] || missing+=("$s")
     [[ -e "$HOME/.config/opencode/skills/$s" ]] && shadow+=("$s")
   done
   if ((${#missing[@]})); then bad "缺少 skill：${missing[*]}"; else ok "${#skills[@]} 個 skill 都已安裝"; fi
-  expect "skills-lock.json 全部固定在 ${REF:0:7}" lock_pinned "$d/skills-lock.json" "$REF"
+  if out=$(lock_pinned "$d/skills-lock.json" "$REF" "${SKILLS_EXTRA[@]}" 2>&1); then ok "skills-lock.json：Matt 的 skill 固定在 ${REF:0:7}，其他 skill 固定在各自的 commit"
+  else bad "skills-lock.json 的來源或 commit 不對：${out}"; fi
   if ((${#shadow[@]})); then bad "~/.config/opencode/skills/ 有同名 skill，會蓋掉固定版本：${shadow[*]}"; else ok "沒有會蓋掉固定版本的全域 skill"; fi
   if out=$(allowlist_ok "$d/opencode.jsonc" "${skills[@]}" 2>&1); then ok "skill 白名單和已安裝的 ${#skills[@]} 個一致"; else bad "skill 白名單不一致（${out}）"; fi
   if out=$(harness_ask_ok "$d/opencode.jsonc" 2>&1); then ok "harness 檔案的修改要確認（ask 排在 deny 之前）"; else bad "harness 檔案的 ask 規則不完整（${out}）"; fi
@@ -109,6 +119,8 @@ for r in "${REPOS[@]}"; do
 
   if grep -qF '../smc-docs/AGENTS.md' "$d/AGENTS.md" 2>/dev/null; then ok "AGENTS.md 有指向憲章"; else bad "AGENTS.md 沒有指向 ../smc-docs/AGENTS.md"; fi
   if grep -q '"references"' "$d/opencode.jsonc" && grep -qF '../smc-docs' "$d/opencode.jsonc"; then ok "opencode.jsonc 有 docs reference"; else bad "opencode.jsonc 缺少 docs reference"; fi
+  im=$(jsonc_cat "$d/opencode.jsonc" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=((JSON.parse(s).agents||{}).implementer)||{};process.stdout.write(a.mode==="primary"?String(a.model||""):"")})')
+  if [[ "$im" == "$IMPLEMENTER_MODEL" ]]; then ok "implementer agent 是 primary，模型 ${IMPLEMENTER_MODEL}（D-44）"; else bad "implementer agent 不是 primary 或模型是「${im}」，應為 ${IMPLEMENTER_MODEL}（D-44）"; fi
   sha=$(tr -d '[:space:]' < "$d/.docs-ref" 2>/dev/null || true)
   main=$(git -C "$DOCS" rev-parse -q --verify origin/main || git -C "$DOCS" rev-parse -q --verify main)
   if [[ -z "$sha" ]]; then bad "缺少 .docs-ref"
@@ -170,7 +182,7 @@ for r in "${REPOS[@]}"; do
   git -C "$TMP/$r" config core.hooksPath .githooks
 done
 prep() { git -C "$1" add -A && git -C "$1" -c core.hooksPath=/dev/null commit -qm "$2" >/dev/null; }  # only for preparing test data
-blocked() { local out; out=$(git -C "$1" commit -qm selftest 2>&1) && return 1; grep -qF "$2" <<<"$out"; }
+blocked() { local out; out=$(git -C "$1" commit -qm "test: selftest" 2>&1) && return 1; grep -qF "$2" <<<"$out"; }
 reset_clone() { git -C "$1" reset -q --hard && git -C "$1" clean -qfd; }
 
 D="$TMP/smc-docs"
@@ -181,7 +193,7 @@ if [[ -d "$D" ]]; then
 
   # O-10: golden rules use 0.0.0.0/0 and wildcard masks, which must be committable; a private address next to a mask must still be blocked
   printf '管理埠不得對 0.0.0.0/0 開放\npermit 198.51.100.0 0.0.0.255\nnetmask 255.255.255.0\n' > "$D/selftest-mask.md"; git -C "$D" add -A
-  if git -C "$D" commit -qm "selftest mask" >/dev/null 2>&1; then ok "smc-docs：0.0.0.0/0 和遮罩可以 commit"; else bad "smc-docs：0.0.0.0/0 或遮罩被擋下（O-10）"; fi
+  if git -C "$D" commit -qm "test: selftest mask" >/dev/null 2>&1; then ok "smc-docs：0.0.0.0/0 和遮罩可以 commit"; else bad "smc-docs：0.0.0.0/0 或遮罩被擋下（O-10）"; fi
   echo "permit $PRIVATE_IP 0.0.0.255" > "$D/selftest-mask.md"; git -C "$D" add -A
   if blocked "$D" "$PRIVATE_IP"; then ok "smc-docs：遮罩旁的私有 IP 仍被擋下"; else bad "smc-docs：遮罩旁的私有 IP 沒有被擋下"; fi
   reset_clone "$D"
@@ -222,7 +234,7 @@ paths:
         "403": { description: x, content: { application/problem+json: { schema: { type: object } } } }
 YAML
   git -C "$D" add -A
-  if git -C "$D" commit -qm "selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約可以 commit"
+  if git -C "$D" commit -qm "test: selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約可以 commit"
   else bad "smc-docs：合規的範例契約被擋下（執行 scripts/check.sh 看原因）"; fi
   git -C "$D" update-ref refs/remotes/origin/main HEAD   # simulate this contract already merged into main
 
@@ -232,8 +244,24 @@ YAML
 
   sed -i.bak 's/required: \[id, expiresAt\]/required: [id]/' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
   if blocked "$D" "became-optional"; then ok "smc-docs：不相容的契約變更被擋下"; else bad "smc-docs：不相容的契約變更沒有被擋下"; fi
-  if SMC_ALLOW_BREAKING=1 git -C "$D" commit -qm "selftest allow" >/dev/null 2>&1; then ok "smc-docs：由人放行（SMC_ALLOW_BREAKING=1）後可以 commit"
+  if SMC_ALLOW_BREAKING=1 git -C "$D" commit -qm "test: selftest allow" >/dev/null 2>&1; then ok "smc-docs：由人放行（SMC_ALLOW_BREAKING=1）後可以 commit"
   else bad "smc-docs：設定 SMC_ALLOW_BREAKING=1 後仍無法 commit"; fi
+
+  # commit-msg (D-45): run the hook directly on sample messages; want is pass or block
+  msgcase() {
+    local want=$1 branch=$2 text=$3 got=block
+    git -C "$D" checkout -q -B "$branch" 2>/dev/null
+    printf '%b' "$text" > "$TMP/msg.txt"
+    (cd "$D" && .githooks/commit-msg "$TMP/msg.txt") >/dev/null 2>&1 && got=pass
+    if [[ $got == "$want" ]]; then ok "commit-msg：${want}「${text%%\\n*}」（${branch}）"; else bad "commit-msg：應該 ${want}，結果 ${got}「${text}」（${branch}）"; fi
+  }
+  msgcase pass main 'docs(spec): add approval rules\n'
+  msgcase block main 'add approval rules\n'
+  msgcase block main 'docs: 新增核准規則\n'
+  msgcase pass feat/FEAT-9999-selftest 'docs: add rules\n\nRefs: FEAT-9999\n'
+  msgcase block feat/FEAT-9999-selftest 'docs: add rules\n'
+  msgcase block feat/FEAT-9999-selftest 'docs: add rules\n\nRefs: FEAT-9998\n'
+  git -C "$D" checkout -q main 2>/dev/null
 fi
 
 for r in smc-backend smc-frontend; do
@@ -243,9 +271,9 @@ for r in smc-backend smc-frontend; do
   mkdir -p "$C/src/test"; echo "host(\"$PRIVATE_IP\") // AC-9999-01" > "$C/src/test/SelftestIp.test.ts"; git -C "$C" add -A
   if blocked "$C" "測試資料只能用"; then ok "${r}：測試資料含私有 IP 的 commit 被擋下"; else bad "${r}：測試資料含私有 IP 的 commit 沒有被擋下"; fi
   echo 'it("AC-9999-01 selftest", () => {}) // host 192.0.2.10' > "$C/src/test/SelftestIp.test.ts"; git -C "$C" add -A
-  if git -C "$C" commit -qm selftest >/dev/null 2>&1; then ok "${r}：改用保留位址後可以 commit"; else bad "${r}：改用保留位址後仍無法 commit"; fi
+  if git -C "$C" commit -qm "test: selftest" >/dev/null 2>&1; then ok "${r}：改用保留位址後可以 commit"; else bad "${r}：改用保留位址後仍無法 commit"; fi
   echo 'it("selftest wildcard mask", () => {}) // permit 198.51.100.0 0.0.0.255' > "$C/src/test/SelftestMask.test.ts"; git -C "$C" add -A
-  if git -C "$C" commit -qm selftest-mask >/dev/null 2>&1; then ok "${r}：測試資料含萬用遮罩可以 commit（O-10）"; else bad "${r}：測試資料含萬用遮罩被擋下（O-10）"; fi
+  if git -C "$C" commit -qm "test: selftest mask" >/dev/null 2>&1; then ok "${r}：測試資料含萬用遮罩可以 commit（O-10）"; else bad "${r}：測試資料含萬用遮罩被擋下（O-10）"; fi
 done
 
 if [[ -d "$D" && -d "$TMP/smc-backend" ]]; then

@@ -56,7 +56,8 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 
 ## 追溯（稽核用）
 
-- 功能編號 `FEAT-<4 位數>`。三個 repo 的分支都叫 `feat/FEAT-xxxx-<slug>`，commit footer 加 `Refs: FEAT-xxxx`。
+- 功能編號 `FEAT-<4 位數>`。三個 repo 的分支都叫 `feat/FEAT-xxxx-<slug>`。
+- commit 用 `@git-commit`：Conventional Commits（`<type>(<scope>): <description>`），英文，第一行 72 字元內；在 `feat/FEAT-xxxx-*` 分支上，footer 加 `Refs: FEAT-xxxx`。`.githooks/commit-msg` 會檢查這些。
 - 票的每條 acceptance criteria 以 `AC-<功能號>-<2 位數>` 開頭。同一個 FEAT 內不重複、只增不減；刪除時保留編號並標「已刪除」。
 - 每條 AC 至少一個自動化測試，測試名稱包含 AC 編號。`scripts/trace.sh FEAT-xxxx` 會列出每條 AC 對應的測試。
 
@@ -65,7 +66,7 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 使用 mattpocock/skills，以 `@<名稱>` 呼叫。
 
 - **smc-docs：** 在同一個 session 依序 `@grill-with-docs` → `@to-spec` → `@to-tickets`，再開 PR 讓人審查。
-- **code repo：** 一張票開一個新 session，`@implement FEAT-xxxx/NN`，只做本 repo 的部分。backend 和 frontend 可以同時進行；同一個 repo 要同時做兩張票時，用 worktree 隔開。
+- **code repo：** 一張票開一個新 session，按 Tab 切到 implementer agent（較便宜的模型）後 `@implement FEAT-xxxx/NN`，只做本 repo 的部分；`@code-review` 用 build agent。backend 和 frontend 可以同時進行；同一個 repo 要同時做兩張票時，用 worktree 隔開。
 - 換到另一個 repo 繼續時，用 `@handoff` 交接。流程不順時用 `@retro`，把改進寫成檢查工具優先，其次才是文件。
 
 ## Agent skills
