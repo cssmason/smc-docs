@@ -285,7 +285,7 @@ step "6. 驗證"
 echo "  實際版本（對照 ${DOCS_REPO}/docs/harness/VERSIONS.md）："
 printf '    %-12s %s\n' node "$(node -v 2>&1)" pnpm "$(cd "$WORKSPACE/$FRONTEND_REPO" && pnpm -v 2>&1)" \
   java "$(java -version 2>&1 | head -n1)" oasdiff "$(oasdiff --version 2>&1)" opencode "$(opencode --version 2>&1)" \
-  docker "$(docker --version 2>&1 || true)"
+  docker "$(docker --version 2>/dev/null || echo '未安裝')"
 echo
 (cd "$docs_dir" && scripts/selftest.sh) || selftest_failed=1
 
