@@ -44,7 +44,7 @@ rules:
     then:
       function: enumeration
       functionOptions:
-        values: [core, workflow, exception, connectivity, vuln, compliance, graph, scoring, ctem]
+        values: [core, workflow, exception, connectivity, vuln, compliance, graph, scoring, ctem, search]
 
   smc-permission:
     description: 每個操作都要有 x-smc-permission，格式為 <module>:<action>。
