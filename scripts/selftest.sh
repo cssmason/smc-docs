@@ -330,6 +330,13 @@ if [[ -d "$D" && -d "$TMP/smc-backend" ]]; then
   out=$(cd "$D" && scripts/trace.sh FEAT-9999 2>&1); code=$?
   if ((code == 1)) && grep -q 'AC-9999-01' <<<"$out" && grep -q '（沒有測試）' <<<"$out"; then ok "trace.sh：找得到測試，也會標出缺測試的 AC"
   else bad "trace.sh 的結果不如預期：$(tr '\n' ' ' <<<"$out")"; fi
+  # Naming a repo limits the search to it, so one implementation can be traced on its own
+  out=$(cd "$D" && scripts/trace.sh FEAT-9999 smc-backend 2>&1); code=$?
+  if ((code == 1)) && grep -q '  smc-backend/' <<<"$out" && ! grep -q '  smc-frontend/' <<<"$out"; then ok "trace.sh：指定 repo 時只找那個 repo"
+  else bad "trace.sh 指定 repo 的結果不如預期：$(tr '\n' ' ' <<<"$out")"; fi
+  out=$(cd "$D" && scripts/trace.sh FEAT-9999 selftest-no-such-repo 2>&1); code=$?
+  if ((code == 2)) && grep -q '找不到 repo' <<<"$out"; then ok "trace.sh：指定的 repo 不存在時會停下來"
+  else bad "trace.sh：指定的 repo 不存在時沒有停下來：$(tr '\n' ' ' <<<"$out")"; fi
 fi
 
 if ((AGENT)); then
