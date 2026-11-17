@@ -42,7 +42,7 @@ SMC 留三種紀錄，用途不同，不要混在一起：
 
 ## 現況
 
-2026-11-17，Spring Boot 版是 smc-backend 的 `chore/platform-limits` 分支，Django 版是建置檔 `20261117f`。
+2026-11-17，Spring Boot 版是 smc-backend 的 `chore/platform-limits` 分支，Django 版是建置檔 `20261117g`。
 
 | 事件 | Spring Boot | Django |
 |---|---|---|

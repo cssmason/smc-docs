@@ -3,7 +3,7 @@
 SMC 每個部署單位都要做到的安全要求，共 44 條。每條對到 OWASP ASVS 5.0 的要求編號，寫明誰負責、兩套後端的現況、怎麼驗證。
 
 - **誰負責。** 平台：後端的 `libs/smc-runtime`，功能的程式不用做，也改不了。契約：寫契約時照 `contracts/conventions.md`。功能：每張票自己做、自己測。基礎設施：ingress、K8s、身分提供者，不在後端的程式裡。
-- **現況的日期。** 2026-11-17。Spring Boot 版是 smc-backend 的 `chore/platform-limits` 分支，Django 版是建置檔 `20261117f`。「有」表示做了而且有自動化測試，沒有測試的會另外註明。
+- **現況的日期。** 2026-11-17。Spring Boot 版是 smc-backend 的 `chore/platform-limits` 分支，Django 版是建置檔 `20261117g`。「有」表示做了而且有自動化測試，沒有測試的會另外註明。
 - **兩套後端要對等。** 一邊補了，另一邊也要補，並排實驗才量得公平。
 
 ## 連線與標頭
