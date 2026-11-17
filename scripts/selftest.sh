@@ -249,6 +249,7 @@ if [[ -d "$D" ]]; then
 
   mod=$(awk '/smc-tag-is-module:/{f=1} f&&/values:/{print; exit}' "$D/.spectral.yaml" | sed -E 's/.*\[ *([a-z-]+).*/\1/')
   contract="$D/contracts/openapi/console-api.yaml"; mkdir -p "$(dirname "$contract")"
+  problem='{ description: x, content: { application/problem+json: { schema: { type: object, required: [title, status, code], properties: { title: { type: string }, status: { type: integer }, code: { type: string } } } } } }'
   cat > "$contract" <<YAML
 openapi: 3.1.0
 info: { title: selftest, version: 0.0.1, description: selftest }
@@ -273,8 +274,8 @@ paths:
                 properties:
                   id: { type: string }
                   expiresAt: { type: string, format: date-time }
-        "401": { description: x, content: { application/problem+json: { schema: { type: object } } } }
-        "403": { description: x, content: { application/problem+json: { schema: { type: object } } } }
+        "401": $problem
+        "403": $problem
 YAML
   git -C "$D" add -A
   if git -C "$D" commit -qm "test: selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約可以 commit"
@@ -284,6 +285,43 @@ YAML
   sed -i.bak '/x-smc-permission:/d' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
   if blocked "$D" "smc-permission"; then ok "smc-docs：缺少 x-smc-permission 被擋下"; else bad "smc-docs：缺少 x-smc-permission 沒有被擋下"; fi
   git -C "$D" checkout -q HEAD -- "$contract"   # restore from HEAD (the index holds the broken version)
+
+  # contracts/conventions.md: problem shape, pagination of list operations, closed request bodies
+  sed -i.bak 's/required: \[title, status, code\]/required: [title, status]/' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
+  if blocked "$D" "smc-problem-shape"; then ok "smc-docs：problem 少了必填的 code 被擋下"; else bad "smc-docs：problem 少了必填的 code 沒有被擋下"; fi
+  git -C "$D" checkout -q HEAD -- "$contract"
+
+  cat >> "$contract" <<YAML
+  /api/v1/selftest-items:
+    get:
+      operationId: listSelftestItems
+      description: selftest
+      tags: [$mod]
+      x-smc-permission: $mod:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { type: object } } } } }
+        "401": $problem
+        "403": $problem
+YAML
+  git -C "$D" add -A
+  if blocked "$D" "smc-list-pagination"; then ok "smc-docs：沒有分頁的列表操作被擋下"; else bad "smc-docs：沒有分頁的列表操作沒有被擋下"; fi
+  git -C "$D" checkout -q HEAD -- "$contract"
+
+  cat >> "$contract" <<YAML
+    post:
+      operationId: createSelftestItem
+      description: selftest
+      tags: [$mod]
+      x-smc-permission: $mod:write
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string } } } } } }
+      responses:
+        "201": { description: OK, content: { application/json: { schema: { type: object } } } }
+        "401": $problem
+        "403": $problem
+YAML
+  git -C "$D" add -A
+  if blocked "$D" "smc-request-body-closed"; then ok "smc-docs：沒有寫 additionalProperties false 的請求 body 被擋下"; else bad "smc-docs：沒有寫 additionalProperties false 的請求 body 沒有被擋下"; fi
+  git -C "$D" checkout -q HEAD -- "$contract"
 
   sed -i.bak 's/required: \[id, expiresAt\]/required: [id]/' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
   if blocked "$D" "became-optional"; then ok "smc-docs：不相容的契約變更被擋下"; else bad "smc-docs：不相容的契約變更沒有被擋下"; fi
