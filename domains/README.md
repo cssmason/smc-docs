@@ -13,6 +13,7 @@
 | `graph` | 跨模組資產圖（read model） |
 | `scoring` | 統一風險評分 |
 | `ctem` | 攻擊路徑、choke point |
+| `search` | 跨模組搜尋（read model） |
 
 依賴方向：<待補>。目前確定 scoring 依賴 ctem。
 
