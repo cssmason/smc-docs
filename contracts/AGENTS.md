@@ -4,7 +4,7 @@
 - 契約一個部署單位一份：`contracts/openapi/console-api.yaml`（Console）和 `portal-api.yaml`（Portal）。模組用 tag 區分，tag 名稱就是模組名稱。不要建立其他檔名：code repo 只由這兩份產生程式碼，`scripts/check.sh` 會擋下其他檔名。
 - operationId 以動詞開頭，例如 `approveExceptionRequest`。
 - 命名、狀態碼、錯誤 `code`、分頁、排序、篩選、資料格式、並行修改和相容性照 `contracts/conventions.md`，每條規則有編號（`API-01` 起）。寫契約之前先讀；遇到它沒寫到的情況，停下來問，補進去之後再寫契約。
-- 回傳多筆的操作以 `list` 開頭，用游標分頁：`pageSize`、`pageToken`，回應是 `{ items, nextPageToken }`。
+- 回傳多筆的操作以 `list` 開頭，用游標分頁：選填的 `pageSize`（最小 1，上限不超過 200，寫明預設值）和 `pageToken`，回應是 `{ items, nextPageToken }`。
 - 錯誤回應用 `Problem`，帶穩定的 `code`，前端依 `code` 顯示訊息。平台已經回的 `code`（沒登入、沒權限、格式不合等）列在 `contracts/conventions.md`，不要重新定義。
-- 請求的 body 寫 `additionalProperties: false`。
+- 請求的 body 寫 `additionalProperties: false`，帶了沒列的欄位後端會回 400；回應的 schema 不寫。請求和回應不共用同一個 schema。
 - 不相容的變更分三步：先加新的，前端改用，再刪舊的。第三步由人以 `SMC_ALLOW_BREAKING=1` 放行。

@@ -121,7 +121,7 @@ rules:
                 - contains: { const: code }
 
   smc-list-pagination:
-    description: 以 list 開頭的操作要有 query 參數 pageSize 和 pageToken（API-30、API-31）。
+    description: 以 list 開頭的操作要有選填的 query 參數 pageSize（整數，最小 1，上限不超過 200，有預設值）和 pageToken（API-30 到 API-32）。
     severity: error
     given: "$.paths[*][?(@ && @.operationId && @.operationId.match(/^list[A-Z]/))]"
     then:
@@ -136,12 +136,26 @@ rules:
               allOf:
                 - contains:
                     type: object
-                    required: [name, in]
-                    properties: { name: { const: pageSize }, in: { const: query } }
+                    required: [name, in, schema]
+                    properties:
+                      name: { const: pageSize }
+                      in: { const: query }
+                      required: { const: false }
+                      schema:
+                        type: object
+                        required: [type, minimum, maximum, default]
+                        properties:
+                          type: { const: integer }
+                          minimum: { const: 1 }
+                          maximum: { type: integer, minimum: 1, maximum: 200 }
+                          default: { type: integer, minimum: 1, maximum: 200 }
                 - contains:
                     type: object
                     required: [name, in]
-                    properties: { name: { const: pageToken }, in: { const: query } }
+                    properties:
+                      name: { const: pageToken }
+                      in: { const: query }
+                      required: { const: false }
 
   smc-list-envelope:
     description: 以 list 開頭的操作，200 的內容是 { items, nextPageToken }，items 必填（API-31）。
