@@ -1,6 +1,6 @@
 # 資料設計慣例
 
-給 agent 和開發者照著做的資料設計規則，共 51 條，兩套後端都適用。寫 migration 或資料存取之前先讀。決定的理由在 `docs/adr/0002` 到 `0008`。
+給 agent 和開發者照著做的資料設計規則，共 52 條，兩套後端都適用。寫 migration 或資料存取之前先讀。決定的理由在 `docs/adr/0002` 到 `0008`。
 
 「依據」欄寫 PoC 的已經在資料庫 PoC 量過；寫「既有」的沿用先前的決定；寫「新定」的是 2026 年 11 月為了補齊 schema、帳號、命名與 migration 而定的，要靠並排實驗和第一個正式功能驗證。
 
@@ -20,12 +20,13 @@
 | DC-10 | schema 名稱等於模組名稱；模組的資料表只放在自己的 schema。`public` 只放擴充套件 | 既有 |
 | DC-11 | 帳號分三層。`smc_owner` 擁有所有 schema 與物件，不能登入。`smc_<模組>` 只能讀寫自己 schema 的資料表，不能登入。登入帳號一個部署單位一個，例如 `smc_all_in_one`、`smc_portal_api`，設成 NOINHERIT，只加入它包含的模組的帳號，本身沒有任何資料權限。另有兩個工具用的登入帳號：`smc_migrate` 只能成為 `smc_owner`，用來執行 migration；`smc_test` 只存在開發環境，用來建立和刪除測試資料庫 | 新定 |
 | DC-12 | 每個交易開頭設三個值：`SET LOCAL ROLE smc_<模組>`、`SET LOCAL app.zones`（使用者的區域代碼，逗號分隔）、`SET LOCAL app.actor`（使用者 ID）。一律用 `SET LOCAL`，連線池才不會把設定帶到別的請求。這三個值由後端的平台程式設定，功能的程式不自己下這些指令；一個交易只有一個模組的身分 | PoC 驗過 `app.zones`；其餘新定 |
-| DC-13 | 跨模組只能讀對方公開的 view。view 放在提供方的 schema，名稱以 `pub_` 開頭；提供方的 migration 明確 `GRANT SELECT` 給使用方的模組帳號。這份授權要和程式裡宣告的模組相依一致 | 既有；命名新定 |
+| DC-13 | 跨模組只能讀對方公開的 view。view 放在提供方的 schema，名稱以 `pub_` 開頭；提供方的 migration 明確授權給使用方的模組帳號，schema 的 `USAGE` 和 view 的 `SELECT` 兩個都要，少了前者會得到 `permission denied for schema`。這份授權要和程式裡宣告的模組相依一致 | 既有；命名新定；授權的寫法 2026-11-17 驗證 |
 | DC-14 | 不建跨 schema 的外鍵，跨模組只存對方的 ID。模組內一律建外鍵 | 新定 |
 | DC-15 | `search` schema 的資料表不授權給其他模組的帳號，只授權執行 `search.find()` | PoC |
 | DC-16 | 平台稽核表是 `core.audit_event`。其他模組透過 core 公開的函數寫入，不直接寫表 | 新定 |
-| DC-17 | schema 由平台建立，並設好預設權限：migration 在 schema 裡建的資料表和序列，模組自己的帳號直接可用，不用另外授權。函數預設只有自己的模組能執行，要給別的模組用，就在提供方的 migration 明確 `GRANT EXECUTE` | 新定 |
+| DC-17 | schema 由平台建立，並設好預設權限：migration 在 schema 裡建的資料表和序列，模組自己的帳號直接可用，不用另外授權。函數預設只有自己的模組能執行，要給別的模組用，就在提供方的 migration 明確 `GRANT EXECUTE`（使用方同樣要有 schema 的 `USAGE`）。函數要做呼叫者本來沒有權限的事才宣告 `SECURITY DEFINER`，例如 core 的稽核寫入和 `search.find()`；這種函數一定寫 `SET search_path = pg_catalog, pg_temp`，參數只當資料用，不拼進 SQL | 新定；PostgreSQL 文件〈Writing SECURITY DEFINER Functions Safely〉 |
 | DC-18 | 程式裡存取資料表一律寫出 schema 名稱，例如 `connectivity.golden_rule`，不靠 search path。跨模組的存取因此在 SQL 裡一定看得到對方的 schema | 新定 |
+| DC-19 | `pub_` view 和 `SECURITY DEFINER` 函數是以擁有者的身分讀資料，資料表上依區域過濾的 row policy 對它們不生效：沒有設定 `app.zones` 也讀得到全部。受區域管轄的資料透過它們公開時，view 或函數自己要寫出 `app.zones` 的條件，而且要有範圍外的測試 | 新定；2026-11-17 在 PostgreSQL 18.7 驗證 |
 
 ## 命名
 
@@ -125,4 +126,5 @@ DC-35：欄位型別照這張表選。網段和期間交給資料庫的型別與
 - **uuid 主鍵（DC-30）。** PoC 的數字是用 bigint 量的。搜尋讀模型改用 uuid 後，要在第一個正式功能或下一次 PoC 重量跨類型搜尋。
 - **outbox 的實體表（DC-53）。** 等後端語言定案。
 - **正式環境的 migration（DC-83）。** 由誰、在什麼時候執行還沒定；模組之間的 migration 有先後相依時怎麼排也還沒定。
+- **讓擁有者也受 row policy 限制（DC-19）。** 資料表加 `FORCE ROW LEVEL SECURITY` 之後，`pub_` view 和 `SECURITY DEFINER` 函數會自動套用範圍，不用每個自己寫條件，漏寫就不可能發生。代價是 migration 搬資料時也看不到範圍外的資料，要另外處理。要不要改用這個做法，由第一個正式功能「網路區域樹與資料範圍」決定；在那之前照 DC-19。
 - **區域範圍怎麼表示（DC-12、DC-34）。** 代碼的格式、含不含子區域，由第一個正式功能「網路區域樹與資料範圍」決定。
