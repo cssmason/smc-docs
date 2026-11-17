@@ -24,7 +24,7 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 - `specs/FEAT-xxxx-<slug>/`：`spec.md` 和實作票 `issues/NN-<slug>.md`。
 - `contracts/openapi/`：API 契約。撰寫規則在 `contracts/AGENTS.md`。
 - `domains/`：模組清單、依賴方向、領域事件，以及各模組的實體、狀態機和不變條件。
-- `security/`：權限、資料範圍、稽核事件。
+- `security/`：安全基線、授權（權限與資料範圍）、稽核紀錄與 log。寫 spec 的權限、實作任何操作之前先讀 `security/authorization.md`。
 - `design/`：設計 token、元件規範和設計稿。
 
 ## 底線
