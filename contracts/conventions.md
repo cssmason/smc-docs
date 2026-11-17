@@ -46,6 +46,8 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | 路徑不存在 | 404 | `request.not-found` | 兩套後端都有 |
 | 方法不對 | 405 | `request.method-not-allowed` | 兩套後端都有 |
 | 回應的格式談不攏 | 406 | `request.not-acceptable` | 兩套後端都有 |
+| 請求沒說自己多大：用 `Transfer-Encoding` 串流，沒有 `Content-Length` | 411 | `request.length-required` | 兩套後端都有 |
+| 請求超過平台的大小上限（API-47） | 413 | `request.too-large` | 兩套後端都有 |
 | 請求的格式不支援 | 415 | `request.unsupported-media-type` | 兩套後端都有 |
 | 版本不符（API-50） | 412 | `request.precondition-failed` | 還沒做 |
 | 沒帶 `If-Match`（API-50） | 428 | `request.precondition-required` | 還沒做 |
@@ -76,6 +78,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | API-44 | 網段寫成 CIDR 字串，例如 `203.0.113.0/24`；port 範圍寫成 `{ "from": 1, "to": 442 }` | 資料設計慣例 DC-35 | 審查 |
 | API-45 | 請求的 body 只列出允許呼叫者設定的欄位，並寫 `additionalProperties: false`；帶了沒列的欄位照 API-23 回 400，不默默丟掉。請求和回應不共用同一個 schema | ASVS 15.3.3；Zalando 109 | `smc-request-body-closed`；後端的測試 |
 | API-46 | 回應只帶用得到的欄位，schema 不寫 `additionalProperties: false`。用戶端要忽略沒見過的欄位，之後加欄位才不算破壞相容 | ASVS 15.3.1；Zalando 108、111 | 審查 |
+| API-47 | 請求裡長度不固定的欄位要寫上限：字串寫 `maxLength`，陣列寫 `maxItems`。整個請求另外有平台的上限：一般 2 MB，帶檔案（multipart）10 MB，超過回 413。欄位的上限要落在平台的上限裡面，超過欄位上限時才會照 API-23 回比較明確的 400 | OWASP API Security Top 10（2023）的 API4；ASVS 2.2.1、5.2.1 | 審查；後端的測試 |
 
 ## 並行修改與重試
 

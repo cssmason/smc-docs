@@ -26,7 +26,7 @@ SMC 留三種紀錄，用途不同，不要混在一起：
 
 | 編號 | 規則 | 依據 |
 |---|---|---|
-| LOG-10 | 這些事件一定要記：登入成功、登入失敗、登出；沒有權限被拒絕；CSRF 檢查沒過；請求不合契約；沒料到的錯誤；被限流 | ASVS 16.3.1 到 16.3.4 |
+| LOG-10 | 這些事件一定要記：登入成功、登入失敗、登出；沒有權限被拒絕；CSRF 檢查沒過；請求不合契約；請求因為大小被拒絕；沒料到的錯誤；被限流 | ASVS 16.3.1 到 16.3.4 |
 | LOG-11 | 每筆有時間、等級、誰、方法、路徑。時間用 UTC 或帶時區 | ASVS 16.2.1、16.2.2 |
 | LOG-12 | 不記請求和回應的內容，也不記密碼、token、session 識別碼、cookie。要指出是哪一筆資料時只記識別碼 | ASVS 16.2.5；DC-72 |
 | LOG-13 | 來自請求的值（路徑、使用者名稱）寫進 log 之前先去掉控制字元，別人才沒辦法偽造一行 log | ASVS 16.4.1 |
@@ -42,13 +42,14 @@ SMC 留三種紀錄，用途不同，不要混在一起：
 
 ## 現況
 
-2026-11-17，Spring Boot 版是 smc-backend 的 `chore/security-hardening` 分支，Django 版是建置檔 `20261117d`。
+2026-11-17，Spring Boot 版是 smc-backend 的 `chore/platform-limits` 分支，Django 版是建置檔 `20261117f`。
 
 | 事件 | Spring Boot | Django |
 |---|---|---|
 | 沒有權限被拒絕 | `smc.security`：`access denied user=… method=… path=…` | `smc.security`：同樣的內容，另外帶缺少的權限 |
 | CSRF 檢查沒過 | 同上一列，沒有另外區分 | 框架記在 `django.security.csrf` |
 | 請求不合契約 | `smc.security`：`invalid request user=… method=… path=…` | 同左 |
+| 請求因為大小被拒絕 | `smc.security`：`oversized request method=… path=… reason=…`。沒有使用者：還沒看是誰送的就擋下了 | 同左 |
 | 沒料到的錯誤 | `smc.security` 記狀態碼和路徑，例外和 stack trace 在框架的 log | 框架記在 `django.request`，連同 stack trace |
 | 登入、登出 | 還沒有登入功能 | 同左 |
 | 稽核紀錄 | 還沒有：`core.audit_event` 和寫入的函數還沒建 | 同左 |
