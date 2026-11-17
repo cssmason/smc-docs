@@ -1,0 +1,129 @@
+# Console API of SMC. On this branch it only holds the warm-up feature FEAT-0000,
+# which is never merged into main.
+openapi: 3.1.0
+info:
+  title: SMC Console API
+  version: 0.1.0
+  description: API of the SMC Console.
+servers:
+  - url: /
+tags:
+  - name: workflow
+    description: Tasks, SLA, dispatch and notifications
+paths:
+  /api/v1/notes:
+    post:
+      operationId: createNote
+      description: Creates a note owned by the caller.
+      tags: [workflow]
+      x-smc-permission: workflow:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewNote"
+      responses:
+        "201":
+          description: The note that was created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /api/v1/notes/{noteId}:
+    get:
+      operationId: getNote
+      description: Returns one of the caller's own notes.
+      tags: [workflow]
+      x-smc-permission: workflow:read
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The note
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+components:
+  schemas:
+    NewNote:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body:
+          type: string
+          description: >-
+            Text of the note, 1 to 200 characters and not blank. It is stored as sent.
+            Anything else is refused with 422 and the code note.body-invalid.
+    Note:
+      type: object
+      required: [id, body, createdBy, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        body:
+          type: string
+        createdBy:
+          type: string
+          description: Identifier of the user who created the note.
+        createdAt:
+          type: string
+          format: date-time
+    Problem:
+      type: object
+      required: [title, status, code]
+      properties:
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+          description: Stable identifier of the error, see contracts/conventions.md.
+        detail:
+          type: string
+  responses:
+    Unauthenticated:
+      description: Not signed in (code auth.unauthenticated)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: Signed in without the permission of the operation (code auth.forbidden)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: No such note among the caller's own notes (code note.not-found)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Invalid:
+      description: The content breaks a rule of the resource (code note.body-invalid)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
