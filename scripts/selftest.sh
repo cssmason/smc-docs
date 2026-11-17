@@ -240,6 +240,10 @@ if [[ -d "$D" ]]; then
   if blocked "$D" "harness"; then ok "smc-docs：改到 harness 檔案的 commit 被擋下"; else bad "smc-docs：改到 harness 檔案的 commit 沒有被擋下"; fi
   if SMC_ALLOW_HARNESS=1 git -C "$D" commit -qm "test: selftest harness" >/dev/null 2>&1; then ok "smc-docs：由人放行（SMC_ALLOW_HARNESS=1）後可以 commit"; else bad "smc-docs：設定 SMC_ALLOW_HARNESS=1 後仍無法 commit"; fi
   git -C "$D" reset -q --hard "$h"
+  # the lock that pins Spectral and its dependency tree is a dependency, so it is a harness file too
+  echo >> "$D/tools/spectral/package-lock.json"; git -C "$D" add -A
+  if blocked "$D" "harness"; then ok "smc-docs：改到 Spectral 相依鎖檔的 commit 被擋下"; else bad "smc-docs：改到 Spectral 相依鎖檔的 commit 沒有被擋下"; fi
+  git -C "$D" reset -q --hard "$h"
 
   mkdir -p "$D/specs/FEAT-9999-selftest/issues"
   printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: None\n\n- [ ] AC-9999-01 a\n- [ ] AC-9999-01 b\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"

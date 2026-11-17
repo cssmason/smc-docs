@@ -11,6 +11,7 @@
     { "action": "edit", "resource": "*/opencode.jsonc", "effect": "ask" },
     { "action": "edit", "resource": "*/AGENTS.md", "effect": "ask" },
     { "action": "edit", "resource": "*/.spectral.yaml", "effect": "ask" },
+    { "action": "edit", "resource": "*/tools/*", "effect": "ask" },
     // The two code repos are readable (current state when splitting tickets, trace.sh) but not editable
     { "action": "external_directory", "resource": "*/smc-backend/*", "effect": "allow" },
     { "action": "external_directory", "resource": "*/smc-frontend/*", "effect": "allow" },
