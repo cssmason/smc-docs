@@ -4,7 +4,8 @@
 # Without repo names it searches both code repos. Name sibling repos to search only those,
 # for example to check one implementation on its own: scripts/trace.sh FEAT-0012 smc-backend
 set -euo pipefail
-cd "$(git rev-parse --show-toplevel)"
+# This repo, wherever the script is called from: a session in a code repo runs ../smc-docs/scripts/trace.sh
+cd "$(cd "$(dirname "$0")/.." && pwd)"
 shopt -s nullglob
 feat=${1:?用法：scripts/trace.sh FEAT-0012 [repo ...]}
 shift
