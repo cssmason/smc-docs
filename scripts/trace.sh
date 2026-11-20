@@ -30,7 +30,9 @@ for ac in $acs; do
   echo "$ac"
   found=0
   for repo in "$@"; do
-    hits=$(git -C "../$repo" grep -nF "$ac" -- ':(icase)*test*' ':(icase)*spec*' 2>/dev/null || true)
+    # --untracked: a test that is written but not added yet counts, because the implementer runs this before
+    # its commit. Ignored files (build output) stay out
+    hits=$(git -C "../$repo" grep --untracked -nF "$ac" -- ':(icase)*test*' ':(icase)*spec*' 2>/dev/null || true)
     [[ -n "$hits" ]] && { found=1; printf '%s\n' "$hits" | sed "s#^#  $repo/#"; }
   done
   ((found)) || { echo "  （沒有測試）"; missing=1; }

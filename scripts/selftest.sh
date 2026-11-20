@@ -372,6 +372,12 @@ if [[ -d "$D" && -d "$TMP/smc-backend" ]]; then
   out=$(cd "$D" && scripts/trace.sh FEAT-9999 smc-backend 2>&1); code=$?
   if ((code == 1)) && grep -q '  smc-backend/' <<<"$out" && ! grep -q '  smc-frontend/' <<<"$out"; then ok "trace.sh：指定 repo 時只找那個 repo"
   else bad "trace.sh 指定 repo 的結果不如預期：$(tr '\n' ' ' <<<"$out")"; fi
+  # A test that is written but not added yet is found as well; one in an ignored folder is not
+  echo 'it("AC-9999-02 selftest untracked", () => {})' > "$TMP/smc-backend/src/test/SelftestUntracked.test.ts"
+  out=$(cd "$D" && scripts/trace.sh FEAT-9999 smc-backend 2>&1); code=$?
+  rm -f "$TMP/smc-backend/src/test/SelftestUntracked.test.ts"
+  if ((code == 0)) && grep -q 'SelftestUntracked' <<<"$out"; then ok "trace.sh：還沒 git add 的測試也找得到"
+  else bad "trace.sh 找不到還沒 git add 的測試：$(tr '\n' ' ' <<<"$out")"; fi
   out=$(cd "$D" && scripts/trace.sh FEAT-9999 selftest-no-such-repo 2>&1); code=$?
   if ((code == 2)) && grep -q '找不到 repo' <<<"$out"; then ok "trace.sh：指定的 repo 不存在時會停下來"
   else bad "trace.sh：指定的 repo 不存在時沒有停下來：$(tr '\n' ' ' <<<"$out")"; fi
