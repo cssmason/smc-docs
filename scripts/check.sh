@@ -42,6 +42,9 @@ if ((${#contracts[@]})); then
   spectral lint --fail-severity=error "${contracts[@]}" || fail=1
 fi
 
+# tools/oasdiff/severity-levels.txt raises what oasdiff only warns about (the file takes no comments, so the reasons
+# are here). request-property-removed: a request body is closed (API-45), so a client that still sends a property
+# the contract dropped is refused; dropping one is the last of the three steps of API-61 and needs a person
 echo "== 契約相容性（oasdiff，和 main 的分岔點比對）"
 base=$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main 2>/dev/null || true)
 if [[ -n "$base" ]] && ((${#contracts[@]})); then
@@ -50,7 +53,7 @@ if [[ -n "$base" ]] && ((${#contracts[@]})); then
   else
     for f in "${contracts[@]}"; do
       git cat-file -e "$base:$f" 2>/dev/null || continue
-      if ! oasdiff breaking "$base:$f" "$f" --fail-on ERR --color never; then
+      if ! oasdiff breaking "$base:$f" "$f" --fail-on ERR --severity-levels tools/oasdiff/severity-levels.txt --color never; then
         [[ "${SMC_ALLOW_BREAKING:-}" == 1 ]] && echo "不相容的變更已由 SMC_ALLOW_BREAKING=1 放行" || fail=1
       fi
     done

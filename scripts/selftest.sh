@@ -292,6 +292,7 @@ paths:
                 properties:
                   id: { type: string }
                   expiresAt: { type: string, format: date-time }
+                  status: { type: string, x-extensible-enum: [open, closed] }
         "401": $problem
         "403": $problem
   /api/v1/selftest-items:
@@ -318,50 +319,85 @@ paths:
                   isTotalSizeCapped: { type: boolean }
         "401": $problem
         "403": $problem
-YAML
-  git -C "$D" add -A
-  if git -C "$D" commit -qm "test: selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約（單筆和列表）可以 commit"
-  else bad "smc-docs：合規的範例契約被擋下（執行 scripts/check.sh 看原因）"; fi
-  git -C "$D" update-ref refs/remotes/origin/main HEAD   # simulate this contract already merged into main
-
-  sed -i.bak '/x-smc-permission:/d' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
-  if blocked "$D" "smc-permission"; then ok "smc-docs：缺少 x-smc-permission 被擋下"; else bad "smc-docs：缺少 x-smc-permission 沒有被擋下"; fi
-  git -C "$D" checkout -q HEAD -- "$contract"   # restore from HEAD (the index holds the broken version)
-
-  # contracts/conventions.md: problem shape, pagination of list operations, closed request bodies
-  sed -i.bak 's/required: \[title, status, code\]/required: [title, status]/' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
-  if blocked "$D" "smc-problem-shape"; then ok "smc-docs：problem 少了必填的 code 被擋下"; else bad "smc-docs：problem 少了必填的 code 沒有被擋下"; fi
-  git -C "$D" checkout -q HEAD -- "$contract"
-
-  sed -i.bak '/name: pageSize,/d' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
-  if blocked "$D" "smc-list-pagination"; then ok "smc-docs：沒有 pageSize 的列表操作被擋下"; else bad "smc-docs：沒有 pageSize 的列表操作沒有被擋下"; fi
-  git -C "$D" checkout -q HEAD -- "$contract"
-
-  # API-35: every page carries the capped total, and the cap is the same everywhere
-  sed -i.bak 's/required: \[items, totalSize, isTotalSizeCapped\]/required: [items, isTotalSizeCapped]/' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
-  if blocked "$D" "smc-list-envelope"; then ok "smc-docs：列表的回應沒有必填的 totalSize 被擋下"; else bad "smc-docs：列表的回應沒有必填的 totalSize 沒有被擋下"; fi
-  git -C "$D" checkout -q HEAD -- "$contract"
-  sed -i.bak 's/totalSize: { type: integer, minimum: 0, maximum: 10000 }/totalSize: { type: integer, minimum: 0, maximum: 20000 }/' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
-  if blocked "$D" "smc-list-envelope"; then ok "smc-docs：totalSize 的上限不是 10000 被擋下"; else bad "smc-docs：totalSize 的上限不是 10000 沒有被擋下"; fi
-  git -C "$D" checkout -q HEAD -- "$contract"
-
-  cat >> "$contract" <<YAML
     post:
       operationId: createSelftestItem
       description: selftest
       tags: [$mod]
       x-smc-permission: $mod:write
-      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string } } } } } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 100 }
+                color: { type: string, maxLength: 20 }
+                kind: { type: string, enum: [plain, fancy] }
+                source: { \$ref: '#/components/schemas/RawJson' }
       responses:
         "201": { description: OK, content: { application/json: { schema: { type: object } } } }
         "401": $problem
         "403": $problem
+  /api/v1/selftest-hooks:
+    post:
+      operationId: receiveSelftestHook
+      description: selftest
+      tags: [$mod]
+      x-smc-permission: $mod:write
+      requestBody: { required: true, content: { application/json: { schema: { \$ref: '#/components/schemas/RawJson' } } } }
+      responses:
+        "204": { description: OK }
+        "401": $problem
+        "403": $problem
+components:
+  schemas:
+    RawJson:
+      description: selftest
+      type: object
+      additionalProperties: true
+      x-smc-raw: true
 YAML
   git -C "$D" add -A
-  if blocked "$D" "smc-request-body-closed"; then ok "smc-docs：沒有寫 additionalProperties false 的請求 body 被擋下"; else bad "smc-docs：沒有寫 additionalProperties false 的請求 body 沒有被擋下"; fi
-  git -C "$D" checkout -q HEAD -- "$contract"
+  if git -C "$D" commit -qm "test: selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約（單筆、列表、封閉的請求、別人定的格式）可以 commit"
+  else bad "smc-docs：合規的範例契約被擋下（執行 scripts/check.sh 看原因）"; fi
+  git -C "$D" update-ref refs/remotes/origin/main HEAD   # simulate this contract already merged into main
 
-  sed -i.bak 's/required: \[id, expiresAt\]/required: [id]/' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
+  # each case changes the contract in one place (edit <sed expression>), expects the commit to be refused for the
+  # given reason, and puts the contract back from HEAD (the index holds the broken version)
+  edit() { sed -i.bak "$1" "$contract" && rm -f "$contract.bak"; git -C "$D" add -A; }
+  refused() {  # refused <text in the refusal> <what the case is>
+    if blocked "$D" "$1"; then ok "smc-docs：${2}被擋下"; else bad "smc-docs：${2}沒有被擋下"; fi
+    git -C "$D" checkout -q HEAD -- "$contract"
+  }
+  edit '/x-smc-permission:/d';                                      refused "smc-permission" "缺少 x-smc-permission "
+
+  # contracts/conventions.md: problem shape, pagination of list operations, closed request bodies
+  edit 's/required: \[title, status, code\]/required: [title, status]/'; refused "smc-problem-shape" "problem 少了必填的 code "
+  edit '/name: pageSize,/d';                                         refused "smc-list-pagination" "沒有 pageSize 的列表操作"
+  # API-35: every page carries the capped total, and the cap is the same everywhere
+  edit 's/required: \[items, totalSize, isTotalSizeCapped\]/required: [items, isTotalSizeCapped]/'
+  refused "smc-list-envelope" "列表的回應沒有必填的 totalSize "
+  edit 's/totalSize: { type: integer, minimum: 0, maximum: 10000 }/totalSize: { type: integer, minimum: 0, maximum: 20000 }/'
+  refused "smc-list-envelope" "totalSize 的上限不是 10000 "
+  # API-45, API-48: a request body is closed, and what somebody else defines is taken whole, in one way only
+  edit '/^              additionalProperties: false$/d';             refused "smc-request-body-closed" "沒有寫 additionalProperties false 的請求 body "
+  edit "s|source: { \\\$ref: '#/components/schemas/RawJson' }|source: { type: object, additionalProperties: true, x-smc-raw: true }|"
+  refused "smc-raw-json-by-reference" "直接寫在操作裡的 x-smc-raw "
+  edit 's/^      additionalProperties: true$/      additionalProperties: false/'; refused "smc-raw-json-shape" "封閉的 RawJson "
+  # API-43: a response can gain an enum value later only when the enum is declared extensible
+  edit 's/status: { type: string, x-extensible-enum: \[open, closed\] }/status: { type: string, enum: [open, closed] }/'
+  refused "smc-response-enum-extensible" "回應裡寫成 enum 的列舉"
+  edit 's/x-extensible-enum: \[open, closed\]/x-extensible-enum: [open, closed, archived]/'
+  if git -C "$D" commit -qm "test: selftest enum value" >/dev/null 2>&1; then ok "smc-docs：回應的可擴充列舉加一個值可以 commit"
+  else bad "smc-docs：回應的可擴充列舉加一個值被擋下"; fi
+  git -C "$D" reset -q --hard refs/remotes/origin/main
+
+  # API-61: a request body is closed, so dropping one of its properties breaks the clients that still send it
+  edit '/^                color: /d';                                 refused "request-property-removed" "從請求刪掉一個欄位"
+  edit 's/required: \[id, expiresAt\]/required: [id]/'
   if blocked "$D" "became-optional"; then ok "smc-docs：不相容的契約變更被擋下"; else bad "smc-docs：不相容的契約變更沒有被擋下"; fi
   if SMC_ALLOW_BREAKING=1 git -C "$D" commit -qm "test: selftest allow" >/dev/null 2>&1; then ok "smc-docs：由人放行（SMC_ALLOW_BREAKING=1）後可以 commit"
   else bad "smc-docs：設定 SMC_ALLOW_BREAKING=1 後仍無法 commit"; fi

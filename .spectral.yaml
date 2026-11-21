@@ -200,7 +200,7 @@ rules:
               not: { contains: { const: nextPageToken } }
 
   smc-request-body-closed:
-    description: 請求的 body 要寫 additionalProperties false，只接受契約列出的欄位（API-45）。
+    description: 請求的 body 要寫 additionalProperties false，只接受契約列出的欄位（API-45）；整個 body 是別人定的格式時，引用 RawJson（API-48）。
     severity: error
     given: "$.paths[*][post,put,patch].requestBody.content[*].schema"
     then:
@@ -208,6 +208,50 @@ rules:
       functionOptions:
         schema:
           type: object
-          required: [additionalProperties]
+          anyOf:
+            - required: [additionalProperties]
+              properties:
+                additionalProperties: { const: false }
+            - required: [x-smc-raw]
+              properties:
+                x-smc-raw: { const: true }
+
+  smc-raw-json-name:
+    description: 別人定的格式只有一個共用的 schema，叫 RawJson（API-48）。
+    severity: error
+    given: "$.components.schemas[?(@ && @['x-smc-raw'] !== undefined)]~"
+    then:
+      function: pattern
+      functionOptions:
+        match: "^RawJson$"
+
+  smc-raw-json-shape:
+    description: RawJson 的寫法是 type object、additionalProperties true、x-smc-raw true，不列欄位（API-48）。
+    severity: error
+    given: "$.components.schemas[?(@ && @['x-smc-raw'] !== undefined)]"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [type, additionalProperties, x-smc-raw]
           properties:
-            additionalProperties: { const: false }
+            type: { const: object }
+            additionalProperties: { const: true }
+            x-smc-raw: { const: true }
+            properties: false
+
+  smc-raw-json-by-reference:
+    description: x-smc-raw 不直接寫在操作裡，用 $ref 引用 components.schemas.RawJson（API-48）。
+    severity: error
+    resolved: false
+    given: "$.paths..[?(@ && @['x-smc-raw'] !== undefined)]"
+    then:
+      function: falsy
+
+  smc-response-enum-extensible:
+    description: 回應裡的列舉寫 x-extensible-enum，不寫 enum：之後加值才不算破壞相容，用戶端要能容忍沒見過的值（API-43）。
+    severity: error
+    given: "$.paths[*][get,put,post,patch,delete].responses[*].content[*].schema..enum"
+    then:
+      function: falsy

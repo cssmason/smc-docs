@@ -30,7 +30,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | API-20 | 4xx 和 5xx 一律是 `application/problem+json`，內容用契約的 `Problem`：`title`、`status`、`code` 必填，`detail`、`errors` 選填 | RFC 9457；Zalando 176 | `smc-error-problem-json`、`smc-problem-shape` |
 | API-21 | `code` 是穩定的識別字。前端依 `code` 顯示訊息，不依 `title` 或 `detail`。格式是 `<範圍>.<原因>`，小寫英文，單字之間用連字號。範圍通常是資源名稱，例如 `note.not-found`；和資源無關的用 `auth`、`request`、`server` | RFC 9457 的擴充欄位 | 審查 |
 | API-22 | 下表的 `code` 由後端的平台程式回，功能不重新定義，也不用自己產生。契約裡每個操作只要列 401 和 403（API-70），其餘平台的狀態碼不用逐一列出 | 兩套後端的平台程式 | 後端的測試 |
-| API-23 | 請求不合契約（解析失敗、缺欄位、型別不對、超出契約寫的範圍、帶了沒列的欄位）是 400 `request.invalid`。型別不對包含 JSON 的型別和契約不同：字串、數字、布林不互相轉換，`"3"` 不是數字，`3` 不是字串，帶小數的數字不是整數；`null` 不是值，欄位設成 `null`、或物件和陣列裡有 `null` 也算（API-40）。資源自己的規則不合是 422，`code` 寫出資源和原因，例如 `note.body-invalid`。資源沒有擋下、到了資料庫才因為值的寫法被拒絕時（文字不是該欄位的型別、太長、超出範圍），平台回 400 `request.invalid`，不回 500；這是最後一道，資源仍然要自己檢查 | RFC 9110 | 審查 |
+| API-23 | 請求不合契約（解析失敗、缺欄位、型別不對、超出契約寫的範圍）是 400 `request.invalid`；body 帶了契約沒列的欄位是 400 `request.unknown-field`，另外給一個代碼是為了讓用戶端認得出版本不同步（API-63），回應不帶那個欄位的名稱。型別不對包含 JSON 的型別和契約不同：字串、數字、布林不互相轉換，`"3"` 不是數字，`3` 不是字串，帶小數的數字不是整數；`null` 不是值，欄位設成 `null`、或物件和陣列裡有 `null` 也算（API-40）。資源自己的規則不合是 422，`code` 寫出資源和原因，例如 `note.body-invalid`。資源沒有擋下、到了資料庫才因為值的寫法被拒絕時（文字不是該欄位的型別、太長、超出範圍），平台回 400 `request.invalid`，不回 500；這是最後一道，資源仍然要自己檢查 | RFC 9110 | 審查 |
 | API-24 | 「不存在」和「存在但呼叫者看不到」回同樣的 404 和同一個 `code`，不讓人從回應分辨資源存不存在 | RFC 9110 第 15.5.4 節；ASVS 8.2.2 | 審查；範圍外的情況要有測試 |
 | API-25 | 回應不帶內部細節：例外訊息、stack trace、SQL、主機名稱都不放。`detail` 可以寫給人看的原因，不放使用者送來的原文 | ASVS 16.5.1；Zalando 177 | 審查；後端的測試 |
 | API-26 | 一次有好幾個欄位不合規則時用 `errors` 陣列，每筆有 `pointer`（JSON Pointer，指向請求裡的欄位）和 `code` | RFC 9457 的範例；RFC 6901 | 審查 |
@@ -43,6 +43,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | 沒登入 | 401 | `auth.unauthenticated` | 兩套後端都有 |
 | 沒有這個操作的權限，或缺少 CSRF token | 403 | `auth.forbidden` | 兩套後端都有 |
 | 請求不合契約 | 400 | `request.invalid` | 兩套後端都有 |
+| 請求的 body 帶了契約沒列的欄位（API-45） | 400 | `request.unknown-field` | Spring Boot 有（smc-backend #62）；在那之前回的是 `request.invalid` |
 | 資料庫因為值的寫法拒絕，而資源沒有先擋下（API-23） | 400 | `request.invalid` | Spring Boot 有（smc-backend #29、#38） |
 | 路徑的寫法被防火牆拒絕：有 `//` 或 `;`。有沒有登入都一樣 | 400 | `request.invalid` | Spring Boot 有（smc-backend #38） |
 | 路徑不存在 | 404 | `request.not-found` | 兩套後端都有 |
@@ -77,14 +78,15 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 
 | 編號 | 規則 | 依據 | 檢查 |
 |---|---|---|---|
-| API-40 | JSON，UTF-8。選填欄位沒有值就不出現，不用 `null` 表示沒有；PATCH 的 `null` 是例外（API-12）。請求裡出現 `null` 由平台照 API-23 回 400，功能不用處理 | RFC 8259；Zalando 123 | 審查 |
+| API-40 | JSON，UTF-8。選填欄位沒有值就不出現，不用 `null` 表示沒有；PATCH 的 `null` 是例外（API-12）。請求裡出現 `null` 由平台照 API-23 回 400，功能不用處理；別人定的格式裡面的 `null` 不算（API-48） | RFC 8259；Zalando 123 | 審查 |
 | API-41 | 時間點用 RFC 3339、UTC、以 `Z` 結尾；日期用 `YYYY-MM-DD`；一段時間的長度用 ISO 8601 的 duration | RFC 3339；Zalando 169、127 | `smc-timestamp-format` |
 | API-42 | 識別碼是 UUID 字串。回應不帶資料庫的流水號 | 資料設計慣例 DC-30 | 審查 |
-| API-43 | 列舉值是小寫、連字號分隔的字串。用戶端要能容忍沒見過的值，之後加值才不算破壞相容 | 寫法和事件名稱、錯誤 `code` 一致；Zalando 108、112 | 審查 |
+| API-43 | 列舉值是小寫、連字號分隔的字串。請求裡的列舉寫 `enum`，後端照它檢查，不在清單裡的值是 400。回應裡的列舉寫 `x-extensible-enum`，不寫 `enum`：之後加值不算破壞相容，用戶端遇到沒見過的值要照樣顯示（當成一般的文字，或歸到「其他」），不能壞掉 | 寫法和事件名稱、錯誤 `code` 一致；Zalando 108、112 | `smc-response-enum-extensible`；`check.sh` 的 oasdiff |
 | API-44 | 網段寫成 CIDR 字串，例如 `203.0.113.0/24`；port 範圍寫成 `{ "from": 1, "to": 442 }` | 資料設計慣例 DC-35 | 審查 |
-| API-45 | 請求的 body 只列出允許呼叫者設定的欄位，並寫 `additionalProperties: false`；帶了沒列的欄位照 API-23 回 400，不默默丟掉。請求和回應不共用同一個 schema | ASVS 15.3.3；Zalando 109 | `smc-request-body-closed`；後端的測試 |
+| API-45 | 請求的 body 只列出允許呼叫者設定的欄位，並寫 `additionalProperties: false`；帶了沒列的欄位照 API-23 回 400，不默默丟掉。請求和回應不共用同一個 schema。這條管的是 SMC 自己定的格式；別人定的格式見 API-48 | ASVS 15.3.3；Zalando 109 | `smc-request-body-closed`；後端的測試 |
 | API-46 | 回應只帶用得到的欄位，schema 不寫 `additionalProperties: false`。用戶端要忽略沒見過的欄位，之後加欄位才不算破壞相容 | ASVS 15.3.1；Zalando 108、111 | 審查 |
 | API-47 | 請求裡長度不固定的欄位要寫上限：字串寫 `maxLength`，陣列寫 `maxItems`。整個請求另外有平台的上限：一般 2 MB，帶檔案（multipart）10 MB，超過回 413。欄位的上限要落在平台的上限裡面，超過欄位上限時才會照 API-23 回比較明確的 400 | OWASP API Security Top 10（2023）的 API4；ASVS 2.2.1、5.2.1 | 審查；後端的測試 |
+| API-48 | 別人定的格式整包收，不看裡面有哪些欄位、是什麼型別：第三方的 webhook、廠商匯出的資料、收集器轉送的原始紀錄。契約用共用的 schema `RawJson` 表示這一段（`type: object`、`additionalProperties: true`、`x-smc-raw: true`，不列欄位），用 `$ref` 引用；它可以是 body 裡的一個欄位，也可以是整個 body。平台對這一段不做 API-23、API-40、API-45 的檢查，多出來的欄位和 `null` 都收，後端拿到的是整棵 JSON。原文照樣保存，轉成 SMC 的欄位在對應的程式裡做，每個來源有自己的測試。大小仍然受 API-47 的上限管。SMC 自己定的格式不能用它來躲檢查：畫面送的請求、收集器包在原始紀錄外面的那一層，都照 API-45 | 2026-11-21 決定；Zalando 109（不拒絕沒見過的欄位時，要寫明怎麼處理） | `smc-request-body-closed`、`smc-raw-json-name`、`smc-raw-json-shape`、`smc-raw-json-by-reference`；後端的測試 |
 
 ## 並行修改與重試
 
@@ -97,9 +99,10 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 
 | 編號 | 規則 | 依據 | 檢查 |
 |---|---|---|---|
-| API-60 | 主版本寫在路徑裡。同一個主版本內只做相容的變更：加操作、加選填欄位、加列舉值 | Google AIP-185；Zalando 106、107 | `check.sh` 的 oasdiff |
-| API-61 | 不相容的變更分三步：先加新的，前端改用，再刪舊的。第三步由人放行 | 既有（`contracts/AGENTS.md`） | `check.sh` 的 oasdiff |
+| API-60 | 主版本寫在路徑裡。同一個主版本內只做相容的變更：加操作、加選填欄位、在回應的列舉加值（API-43） | Google AIP-185；Zalando 106、107 | `check.sh` 的 oasdiff |
+| API-61 | 不相容的變更分三步：先加新的，前端改用，再刪舊的。第三步由人放行。請求的欄位要淘汰時，第二步之後先在契約標 `deprecated: true`，後端收下但不處理；確定沒有用戶端還在送了，才做第三步刪掉。直接刪掉的話，還開著的舊畫面會收到 400 `request.unknown-field` | 既有（`contracts/AGENTS.md`）；Zalando 109 | `check.sh` 的 oasdiff：刪掉請求的欄位算不相容（`tools/oasdiff/severity-levels.txt`） |
 | API-62 | 要淘汰的操作在契約標 `deprecated: true`，回應帶 `Deprecation` 和 `Sunset` 標頭 | RFC 9745；RFC 8594；Zalando 187、189 | 審查 |
+| API-63 | 新增請求的欄位時後端先上線，畫面後上。用戶端收到 400 `request.unknown-field`，表示它送了這一版後端不認得的欄位：畫面比後端新，或還開著的是舊畫面。畫面要提示使用者重新整理，不能當成使用者填錯 | 2026-11-21 決定 | 審查；前端的測試 |
 
 ## 安全
 
@@ -119,6 +122,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | Zalando 114、115：版本放在 media type，不放路徑 | 主版本放路徑（API-60） | 照 Google AIP-185。proxy 的規則和 log 直接看得到版本，兩套後端的程式產生器也都支援 |
 | Zalando 111：schema 不宣告 `additionalProperties: false` | 請求宣告，回應不宣告（API-45、API-46） | 行為和 Zalando 109 相同，都是拒絕沒見過的輸入欄位。兩套後端的請求模型由契約產生，寫進契約才擋得一致。前後端用同一版契約，新增請求欄位時後端先上線 |
 | Zalando 240：列舉值用 UPPER_SNAKE_CASE | 小寫連字號（API-43） | 和事件名稱、錯誤 `code` 的寫法一致 |
+| Zalando 112（現行版）：可以再加值的列舉用 `examples` 列出目前的值，並在說明裡標示 | 回應的列舉寫 `x-extensible-enum`（API-43），這是同一條規則較早的寫法 | 檢查相容性的工具（oasdiff）認得它：加值不會被當成不相容，寫成 `enum` 加值就會被擋下；`examples` 工具分不出來是列舉還是範例 |
 | Zalando 144：非必要不用 UUID | 對外的識別碼一律 UUID（API-42） | 不外露流水號，跨系統也不會撞號；資料庫用依時間排序的 UUIDv7（DC-30） |
 | Google AIP-136：自訂動作寫成 `:verb` | 寫成子資源（API-02） | 照 Zalando 141，網址裡不放動詞 |
 | Google AIP-158：`pageSize` 超過上限時降為上限，不算錯誤 | 回 400（API-32） | 範圍寫在契約裡，兩套後端都由契約產生檢查；超出範圍一律拒絕，和其他參數一致 |
