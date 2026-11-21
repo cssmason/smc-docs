@@ -104,14 +104,19 @@ for (const [got, expected, what] of protocol) {
   if (got !== expected) { failed++; console.log(`✗ ${what}: expected ${expected}, got ${got}`); }
 }
 // .claude/settings.json: the hook is only asked about the tools its matcher names, and a few things are refused
-// there without asking. The built-in web tools are among them: the way to the web is agent-browser, which asks
-// every time (AGENTS.md, rule 8).
+// there without asking. The built-in web tools are open (D-123): settings.json neither refuses them nor lets them
+// through, so Claude Code asks the person itself, per site for WebFetch (AGENTS.md, rule 8).
 const settings = JSON.parse(readFileSync(path.join(root, ".claude/settings.json"), "utf8"));
 const asked = new Set((settings.hooks?.PreToolUse ?? []).flatMap((entry) => String(entry.matcher).split("|")));
 const refused = new Set(settings.permissions?.deny ?? []);
+const named = (list, tool) => (list ?? []).some((rule) => rule === tool || rule.startsWith(`${tool}(`));
 const wiring = [
   ...["Bash", "Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Skill"].map((tool) => [asked.has(tool), `the hook is asked about ${tool}`]),
-  ...["WebFetch", "WebSearch", "Bash(git push *)"].map((rule) => [refused.has(rule), `settings.json denies ${rule}`]),
+  ...["Bash(git push *)"].map((rule) => [refused.has(rule), `settings.json denies ${rule}`]),
+  ...["WebFetch", "WebSearch"].map((tool) => [
+    !named(settings.permissions?.deny, tool) && !named(settings.permissions?.allow, tool) && !named(settings.permissions?.ask, tool),
+    `settings.json leaves ${tool} to Claude Code's own question`,
+  ]),
   [settings.autoMemoryEnabled === false, "auto memory is off"],
 ];
 for (const [holds, what] of wiring) {
