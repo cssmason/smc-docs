@@ -1,7 +1,8 @@
 // Cases for permissions.mjs against the rules in opencode.jsonc: node .claude/hooks/permissions.test.mjs
 // Each line is a tool call and what the rules must answer: deny, ask, allow, or none (no rule speaks).
 import path from "node:path";
-import { readFileSync } from "node:fs";
+import os from "node:os";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { evaluate, loadRules } from "./permissions.mjs";
@@ -75,17 +76,30 @@ for (const [tool, input, expected] of cases) {
     console.log(`✗ ${tool} ${JSON.stringify(input)}: expected ${expected}, got ${got}${rule ? ` (${rule.action} "${rule.resource}")` : ""}`);
   }
 }
-// the hook as Claude Code calls it: JSON on stdin, a decision on stdout
+// the hook as Claude Code calls it: JSON on stdin, a decision on stdout. SMC_HOOK_LOG is the log of the session that
+// set it; the checks and the pre-commit hook run this file inside such a session, and the calls made here are not
+// that session's tool calls, so they are made without it.
 const run = (call, env = {}) => execFileSync("node", [path.join(here, "permissions.mjs")], {
-  input: JSON.stringify(call), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root, ...env },
+  input: JSON.stringify(call), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root, SMC_HOOK_LOG: "", ...env },
 });
 const said = (text) => (text ? JSON.parse(text).hookSpecificOutput.permissionDecision : "none");
+const scratch = mkdtempSync(path.join(os.tmpdir(), "smc-hook-test-"));
+const sessionLog = path.join(scratch, "session.jsonl");
+const askedFor = path.join(scratch, "asked-for.jsonl");
+process.env.SMC_HOOK_LOG = sessionLog;
+const lines = (file) => (existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []);
 const protocol = [
   [said(run({ tool_name: "Bash", tool_input: { command: "git push" }, cwd: root })), "deny", "a denied command over stdin"],
   [said(run({ tool_name: "Bash", tool_input: { command: "git status" }, cwd: root })), "none", "a command no rule speaks about"],
   [said(run({ tool_name: "Edit", tool_input: { file_path: "AGENTS.md" }, cwd: root })), "ask", "a relative path is resolved from cwd"],
   [said(run({ tool_name: "Bash", tool_input: { command: "git status" } }, { CLAUDE_PROJECT_DIR: "/nonexistent" })), "deny", "rules that cannot be read"],
 ];
+run({ tool_name: "Bash", tool_input: { command: "git push" }, cwd: root }, { SMC_HOOK_LOG: askedFor });
+protocol.push(
+  [lines(askedFor).map((line) => `${line.tool} ${line.what}: ${line.effect}`).join(), "Bash git push: deny", "an answer is written to the log that was asked for"],
+  [String(lines(sessionLog).length), "0", "lines these cases left in the log of the session they ran in"],
+);
+rmSync(scratch, { recursive: true, force: true });
 for (const [got, expected, what] of protocol) {
   if (got !== expected) { failed++; console.log(`✗ ${what}: expected ${expected}, got ${got}`); }
 }
