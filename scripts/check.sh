@@ -78,6 +78,9 @@ doc=$(grep -oE '^\| `[a-z-]+`' domains/README.md 2>/dev/null | tr -d '|` ' | sor
 lint=$(awk '/smc-tag-is-module:/{f=1} f&&/values:/{print; exit}' .spectral.yaml | sed -E 's/.*\[(.*)\].*/\1/' | tr ',' '\n' | tr -d ' ' | sort | xargs)
 [[ "$doc" == "$lint" ]] || { echo "不一致：domains/README.md [$doc] / .spectral.yaml [$lint]"; fail=1; }
 
+echo "== ASVS 對照表（security/asvs-l3.md）"
+node scripts/check-asvs.mjs || fail=1
+
 echo "== 保留位址"
 leaks=$(git grep -nIoE --untracked '([0-9]{1,3}\.){3}[0-9]{1,3}' -- . ':!node_modules' ':!.agents' \
   | grep -vE ':(192\.0\.2|198\.51\.100|203\.0\.113)\.[0-9]{1,3}$' \

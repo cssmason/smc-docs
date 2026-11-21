@@ -249,6 +249,21 @@ if [[ -d "$D" ]]; then
   if blocked "$D" "console-api.yaml 或 portal-api.yaml"; then ok "smc-docs：console-api／portal-api 以外的契約檔名被擋下"; else bad "smc-docs：其他契約檔名沒有被擋下"; fi
   reset_clone "$D"
 
+  # The ASVS matrix says what is done, so it has to stay true to itself: a requirement cannot drop out, the numbers
+  # follow the rows, what is not done stays listed as a gap, and a rule that is cited exists
+  matrix="$D/security/asvs-l3.md"
+  if [[ -f "$matrix" ]]; then
+    mcase() {  # mcase <sed expression> <text in the refusal> <what the case is>
+      sed -i.bak "$1" "$matrix" && rm -f "$matrix.bak"; git -C "$D" add -A
+      if blocked "$D" "$2"; then ok "smc-docs：ASVS 對照表${3}被擋下"; else bad "smc-docs：ASVS 對照表${3}沒有被擋下"; fi
+      reset_clone "$D"
+    }
+    mcase '/^| 1\.1\.1 | /d' "少了：1.1.1" "少一條"
+    mcase '/^| 7\.2\.4 | /s/| 還沒 |/| 有 |/' "〈總覽〉的「有」" "改了現況、沒改總覽"
+    mcase 's/7\.2\.4、//' "沒有列在〈缺口〉：7.2.4" "還沒做的一條不在缺口裡"
+    mcase '/^| 7\.2\.4 | /s/SEC-12/SEC-999/' "引用了 SEC-999" "引用不存在的規則"
+  fi
+
   # D-47: a commit touching harness files needs a person (SMC_ALLOW_HARNESS=1)
   h=$(git -C "$D" rev-parse HEAD); echo "# selftest" >> "$D/.spectral.yaml"; git -C "$D" add -A
   if blocked "$D" "harness"; then ok "smc-docs：改到 harness 檔案的 commit 被擋下"; else bad "smc-docs：改到 harness 檔案的 commit 沒有被擋下"; fi
