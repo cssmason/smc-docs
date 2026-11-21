@@ -12,7 +12,7 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 | smc-backend | 依契約實作 API |
 | smc-frontend | 依契約實作畫面 |
 
-- 三個 repo 放在同一個上層資料夾，名稱固定。在各 repo 的根目錄啟動 OpenCode。
+- 三個 repo 放在同一個上層資料夾，名稱固定。在各 repo 的根目錄啟動 Claude Code 或 OpenCode（見〈兩種工具〉）。
 - smc-docs 的 main 就是已核准的內容。草稿留在分支，PR 合併就是核准。
 - code repo 只讀 smc-docs，版本以自己的 `.docs-ref`（smc-docs 的 commit）為準。backend 和 frontend 只透過契約溝通。
 
@@ -20,10 +20,11 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 
 - `GLOSSARY.md`：術語表，中文術語對照英文命名。程式、API、測試和畫面都用它的詞。
 - `docs/adr/`：決策。
+- `docs/data-design.md`：資料設計慣例（schema 與帳號、命名、型別、搜尋、migration）。寫 migration 或資料存取之前先讀。
 - `specs/FEAT-xxxx-<slug>/`：`spec.md` 和實作票 `issues/NN-<slug>.md`。
 - `contracts/openapi/`：API 契約。撰寫規則在 `contracts/AGENTS.md`。
 - `domains/`：模組清單、依賴方向、領域事件，以及各模組的實體、狀態機和不變條件。
-- `security/`：權限、資料範圍、稽核事件。
+- `security/`：安全基線、授權（權限與資料範圍）、稽核紀錄與 log。寫 spec 的權限、實作任何操作之前先讀 `security/authorization.md`。
 - `design/`：設計 token、元件規範和設計稿。
 
 ## 底線
@@ -45,11 +46,11 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 | 規模 | 做法 |
 |---|---|
 | 小：意思明確、只動一個 repo，不改變行為或只修明顯的錯誤 | 直接做，附上測試 |
-| 中：需求清楚，但牽涉多個檔案 | 先用 plan agent 規劃，確認後再做 |
+| 中：需求清楚，但牽涉多個檔案 | 先規劃（Claude Code 的 plan mode、OpenCode 的 plan agent），確認後再做 |
 | 大：需求不清楚、跨 repo 或新功能 | 走下方〈開發流程〉 |
 
 - 會改變行為的修改，一定要對應到某條 AC；沒有對應的 AC 時，先回 smc-docs 補上。
-- 修 bug 用 `@diagnosing-bugs`，回歸測試以對應的 AC 編號命名。
+- 修 bug 用 `/diagnosing-bugs`，回歸測試以對應的 AC 編號命名。
 
 ## 完成的定義
 
@@ -59,18 +60,18 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 ## 追溯（稽核用）
 
 - 功能編號 `FEAT-<4 位數>`。三個 repo 的分支都叫 `feat/FEAT-xxxx-<slug>`。
-- commit 用 `@git-commit`：Conventional Commits（`<type>(<scope>): <description>`），英文，第一行 72 字元內；在 `feat/FEAT-xxxx-*` 分支上，footer 加 `Refs: FEAT-xxxx`。`.githooks/commit-msg` 會檢查這些。
+- commit 用 `/git-commit`：Conventional Commits（`<type>(<scope>): <description>`），英文，第一行 72 字元內；在 `feat/FEAT-xxxx-*` 分支上，footer 加 `Refs: FEAT-xxxx`。`.githooks/commit-msg` 會檢查這些。
 - 票的每條 acceptance criteria 以 `AC-<功能號>-<2 位數>` 開頭。同一個 FEAT 內不重複、只增不減；刪除時保留編號並標「已刪除」。
 - 每條 AC 至少一個自動化測試，測試名稱包含 AC 編號。Java 的方法名稱不能有連字號，所以 Java 測試要加 `@DisplayName("AC-0001-01 …")`；`trace.sh` 只認 `AC-xxxx-NN` 這種寫法，`AC_0001_01` 找不到。`scripts/trace.sh FEAT-xxxx` 會列出每條 AC 對應的測試。
 
 ## 開發流程
 
-使用 mattpocock/skills，以 `@<名稱>` 呼叫。
+使用 mattpocock/skills。下面寫的是 Claude Code 的叫法 `/<名稱>`，OpenCode 是 `@<名稱>`。
 
-- **smc-docs：** 在同一個 session 依序 `@grill-with-docs` → `@to-spec` → `@to-tickets`，再開 PR 讓人審查。
-  - `@to-spec` 時，在同一個 session 把 spec 用到的契約（`contracts/openapi/`）、`GLOSSARY.md` 詞條、ADR 和 `security/` 一起寫好，`scripts/check.sh` 通過後才 `@to-tickets`。spec、這些文件和票放在同一個 PR。
-- **code repo：** 一張票開一個新 session，按 Tab 切到 implementer agent（較便宜的模型）後 `@implement FEAT-xxxx/NN`，只做本 repo 的部分；`@code-review` 用 build agent。backend 和 frontend 可以同時進行；同一個 repo 要同時做兩張票時，用 worktree 隔開。
-- 換到另一個 repo 繼續時，用 `@handoff` 交接。流程不順時用 `@retro`，把改進寫成檢查工具優先，其次才是文件。
+- **smc-docs：** 在同一個 session 依序 `/grill-with-docs` → `/to-spec` → `/to-tickets`，再開 PR 讓人審查。
+  - `/to-spec` 時，在同一個 session 把 spec 用到的契約（`contracts/openapi/`）、`GLOSSARY.md` 詞條、ADR 和 `security/` 一起寫好，`scripts/check.sh` 通過後才 `/to-tickets`。spec、這些文件和票放在同一個 PR。
+- **code repo：** 一張票開一個新 session，先確認用的是實作的模型（見〈兩種工具〉），再 `/implement FEAT-xxxx/NN`，只做本 repo 的部分。backend 和 frontend 可以同時進行；同一個 repo 要同時做兩張票時，用 worktree 隔開。
+- 換到另一個 repo 繼續時，用 `/handoff` 交接。流程不順時用 `/retro`，把改進寫成檢查工具優先，其次才是文件。
 
 ## Agent skills
 
@@ -86,4 +87,14 @@ single-context：`GLOSSARY.md` 和 `docs/adr/`。
 
 - 在分支上工作；合併和推送由人做。
 - 研究或分析類的文件：寫明讀者和用途、資料範圍；數字要能對回來源；推論和事實分開寫。
-- 改了設定就執行 `scripts/selftest.sh`；換模型、升級 OpenCode 或更新 skill 之後，照 `docs/agents/evals.md` 重新驗證。
+- 改了設定就執行 `scripts/selftest.sh`；換模型、升級 Claude Code 或 OpenCode、更新 skill 之後，照 `docs/agents/evals.md` 重新驗證。
+
+## 兩種工具
+
+主要用 Claude Code，OpenCode 也可以用，兩種工具讀同樣的檔案，三個 repo 都一樣：
+
+- 說明寫在 `AGENTS.md`，`CLAUDE.md` 只負責把它帶進來。
+- 權限規則只寫在 `opencode.jsonc`。Claude Code 透過 `.claude/hooks/permissions.mjs` 套用同一份；改完規則執行 `node .claude/hooks/permissions.test.mjs`。這支 hook 每個 repo 是同一個檔案，要改就一起改。
+- skill 只放在 `.agents/skills/`，`.claude/skills` 是連過去的連結。
+- 模型：實作用 Opus 5.5 high，code repo 的 session 一開始就是它（Claude Code 是 `.claude/settings.json` 的 `model` 和 `effortLevel`，OpenCode 是 implementer agent）。設計、規劃、寫 spec 和單獨的 code review 用 Opus：Claude Code 用 `/model` 確認，OpenCode 用 Tab 換成 build agent。
+- Claude Code 另外有三個設定在 `.claude/settings.json`：不留自動記憶，每個 session 都從 repo 寫下來的規則開始；回報用繁體中文；內建的 `WebFetch` 和 `WebSearch` 關掉，上網照底線 8。
