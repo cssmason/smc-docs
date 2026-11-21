@@ -14,7 +14,7 @@ SKILLS_CODE=(implement tdd codebase-design code-review diagnosing-bugs handoff r
 # Skills from other sources, each pinned to its own commit (D-45, D-46): name=source@ref
 SKILLS_EXTRA=(git-commit=github/awesome-copilot@e24be77e6f203409cf99ab7d5a67e1540cb386d3
   agent-browser=vercel-labs/agent-browser@021d9255e543d2f1ab66b87f338d85c3d7a910be)
-IMPLEMENTER_MODEL=anthropic/claude-sonnet-4-6#medium
+IMPLEMENTER_MODEL=anthropic/claude-opus-5-5#high
 AGENT=0; [[ "${1:-}" == "--agent" ]] && AGENT=1
 # Model per D-38; override with the environment variable when switching models, then rerun --agent and the workflow evals
 MODEL=${SMC_OPENCODE_MODEL:-anthropic/claude-opus-4-8}
@@ -166,7 +166,7 @@ for r in "${REPOS[@]}"; do
   if grep -qF '../smc-docs/AGENTS.md' "$d/AGENTS.md" 2>/dev/null; then ok "AGENTS.md 有指向憲章"; else bad "AGENTS.md 沒有指向 ../smc-docs/AGENTS.md"; fi
   if grep -q '"references"' "$d/opencode.jsonc" && grep -qF '../smc-docs' "$d/opencode.jsonc"; then ok "opencode.jsonc 有 docs reference"; else bad "opencode.jsonc 缺少 docs reference"; fi
   im=$(jsonc_cat "$d/opencode.jsonc" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=((JSON.parse(s).agents||{}).implementer)||{};process.stdout.write(a.mode==="primary"?String(a.model||""):"")})')
-  if [[ "$im" == "$IMPLEMENTER_MODEL" ]]; then ok "implementer agent 是 primary，模型 ${IMPLEMENTER_MODEL}（D-44）"; else bad "implementer agent 不是 primary 或模型是「${im}」，應為 ${IMPLEMENTER_MODEL}（D-44）"; fi
+  if [[ "$im" == "$IMPLEMENTER_MODEL" ]]; then ok "implementer agent 是 primary，模型 ${IMPLEMENTER_MODEL}（D-111）"; else bad "implementer agent 不是 primary 或模型是「${im}」，應為 ${IMPLEMENTER_MODEL}（D-44）"; fi
   sha=$(tr -d '[:space:]' < "$d/.docs-ref" 2>/dev/null || true)
   main=$(git -C "$DOCS" rev-parse -q --verify origin/main || git -C "$DOCS" rev-parse -q --verify main)
   if [[ -z "$sha" ]]; then bad "缺少 .docs-ref"

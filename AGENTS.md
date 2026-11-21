@@ -70,7 +70,7 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 
 - **smc-docs：** 在同一個 session 依序 `/grill-with-docs` → `/to-spec` → `/to-tickets`，再開 PR 讓人審查。
   - `/to-spec` 時，在同一個 session 把 spec 用到的契約（`contracts/openapi/`）、`GLOSSARY.md` 詞條、ADR 和 `security/` 一起寫好，`scripts/check.sh` 通過後才 `/to-tickets`。spec、這些文件和票放在同一個 PR。
-- **code repo：** 一張票開一個新 session，先確認用的是實作的模型（見〈兩種工具〉），再 `/implement FEAT-xxxx/NN`，只做本 repo 的部分；單獨的 `/code-review` 換成設計的模型。backend 和 frontend 可以同時進行；同一個 repo 要同時做兩張票時，用 worktree 隔開。
+- **code repo：** 一張票開一個新 session，先確認用的是實作的模型（見〈兩種工具〉），再 `/implement FEAT-xxxx/NN`，只做本 repo 的部分。backend 和 frontend 可以同時進行；同一個 repo 要同時做兩張票時，用 worktree 隔開。
 - 換到另一個 repo 繼續時，用 `/handoff` 交接。流程不順時用 `/retro`，把改進寫成檢查工具優先，其次才是文件。
 
 ## Agent skills
@@ -96,5 +96,5 @@ single-context：`GLOSSARY.md` 和 `docs/adr/`。
 - 說明寫在 `AGENTS.md`，`CLAUDE.md` 只負責把它帶進來。
 - 權限規則只寫在 `opencode.jsonc`。Claude Code 透過 `.claude/hooks/permissions.mjs` 套用同一份；改完規則執行 `node .claude/hooks/permissions.test.mjs`。這支 hook 每個 repo 是同一個檔案，要改就一起改。
 - skill 只放在 `.agents/skills/`，`.claude/skills` 是連過去的連結。
-- 模型的分工：設計、規劃、寫 spec 和單獨的 code review 用 Opus，實作用 Sonnet 4.6 medium。Claude Code 開始前用 `/model` 確認。OpenCode 看畫面下方的 agent：build 是設計的模型，implementer 是實作的模型，用 Tab 切換；smc-backend 的 session 一開始就是 implementer。
+- 模型：實作用 Opus 5.5 high，code repo 的 session 一開始就是它（Claude Code 是 `.claude/settings.json` 的 `model` 和 `effortLevel`，OpenCode 是 implementer agent）。設計、規劃、寫 spec 和單獨的 code review 用 Opus：Claude Code 用 `/model` 確認，OpenCode 用 Tab 換成 build agent。
 - Claude Code 另外有三個設定在 `.claude/settings.json`：不留自動記憶，每個 session 都從 repo 寫下來的規則開始；回報用繁體中文；內建的 `WebFetch` 和 `WebSearch` 關掉，上網照底線 8。
