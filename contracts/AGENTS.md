@@ -9,4 +9,4 @@
 - 請求的 body 寫 `additionalProperties: false`，帶了沒列的欄位後端會回 400 `request.unknown-field`；回應的 schema 不寫。請求和回應不共用同一個 schema。
 - 別人定的格式（第三方的 webhook、廠商匯出的資料、收集器轉送的原始紀錄）整包收：用 `$ref` 引用 `components.schemas.RawJson`（`type: object`、`additionalProperties: true`、`x-smc-raw: true`），可以是 body 的一個欄位或整個 body。SMC 自己定的格式不能用它（API-48）。
 - 請求裡的列舉寫 `enum`；回應裡的列舉寫 `x-extensible-enum`，之後才能加值（API-43）。
-- 不相容的變更分三步：先加新的，前端改用，再刪舊的。第三步由人以 `SMC_ALLOW_BREAKING=1` 放行。刪掉請求的欄位也算不相容：先標 `deprecated: true` 留著，確定沒有用戶端還在送才刪（API-61）。
+- 不相容的變更分三步：先加新的，前端改用，再刪舊的。第三步由人以 `SMC_ALLOW_BREAKING=1` 放行。刪掉請求的欄位或 query 參數也算不相容：先標 `deprecated: true` 留著，確定沒有用戶端還在送才刪（API-61）。

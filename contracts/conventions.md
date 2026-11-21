@@ -100,7 +100,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | 編號 | 規則 | 依據 | 檢查 |
 |---|---|---|---|
 | API-60 | 主版本寫在路徑裡。同一個主版本內只做相容的變更：加操作、加選填欄位、在回應的列舉加值（API-43） | Google AIP-185；Zalando 106、107 | `check.sh` 的 oasdiff |
-| API-61 | 不相容的變更分三步：先加新的，前端改用，再刪舊的。第三步由人放行。請求的欄位要淘汰時，第二步之後先在契約標 `deprecated: true`，後端收下但不處理；確定沒有用戶端還在送了，才做第三步刪掉。直接刪掉的話，還開著的舊畫面會收到 400 `request.unknown-field` | 既有（`contracts/AGENTS.md`）；Zalando 109 | `check.sh` 的 oasdiff：刪掉請求的欄位算不相容（`tools/oasdiff/severity-levels.txt`） |
+| API-61 | 不相容的變更分三步：先加新的，前端改用，再刪舊的。第三步由人放行。請求的欄位或 query 參數要淘汰時，第二步之後先在契約標 `deprecated: true`，後端收下但不處理；確定沒有用戶端還在送了，才做第三步刪掉。直接刪掉的話，還開著的舊畫面送的欄位會收到 400 `request.unknown-field`，送的篩選參數會被忽略、等於沒有篩選 | 既有（`contracts/AGENTS.md`）；Zalando 109 | `check.sh` 的 oasdiff：它拿不準、只給警告的變更也擋下（`--fail-on WARN`），刪掉請求的欄位或參數、改掉請求的 `pattern` 都在裡面 |
 | API-62 | 要淘汰的操作在契約標 `deprecated: true`，回應帶 `Deprecation` 和 `Sunset` 標頭 | RFC 9745；RFC 8594；Zalando 187、189 | 審查 |
 | API-63 | 新增請求的欄位時後端先上線，畫面後上。用戶端收到 400 `request.unknown-field`，表示它送了這一版後端不認得的欄位：畫面比後端新，或還開著的是舊畫面。畫面要提示使用者重新整理，不能當成使用者填錯 | 2026-11-21 決定 | 審查；前端的測試 |
 
@@ -135,4 +135,5 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 - **畫面和 API 怎麼部署。** 後端的 session cookie 設了 `SameSite` 和 `__Host-` 開頭，等於假設畫面和 API 在同一個站台。這件事還沒有寫成 ADR；如果之後要分開部署，cookie、CSRF 和 CORS 都要重新設計。
 - **欄位層級的權限。** 同一個資源裡，哪些欄位哪些人看得到（ASVS 8.2.3），等第一個有這種需求的功能。
 - **批次操作與匯出。** 一次處理多筆、下載大量資料的格式還沒定。
+- **契約沒列的 query 參數。** body 帶了沒列的欄位會被拒絕（API-45），query 帶了沒列的參數目前是忽略：打錯名稱的篩選等於沒有篩選，畫面比後端新時也看不出來。要不要比照 body 回 400，還沒決定；在那之前，刪掉 query 參數要照 API-61 由人放行。
 - **事件與 webhook。** 對外推送不在這份慣例的範圍，見 `domains/README.md` 的領域事件。

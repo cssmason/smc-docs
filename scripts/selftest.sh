@@ -304,6 +304,7 @@ paths:
       parameters:
         - { name: pageSize, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
         - { name: pageToken, in: query, required: false, schema: { type: string } }
+        - { name: zoneId, in: query, required: false, schema: { type: string } }
       responses:
         "200":
           description: OK
@@ -395,8 +396,11 @@ YAML
   else bad "smc-docs：回應的可擴充列舉加一個值被擋下"; fi
   git -C "$D" reset -q --hard refs/remotes/origin/main
 
-  # API-61: a request body is closed, so dropping one of its properties breaks the clients that still send it
+  # API-61: what oasdiff only warns about stops the commit too. A request body is closed, so dropping one of its
+  # properties breaks the clients that still send it; a query parameter that is dropped is ignored from then on, so
+  # the filter of those clients stops filtering
   edit '/^                color: /d';                                 refused "request-property-removed" "從請求刪掉一個欄位"
+  edit '/name: zoneId,/d';                                           refused "request-parameter-removed" "從列表刪掉一個篩選參數"
   edit 's/required: \[id, expiresAt\]/required: [id]/'
   if blocked "$D" "became-optional"; then ok "smc-docs：不相容的契約變更被擋下"; else bad "smc-docs：不相容的契約變更沒有被擋下"; fi
   if SMC_ALLOW_BREAKING=1 git -C "$D" commit -qm "test: selftest allow" >/dev/null 2>&1; then ok "smc-docs：由人放行（SMC_ALLOW_BREAKING=1）後可以 commit"
