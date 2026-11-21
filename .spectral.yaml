@@ -44,7 +44,7 @@ rules:
     then:
       function: enumeration
       functionOptions:
-        values: [core, workflow, exception, connectivity, vuln, compliance, graph, scoring, ctem]
+        values: [core, workflow, exception, connectivity, vuln, compliance, graph, scoring, ctem, search]
 
   smc-permission:
     description: 每個操作都要有 x-smc-permission，格式為 <module>:<action>。
@@ -96,3 +96,100 @@ rules:
         function: enumeration
         functionOptions:
           values: [date-time]
+
+  # --- contracts/conventions.md ---
+
+  smc-problem-shape:
+    description: problem+json 的內容要有 title、status、code，而且三個都必填（API-20）。
+    severity: error
+    given: "$.paths[*][get,put,post,patch,delete].responses[?(@property.match(/^[45][0-9][0-9]$/))].content['application/problem+json'].schema"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [properties, required]
+          properties:
+            properties:
+              type: object
+              required: [title, status, code]
+            required:
+              type: array
+              allOf:
+                - contains: { const: title }
+                - contains: { const: status }
+                - contains: { const: code }
+
+  smc-list-pagination:
+    description: 以 list 開頭的操作要有選填的 query 參數 pageSize（整數，最小 1，上限不超過 200，有預設值）和 pageToken（API-30 到 API-32）。
+    severity: error
+    given: "$.paths[*][?(@ && @.operationId && @.operationId.match(/^list[A-Z]/))]"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [parameters]
+          properties:
+            parameters:
+              type: array
+              allOf:
+                - contains:
+                    type: object
+                    required: [name, in, schema]
+                    properties:
+                      name: { const: pageSize }
+                      in: { const: query }
+                      required: { const: false }
+                      schema:
+                        type: object
+                        required: [type, minimum, maximum, default]
+                        properties:
+                          type: { const: integer }
+                          minimum: { const: 1 }
+                          maximum: { type: integer, minimum: 1, maximum: 200 }
+                          default: { type: integer, minimum: 1, maximum: 200 }
+                - contains:
+                    type: object
+                    required: [name, in]
+                    properties:
+                      name: { const: pageToken }
+                      in: { const: query }
+                      required: { const: false }
+
+  smc-list-envelope:
+    description: 以 list 開頭的操作，200 的內容是 { items, nextPageToken }，items 必填（API-31）。
+    severity: error
+    given: "$.paths[*][?(@ && @.operationId && @.operationId.match(/^list[A-Z]/))].responses['200'].content['application/json'].schema"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [properties, required]
+          properties:
+            properties:
+              type: object
+              required: [items, nextPageToken]
+              properties:
+                items:
+                  type: object
+                  required: [type]
+                  properties: { type: { const: array } }
+            required:
+              type: array
+              contains: { const: items }
+              not: { contains: { const: nextPageToken } }
+
+  smc-request-body-closed:
+    description: 請求的 body 要寫 additionalProperties false，只接受契約列出的欄位（API-45）。
+    severity: error
+    given: "$.paths[*][post,put,patch].requestBody.content[*].schema"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [additionalProperties]
+          properties:
+            additionalProperties: { const: false }
