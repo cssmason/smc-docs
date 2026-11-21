@@ -1,10 +1,33 @@
 #!/usr/bin/env bash
-# smc-docs pre-commit checks. Requires Node.js (npx) and oasdiff.
+# smc-docs pre-commit checks. Requires Node.js (npm) and oasdiff.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
 shopt -s nullglob
 fail=0
 contracts=(contracts/openapi/*.yaml)
+
+# Runs Spectral from tools/spectral/package-lock.json. The lock pins every package of its dependency tree with an
+# integrity hash; `npm ci` refuses anything that differs and --ignore-scripts keeps install scripts from running.
+# Installed once per lock into a cache outside the repo, so clones and worktrees share it.
+spectral() {
+  local src=tools/spectral key dir tmp
+  key=$(git hash-object "$src/package-lock.json") || return 1
+  dir="${XDG_CACHE_HOME:-$HOME/.cache}/smc-docs/spectral-${key:0:16}"
+  if [[ ! -x "$dir/node_modules/.bin/spectral" ]]; then
+    tmp="$dir.tmp.$$"
+    rm -rf "$tmp" && mkdir -p "$tmp" && cp "$src/package.json" "$src/package-lock.json" "$tmp/" || return 1
+    if ! npm ci --prefix "$tmp" --ignore-scripts --no-audit --no-fund >&2; then
+      rm -rf "$tmp"; echo "✗ 安裝 Spectral 失敗（npm ci，依 $src/package-lock.json）" >&2; return 1
+    fi
+    mv "$tmp" "$dir" 2>/dev/null || rm -rf "$tmp"   # another run got there first: use its copy
+  fi
+  "$dir/node_modules/.bin/spectral" "$@"
+}
+
+# What the rules of opencode.jsonc answer when Claude Code asks: a change to the rules or to the hook that opens a
+# hole fails here
+echo "== 權限規則（Claude Code 透過 hook 套用 opencode.jsonc）"
+node .claude/hooks/permissions.test.mjs || fail=1
 
 echo "== 契約檔名（一個部署單位一份）"
 for f in contracts/openapi/*.yaml contracts/openapi/*.yml; do
@@ -16,7 +39,7 @@ done
 
 echo "== 契約規則（Spectral）"
 if ((${#contracts[@]})); then
-  npx --yes @stoplight/spectral-cli@6.17.0 lint --fail-severity=error "${contracts[@]}" || fail=1
+  spectral lint --fail-severity=error "${contracts[@]}" || fail=1
 fi
 
 echo "== 契約相容性（oasdiff，和 main 的分岔點比對）"
