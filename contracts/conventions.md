@@ -30,7 +30,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | API-20 | 4xx 和 5xx 一律是 `application/problem+json`，內容用契約的 `Problem`：`title`、`status`、`code` 必填，`detail`、`errors` 選填 | RFC 9457；Zalando 176 | `smc-error-problem-json`、`smc-problem-shape` |
 | API-21 | `code` 是穩定的識別字。前端依 `code` 顯示訊息，不依 `title` 或 `detail`。格式是 `<範圍>.<原因>`，小寫英文，單字之間用連字號。範圍通常是資源名稱，例如 `note.not-found`；和資源無關的用 `auth`、`request`、`server` | RFC 9457 的擴充欄位 | 審查 |
 | API-22 | 下表的 `code` 由後端的平台程式回，功能不重新定義，也不用自己產生。契約裡每個操作只要列 401 和 403（API-70），其餘平台的狀態碼不用逐一列出 | 後端的平台程式 | 後端的測試 |
-| API-23 | 請求不合契約（解析失敗、缺欄位、型別不對、超出契約寫的範圍）是 400 `request.invalid`；body 帶了契約沒列的欄位是 400 `request.unknown-field`，query 帶了契約沒列的參數是 400 `request.unknown-parameter`（API-38）；另外給代碼是為了讓用戶端認得出版本不同步（API-63），回應不帶那個欄位或參數的名稱。型別不對包含 JSON 的型別和契約不同：字串、數字、布林不互相轉換，`"3"` 不是數字，`3` 不是字串，帶小數的數字不是整數；`null` 不是值，欄位設成 `null`、或物件和陣列裡有 `null` 也算（API-40）。資源自己的規則不合是 422，`code` 寫出資源和原因，例如 `note.body-invalid`。資源沒有擋下、到了資料庫才因為值的寫法被拒絕時（文字不是該欄位的型別、太長、超出範圍），平台回 400 `request.invalid`，不回 500；這是最後一道，資源仍然要自己檢查 | RFC 9110 | 審查 |
+| API-23 | 請求不合契約（解析失敗、缺欄位、型別不對、超出契約寫的範圍）是 400 `request.invalid`；body 帶了契約沒列的欄位是 400 `request.unknown-field`，query 帶了契約沒列的參數是 400 `request.unknown-parameter`（API-38）；另外給代碼是為了讓用戶端認得出版本不同步（API-63），回應不帶那個欄位或參數的名稱。型別不對包含 JSON 的型別和契約不同：字串、數字、布林不互相轉換，`"3"` 不是數字，`3` 不是字串，帶小數的數字不是整數；`null` 不是值，欄位設成 `null`、或物件和陣列裡有 `null` 也算（API-40）；同一個物件裡名稱出現兩次也算。資源自己的規則不合是 422，`code` 寫出資源和原因，例如 `note.body-invalid`。資源沒有擋下、到了資料庫才因為值的寫法被拒絕時（文字不是該欄位的型別、太長、超出範圍），平台回 400 `request.invalid`，不回 500；這是最後一道，資源仍然要自己檢查 | RFC 9110 | 審查 |
 | API-24 | 「不存在」和「存在但呼叫者看不到」回同樣的 404 和同一個 `code`，不讓人從回應分辨資源存不存在 | RFC 9110 第 15.5.4 節；ASVS 8.2.2 | 審查；範圍外的情況要有測試 |
 | API-25 | 回應不帶內部細節：例外訊息、stack trace、SQL、主機名稱都不放。`detail` 可以寫給人看的原因，不放使用者送來的原文 | ASVS 16.5.1；Zalando 177 | 審查；後端的測試 |
 | API-26 | 一次有好幾個欄位不合規則時用 `errors` 陣列，每筆有 `pointer`（JSON Pointer，指向請求裡的欄位）和 `code` | RFC 9457 的範例；RFC 6901 | 審查 |
@@ -43,6 +43,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | 沒登入 | 401 | `auth.unauthenticated` | 有 |
 | 沒有這個操作的權限，或缺少 CSRF token | 403 | `auth.forbidden` | 有 |
 | 請求不合契約 | 400 | `request.invalid` | 有 |
+| 請求的 JSON 裡，同一個物件的名稱出現兩次（API-40） | 400 | `request.invalid` | 有（smc-backend #68）；在那之前，後面的蓋掉前面的 |
 | 請求的 body 帶了契約沒列的欄位（API-45） | 400 | `request.unknown-field` | 有（smc-backend #62）；在那之前回的是 `request.invalid` |
 | 請求的 query 帶了契約沒列的參數（API-38） | 400 | `request.unknown-parameter` | 有（smc-backend #64）；在那之前是忽略 |
 | query 不照契約的寫法：只收一個值的參數帶了兩次、陣列裡有空的值、列舉的值不是契約寫的那個樣子、query 解不開（API-36、API-38） | 400 | `request.invalid` | 有（smc-backend #64）；在那之前，前三種照樣收下，解不開的會讓 query 的內容進到 log |
@@ -82,7 +83,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 
 | 編號 | 規則 | 依據 | 檢查 |
 |---|---|---|---|
-| API-40 | JSON，UTF-8。選填欄位沒有值就不出現，不用 `null` 表示沒有；PATCH 的 `null` 是例外（API-12）。請求裡出現 `null` 由平台照 API-23 回 400，功能不用處理；回應裡沒有值的欄位由平台略過，不會送出 `null`。別人定的格式裡面的 `null` 不算，進來和出去都照原樣（API-48） | RFC 8259；Zalando 123 | 後端的測試（契約探針） |
+| API-40 | JSON，UTF-8。選填欄位沒有值就不出現，不用 `null` 表示沒有；PATCH 的 `null` 是例外（API-12）。請求裡出現 `null` 由平台照 API-23 回 400，功能不用處理；回應裡沒有值的欄位由平台略過，不會送出 `null`。別人定的格式裡面的 `null` 不算，進來和出去都照原樣（API-48）。同一個物件裡名稱不重複：JSON 沒有規定重複時哪一個算數，各個解析器不一樣，所以出現兩次由平台回 400，別人定的格式裡面也一樣 | RFC 8259 第 4 節；ASVS 1.5.3；Zalando 123 | 後端的測試（契約探針） |
 | API-41 | 時間點用 RFC 3339、UTC、以 `Z` 結尾；日期用 `YYYY-MM-DD`；一段時間的長度用 ISO 8601 的 duration | RFC 3339；Zalando 169、127 | `smc-timestamp-format` |
 | API-42 | 識別碼是 UUID 字串。回應不帶資料庫的流水號 | 資料設計慣例 DC-30 | 審查 |
 | API-43 | 列舉值是小寫、連字號分隔的字串。請求裡的列舉寫 `enum`，後端照它檢查，不在清單裡的值是 400。參數（query、path）的列舉要引用 `components.schemas` 裡的 schema，不直接寫在參數上：直接寫的話，後端產生的程式把它當成一般的字串，不檢查。回應裡的列舉寫 `x-extensible-enum`，不寫 `enum`：之後加值不算破壞相容，用戶端遇到沒見過的值要照樣顯示（當成一般的文字，或歸到「其他」），不能壞掉 | 寫法和事件名稱、錯誤 `code` 一致；Zalando 108、112 | `smc-response-enum-extensible`、`smc-parameter-enum-by-reference`；`check.sh` 的 oasdiff；後端的測試（契約探針） |
@@ -90,7 +91,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | API-45 | 請求的 body 只列出允許呼叫者設定的欄位，並寫 `additionalProperties: false`，裡面巢狀的物件也一樣；帶了沒列的欄位照 API-23 回 400，不默默丟掉。請求和回應不共用同一個 schema。這條管的是 SMC 自己定的格式；別人定的格式見 API-48 | ASVS 15.3.3；Zalando 109 | `smc-request-body-closed`、`smc-request-object-closed`；後端的測試 |
 | API-46 | 回應只帶用得到的欄位，schema 不寫 `additionalProperties: false`。用戶端要忽略沒見過的欄位，之後加欄位才不算破壞相容 | ASVS 15.3.1；Zalando 108、111 | 審查 |
 | API-47 | 請求裡長度不固定的欄位要寫上限：字串寫 `maxLength`，陣列寫 `maxItems`。整個請求另外有平台的上限：一般 2 MB，帶檔案（multipart）10 MB，超過回 413。欄位的上限要落在平台的上限裡面，超過欄位上限時才會照 API-23 回比較明確的 400 | OWASP API Security Top 10（2023）的 API4；ASVS 2.2.1、5.2.1 | 審查；後端的測試 |
-| API-48 | 別人定的格式整包收，不看裡面有哪些欄位、是什麼型別：第三方的 webhook、廠商匯出的資料、收集器轉送的原始紀錄。契約用共用的 schema `RawJson` 表示這一段（`type: object`、`x-smc-raw: true`，不列欄位，也不寫 `additionalProperties`：不寫就是都收，寫了後端的程式產生器會把它當成 map），用 `$ref` 引用；它可以是 body 裡的一個欄位，也可以是整個 body，回應要把原文送回去時也用它。不列欄位、什麼都收的物件只有這一種寫法：其他的物件要列出欄位，或寫成值有型別的 map。平台對這一段不做 API-23、API-40、API-45 的檢查，多出來的欄位和 `null` 都收，後端拿到的是整棵 JSON，而且一定是物件：陣列、字串、數字和 `null` 是 400。原文照樣保存，轉成 SMC 的欄位在對應的程式裡做，每個來源有自己的測試。大小仍然受 API-47 的上限管。SMC 自己定的格式不能用它來躲檢查：畫面送的請求、收集器包在原始紀錄外面的那一層，都照 API-45 | 2026-11-21 決定；Zalando 109（不拒絕沒見過的欄位時，要寫明怎麼處理） | `smc-request-body-closed`、`smc-raw-json-name`、`smc-raw-json-shape`、`smc-raw-json-by-reference`、`smc-free-form-is-raw-json`；後端的測試（契約探針） |
+| API-48 | 別人定的格式整包收，不看裡面有哪些欄位、是什麼型別：第三方的 webhook、廠商匯出的資料、收集器轉送的原始紀錄。契約用共用的 schema `RawJson` 表示這一段（`type: object`、`x-smc-raw: true`，不列欄位，也不寫 `additionalProperties`：不寫就是都收，寫了後端的程式產生器會把它當成 map），用 `$ref` 引用；它可以是 body 裡的一個欄位，也可以是整個 body，回應要把原文送回去時也用它。不列欄位、什麼都收的物件只有這一種寫法：其他的物件要列出欄位，或寫成值有型別的 map。平台對這一段不做 API-23、API-40、API-45 的檢查，多出來的欄位和 `null` 都收（只有名稱重複照樣不收：重複的名稱本來就留不住，只會剩最後一個），後端拿到的是整棵 JSON，而且一定是物件：陣列、字串、數字和 `null` 是 400。原文照樣保存，轉成 SMC 的欄位在對應的程式裡做，每個來源有自己的測試。大小仍然受 API-47 的上限管。SMC 自己定的格式不能用它來躲檢查：畫面送的請求、收集器包在原始紀錄外面的那一層，都照 API-45 | 2026-11-21 決定；Zalando 109（不拒絕沒見過的欄位時，要寫明怎麼處理） | `smc-request-body-closed`、`smc-raw-json-name`、`smc-raw-json-shape`、`smc-raw-json-by-reference`、`smc-free-form-is-raw-json`；後端的測試（契約探針） |
 
 ## 並行修改與重試
 
@@ -114,7 +115,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 |---|---|---|---|
 | API-70 | 每個操作都有 `x-smc-permission`，並列出 401 和 403 | `AGENTS.md` 底線 3；ASVS 8.2.1；Zalando 104、105 | `smc-permission`、`smc-auth-responses` |
 | API-71 | 敏感資料只放在 body 或標頭，不放在路徑和 query；路徑和 query 會留在 log 和瀏覽器的紀錄裡 | ASVS 14.2.1 | 審查 |
-| API-72 | 回應不可快取、不可被嵌入、不載入外部內容。這些標頭由後端的平台程式設定，契約不用寫 | ASVS 14.3.2、3.4.3、3.4.6 | 後端的測試 |
+| API-72 | 回應不可快取、不可被嵌入、不載入外部內容、不給別的來源載入。這些標頭由後端的平台程式設定，契約不用寫 | ASVS 14.3.2、3.4.3、3.4.6、3.5.8 | 後端的測試 |
 | API-73 | 被限流時回 429 和 `Retry-After` 標頭 | RFC 6585；Zalando 153 | 審查 |
 
 ## 和通行做法不同的地方

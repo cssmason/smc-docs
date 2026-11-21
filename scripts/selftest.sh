@@ -474,6 +474,19 @@ for r in smc-backend smc-frontend; do
   if git -C "$C" commit -qm "test: selftest" >/dev/null 2>&1; then ok "${r}：改用保留位址後可以 commit"; else bad "${r}：改用保留位址後仍無法 commit"; fi
   echo 'it("selftest wildcard mask", () => {}) // permit 198.51.100.0 0.0.0.255' > "$C/src/test/SelftestMask.test.ts"; git -C "$C" add -A
   if git -C "$C" commit -qm "test: selftest mask" >/dev/null 2>&1; then ok "${r}：測試資料含萬用遮罩可以 commit（O-10）"; else bad "${r}：測試資料含萬用遮罩被擋下（O-10）"; fi
+  # SEC-56: feature code of the backend starts no other program. Skipped while the backend does not have the check yet
+  if [[ $r == smc-backend ]]; then
+    if grep -q 'ObjectInputStream' "$C/scripts/verify.sh"; then
+      mkdir -p "$C/modules/core/smc-core/src/main/java/io/smc/core"
+      echo 'class SelftestRuns { Process run() throws java.io.IOException { return new ProcessBuilder("true").start(); } }' \
+        > "$C/modules/core/smc-core/src/main/java/io/smc/core/SelftestRuns.java"; git -C "$C" add -A
+      if blocked "$C" "不啟動外部程式"; then ok "smc-backend：功能的程式啟動外部程式的 commit 被擋下（SEC-56）"
+      else bad "smc-backend：功能的程式啟動外部程式的 commit 沒有被擋下（SEC-56）"; fi
+      git -C "$C" reset -q --hard
+    else
+      note "smc-backend 的 verify.sh 還沒有危險功能的檢查（smc-backend #68 之前），略過"
+    fi
+  fi
 done
 
 if [[ -d "$D" && -d "$TMP/smc-backend" ]]; then
