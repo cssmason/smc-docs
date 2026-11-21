@@ -43,7 +43,8 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | 沒登入 | 401 | `auth.unauthenticated` | 兩套後端都有 |
 | 沒有這個操作的權限，或缺少 CSRF token | 403 | `auth.forbidden` | 兩套後端都有 |
 | 請求不合契約 | 400 | `request.invalid` | 兩套後端都有 |
-| 資料庫因為值的寫法拒絕，而資源沒有先擋下（API-23） | 400 | `request.invalid` | Spring Boot 有（smc-backend #29） |
+| 資料庫因為值的寫法拒絕，而資源沒有先擋下（API-23） | 400 | `request.invalid` | Spring Boot 有（smc-backend #29、#38） |
+| 路徑的寫法被防火牆拒絕：有 `//`、`;` 或編碼過的斜線。有沒有登入都一樣 | 400 | `request.invalid` | Spring Boot 有（smc-backend #38） |
 | 路徑不存在 | 404 | `request.not-found` | 兩套後端都有 |
 | 操作在契約裡，但還沒有人實作 | 404 | `request.not-found` | Spring Boot 有（smc-backend #30） |
 | 方法不對 | 405 | `request.method-not-allowed` | 兩套後端都有 |
