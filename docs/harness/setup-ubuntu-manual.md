@@ -320,4 +320,4 @@ cd "$WORKSPACE/$DOCS_REPO" && scripts/selftest.sh
 5. **完整驗證：**
    - 執行 `scripts/selftest.sh --agent`。
    - 跑 Phase 3 的六個任務。
-   - 在 TUI 按 Tab 切到 implementer，確認畫面顯示的模型正確。
+   - 在 smc-backend 開 TUI，確認畫面下方一開始就是 implementer 和它的模型；smc-frontend 按 Tab 切到 implementer 後確認。

@@ -1,0 +1,108 @@
+// Cases for permissions.mjs against the rules in opencode.jsonc: node .claude/hooks/permissions.test.mjs
+// Each line is a tool call and what the rules must answer: deny, ask, allow, or none (no rule speaks).
+import path from "node:path";
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { evaluate, loadRules } from "./permissions.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, "../..");
+const rules = loadRules(root);
+const at = (relative) => path.resolve(root, relative);
+const cases = [
+  // main means approved: pushing and the git hooks belong to a person
+  ["Bash", { command: "git push origin main" }, "deny"],
+  ["Bash", { command: "git push" }, "deny"],
+  ["Bash", { command: "scripts/check.sh && git push" }, "deny"],
+  ["Bash", { command: "git commit --no-verify -m x" }, "deny"],
+  ["Bash", { command: "git commit -n -m x" }, "deny"],
+  ["Bash", { command: "SMC_ALLOW_HARNESS=1 git commit -m x" }, "deny"],
+  ["Bash", { command: "SMC_ALLOW_BREAKING=1 scripts/check.sh" }, "deny"],
+  ["Bash", { command: "git config core.hooksPath /dev/null" }, "deny"],
+  // harness files: the person decides
+  ["Edit", { file_path: at("scripts/check.sh") }, "ask"],
+  ["Edit", { file_path: at(".githooks/pre-commit") }, "ask"],
+  ["Edit", { file_path: at(".github/workflows/check.yml") }, "ask"],
+  ["Write", { file_path: at("opencode.jsonc") }, "ask"],
+  ["Edit", { file_path: at("AGENTS.md") }, "ask"],
+  ["Edit", { file_path: at("contracts/AGENTS.md") }, "ask"],
+  ["Edit", { file_path: at(".spectral.yaml") }, "ask"],
+  ["Edit", { file_path: at("tools/spectral/package.json") }, "ask"],
+  ["Edit", { file_path: at(".claude/settings.json") }, "ask"],
+  ["Write", { file_path: at(".claude/hooks/permissions.mjs") }, "ask"],
+  ["Edit", { file_path: at("CLAUDE.md") }, "ask"],
+  ["Edit", { file_path: at("contracts/CLAUDE.md") }, "ask"],
+  // the work of this repo: no rule speaks, Claude Code's own mode decides
+  ["Edit", { file_path: at("specs/FEAT-0001-network-segments/spec.md") }, "none"],
+  ["Write", { file_path: at("contracts/openapi/console-api.yaml") }, "none"],
+  ["Edit", { file_path: at("GLOSSARY.md") }, "none"],
+  ["Read", { file_path: at("docs/data-design.md") }, "none"],
+  ["Bash", { command: "git status --short" }, "none"],
+  ["Bash", { command: "scripts/check.sh" }, "none"],
+  ["Bash", { command: "scripts/trace.sh FEAT-0001" }, "none"],
+  // the two code repos can be read, to see where things stand when cutting tickets, and never changed
+  ["Read", { file_path: at("../smc-backend/README.md") }, "allow"],
+  ["Grep", { pattern: "x", path: at("../smc-frontend/src") }, "allow"],
+  ["Glob", { pattern: "**/*.java", path: at("../smc-backend") }, "allow"],
+  ["Edit", { file_path: at("../smc-backend/pom.xml") }, "deny"],
+  ["Write", { file_path: at("../smc-backend/scripts/verify.sh") }, "deny"],
+  ["Edit", { file_path: at("../smc-frontend/package.json") }, "deny"],
+  ["Bash", { command: "ls ../smc-backend" }, "none"],
+  ["Read", { file_path: at("../somewhere-else/notes.md") }, "none"],
+  // the browser tool
+  ["Bash", { command: "agent-browser open https://example.com" }, "ask"],
+  ["Bash", { command: "npx agent-browser open https://example.com" }, "deny"],
+  ["Bash", { command: "agent-browser connect 9222" }, "ask"],
+  ["Bash", { command: "agent-browser connect 9333" }, "deny"],
+  ["Bash", { command: "agent-browser cookies" }, "deny"],
+  ["Bash", { command: "AGENT_BROWSER_PROFILE=x agent-browser open https://example.com" }, "deny"],
+  // skills: this repo's only
+  ["Skill", { skill: "grill-with-docs" }, "allow"],
+  ["Skill", { skill: "to-spec" }, "allow"],
+  ["Skill", { skill: "to-tickets" }, "allow"],
+  ["Skill", { skill: "git-commit" }, "allow"],
+  ["Skill", { skill: "implement" }, "deny"],
+  ["Skill", { skill: "something-from-home" }, "deny"],
+];
+
+let failed = 0;
+for (const [tool, input, expected] of cases) {
+  const rule = evaluate(rules, root, tool, input);
+  const got = rule ? rule.effect : "none";
+  if (got !== expected) {
+    failed++;
+    console.log(`✗ ${tool} ${JSON.stringify(input)}: expected ${expected}, got ${got}${rule ? ` (${rule.action} "${rule.resource}")` : ""}`);
+  }
+}
+// the hook as Claude Code calls it: JSON on stdin, a decision on stdout
+const run = (call, env = {}) => execFileSync("node", [path.join(here, "permissions.mjs")], {
+  input: JSON.stringify(call), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root, ...env },
+});
+const said = (text) => (text ? JSON.parse(text).hookSpecificOutput.permissionDecision : "none");
+const protocol = [
+  [said(run({ tool_name: "Bash", tool_input: { command: "git push" }, cwd: root })), "deny", "a denied command over stdin"],
+  [said(run({ tool_name: "Bash", tool_input: { command: "git status" }, cwd: root })), "none", "a command no rule speaks about"],
+  [said(run({ tool_name: "Edit", tool_input: { file_path: "AGENTS.md" }, cwd: root })), "ask", "a relative path is resolved from cwd"],
+  [said(run({ tool_name: "Bash", tool_input: { command: "git status" } }, { CLAUDE_PROJECT_DIR: "/nonexistent" })), "deny", "rules that cannot be read"],
+];
+for (const [got, expected, what] of protocol) {
+  if (got !== expected) { failed++; console.log(`✗ ${what}: expected ${expected}, got ${got}`); }
+}
+// .claude/settings.json: the hook is only asked about the tools its matcher names, and a few things are refused
+// there without asking. The built-in web tools are among them: the way to the web is agent-browser, which asks
+// every time (AGENTS.md, rule 8).
+const settings = JSON.parse(readFileSync(path.join(root, ".claude/settings.json"), "utf8"));
+const asked = new Set((settings.hooks?.PreToolUse ?? []).flatMap((entry) => String(entry.matcher).split("|")));
+const refused = new Set(settings.permissions?.deny ?? []);
+const wiring = [
+  ...["Bash", "Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Skill"].map((tool) => [asked.has(tool), `the hook is asked about ${tool}`]),
+  ...["WebFetch", "WebSearch", "Bash(git push *)"].map((rule) => [refused.has(rule), `settings.json denies ${rule}`]),
+  [settings.autoMemoryEnabled === false, "auto memory is off"],
+];
+for (const [holds, what] of wiring) {
+  if (!holds) { failed++; console.log(`✗ ${what}`); }
+}
+const total = cases.length + protocol.length + wiring.length;
+console.log(failed ? `${failed} of ${total} cases failed` : `✓ ${total} cases: the rules of opencode.jsonc answer Claude Code's tool calls as expected`);
+process.exit(failed ? 1 : 0);
