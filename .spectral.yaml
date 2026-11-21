@@ -158,7 +158,7 @@ rules:
                       required: { const: false }
 
   smc-list-envelope:
-    description: 以 list 開頭的操作，200 的內容是 { items, nextPageToken }，items 必填（API-31）。
+    description: 以 list 開頭的操作，200 的內容是 { items, nextPageToken, totalSize, isTotalSizeCapped }。nextPageToken 選填，其餘必填；totalSize 是 0 到 10000 的整數，isTotalSizeCapped 是布林（API-31、API-35）。
     severity: error
     given: "$.paths[*][?(@ && @.operationId && @.operationId.match(/^list[A-Z]/))].responses['200'].content['application/json'].schema"
     then:
@@ -170,15 +170,33 @@ rules:
           properties:
             properties:
               type: object
-              required: [items, nextPageToken]
+              required: [items, nextPageToken, totalSize, isTotalSizeCapped]
               properties:
                 items:
                   type: object
                   required: [type]
                   properties: { type: { const: array } }
+                nextPageToken:
+                  type: object
+                  required: [type]
+                  properties: { type: { const: string } }
+                totalSize:
+                  type: object
+                  required: [type, minimum, maximum]
+                  properties:
+                    type: { const: integer }
+                    minimum: { const: 0 }
+                    maximum: { const: 10000 }
+                isTotalSizeCapped:
+                  type: object
+                  required: [type]
+                  properties: { type: { const: boolean } }
             required:
               type: array
-              contains: { const: items }
+              allOf:
+                - contains: { const: items }
+                - contains: { const: totalSize }
+                - contains: { const: isTotalSizeCapped }
               not: { contains: { const: nextPageToken } }
 
   smc-request-body-closed:

@@ -294,9 +294,33 @@ paths:
                   expiresAt: { type: string, format: date-time }
         "401": $problem
         "403": $problem
+  /api/v1/selftest-items:
+    get:
+      operationId: listSelftestItems
+      description: selftest
+      tags: [$mod]
+      x-smc-permission: $mod:read
+      parameters:
+        - { name: pageSize, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: pageToken, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, totalSize, isTotalSizeCapped]
+                properties:
+                  items: { type: array, items: { type: object } }
+                  nextPageToken: { type: string }
+                  totalSize: { type: integer, minimum: 0, maximum: 10000 }
+                  isTotalSizeCapped: { type: boolean }
+        "401": $problem
+        "403": $problem
 YAML
   git -C "$D" add -A
-  if git -C "$D" commit -qm "test: selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約可以 commit"
+  if git -C "$D" commit -qm "test: selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約（單筆和列表）可以 commit"
   else bad "smc-docs：合規的範例契約被擋下（執行 scripts/check.sh 看原因）"; fi
   git -C "$D" update-ref refs/remotes/origin/main HEAD   # simulate this contract already merged into main
 
@@ -309,20 +333,16 @@ YAML
   if blocked "$D" "smc-problem-shape"; then ok "smc-docs：problem 少了必填的 code 被擋下"; else bad "smc-docs：problem 少了必填的 code 沒有被擋下"; fi
   git -C "$D" checkout -q HEAD -- "$contract"
 
-  cat >> "$contract" <<YAML
-  /api/v1/selftest-items:
-    get:
-      operationId: listSelftestItems
-      description: selftest
-      tags: [$mod]
-      x-smc-permission: $mod:read
-      responses:
-        "200": { description: OK, content: { application/json: { schema: { type: array, items: { type: object } } } } }
-        "401": $problem
-        "403": $problem
-YAML
-  git -C "$D" add -A
-  if blocked "$D" "smc-list-pagination"; then ok "smc-docs：沒有分頁的列表操作被擋下"; else bad "smc-docs：沒有分頁的列表操作沒有被擋下"; fi
+  sed -i.bak '/name: pageSize,/d' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
+  if blocked "$D" "smc-list-pagination"; then ok "smc-docs：沒有 pageSize 的列表操作被擋下"; else bad "smc-docs：沒有 pageSize 的列表操作沒有被擋下"; fi
+  git -C "$D" checkout -q HEAD -- "$contract"
+
+  # API-35: every page carries the capped total, and the cap is the same everywhere
+  sed -i.bak 's/required: \[items, totalSize, isTotalSizeCapped\]/required: [items, isTotalSizeCapped]/' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
+  if blocked "$D" "smc-list-envelope"; then ok "smc-docs：列表的回應沒有必填的 totalSize 被擋下"; else bad "smc-docs：列表的回應沒有必填的 totalSize 沒有被擋下"; fi
+  git -C "$D" checkout -q HEAD -- "$contract"
+  sed -i.bak 's/totalSize: { type: integer, minimum: 0, maximum: 10000 }/totalSize: { type: integer, minimum: 0, maximum: 20000 }/' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
+  if blocked "$D" "smc-list-envelope"; then ok "smc-docs：totalSize 的上限不是 10000 被擋下"; else bad "smc-docs：totalSize 的上限不是 10000 沒有被擋下"; fi
   git -C "$D" checkout -q HEAD -- "$contract"
 
   cat >> "$contract" <<YAML

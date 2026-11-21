@@ -65,13 +65,13 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | 編號 | 規則 | 依據 | 檢查 |
 |---|---|---|---|
 | API-30 | 回傳多筆的操作一律分頁，第一版就要有；之後才加分頁是不相容的變更 | Zalando 159；Google AIP-158 | `smc-list-pagination` |
-| API-31 | 用游標分頁，不用頁碼或 offset。query 參數是 `pageSize` 和 `pageToken`，都是選填；回應是 `{ "items": [...], "nextPageToken": "..." }`，沒有下一頁就不帶 `nextPageToken` | Zalando 160、248；Google AIP-158 | `smc-list-pagination`、`smc-list-envelope` |
+| API-31 | 用游標分頁，不用頁碼或 offset：只能一頁一頁往後翻，不能跳到第 N 頁。query 參數是 `pageSize` 和 `pageToken`，都是選填；回應是 `{ "items": [...], "nextPageToken": "...", "totalSize": 1284, "isTotalSizeCapped": false }`，沒有下一頁就不帶 `nextPageToken` | Zalando 160、248；Google AIP-158 | `smc-list-pagination`、`smc-list-envelope` |
 | API-32 | `pageSize` 在契約寫明範圍和預設值：最小 1，上限不超過 200，預設通常是 50。超出範圍照 API-23 回 400 | Google AIP-158；Zalando 109 | `smc-list-pagination` |
-| API-33 | `pageToken` 對用戶端是不透明的字串：不能自己組，可能過期，也不保證換版之後還有效。換了篩選或排序就從頭開始；token 無效或過期回 400 `request.invalid`。一頁的筆數可能比 `pageSize` 少，還有沒有下一頁只看 `nextPageToken` | Google AIP-158 | 審查 |
+| API-33 | `pageToken` 對用戶端是不透明的字串：不能自己組，可能過期，也不保證換版之後還有效。有效期間可以重複使用：畫面回上一頁，就是把那一頁當初的請求再送一次。換了篩選或排序就從頭開始；token 無效或過期回 400 `request.invalid`。一頁的筆數可能比 `pageSize` 少，還有沒有下一頁只看 `nextPageToken` | Google AIP-158 | 審查 |
 | API-34 | 排序要穩定：預設依建立時間由新到舊，最後一定用 `id` 分出先後。開放排序時用 `sort`，逗號分隔，前面加 `-` 表示遞減，例如 `sort=-createdAt,name`；只接受契約列舉的欄位 | Zalando 137 | 審查 |
-| API-35 | 不回總筆數。畫面要顯示筆數時另外定欄位，數字只能來自彙總表；超過 1 萬筆時照資料設計慣例處理 | Zalando 254；資料設計慣例 DC-44、DC-45 | 審查 |
+| API-35 | 每一頁的回應都帶總筆數，最多數到 1 萬。`totalSize` 是符合篩選、而且在呼叫者資料範圍內（API-37）的筆數，0 到 10000 的整數；`isTotalSizeCapped` 是 `true` 表示實際超過 1 萬筆，這時 `totalSize` 是 10000。兩個都必填。後端數到 10,001 筆就停，不做沒有上限的計數（資料設計慣例 DC-47）。翻頁之間資料會變，筆數以最新拿到的那一頁為準。篩選面板上各選項旁邊的筆數是另一件事：另外定欄位，數字只能來自彙總表（DC-45） | Google AIP-158；資料設計慣例 DC-44、DC-45、DC-47 | `smc-list-envelope`；範圍外的資料不計入要有測試 |
 | API-36 | 篩選用 query 參數，名稱就是欄位名稱。多個值就重複同一個參數（`zoneId=a&zoneId=b`）；範圍用 `createdAfter`、`createdBefore` 這種寫法；關鍵字用 `q` | Zalando 137、236；重複參數是 OpenAPI 對陣列參數的預設 | 審查 |
-| API-37 | 資料範圍（zone）由後端依使用者套用，篩選參數只能在範圍內再縮小，不能放寬 | `AGENTS.md` 底線 3、4；ASVS 8.2.2 | 審查；範圍外的情況要有測試 |
+| API-37 | 資料範圍（zone）由後端依使用者套用，篩選參數只能在範圍內再縮小，不能放寬。`pageToken` 只記翻到哪裡：範圍和篩選一律以這次請求和登入的使用者為準，不從 token 取 | `AGENTS.md` 底線 3、4；ASVS 8.2.2 | 審查；範圍外的情況要有測試 |
 
 ## 資料格式
 
@@ -122,6 +122,8 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | Zalando 144：非必要不用 UUID | 對外的識別碼一律 UUID（API-42） | 不外露流水號，跨系統也不會撞號；資料庫用依時間排序的 UUIDv7（DC-30） |
 | Google AIP-136：自訂動作寫成 `:verb` | 寫成子資源（API-02） | 照 Zalando 141，網址裡不放動詞 |
 | Google AIP-158：`pageSize` 超過上限時降為上限，不算錯誤 | 回 400（API-32） | 範圍寫在契約裡，兩套後端都由契約產生檢查；超出範圍一律拒絕，和其他參數一致 |
+| Zalando 254：不回總筆數；用戶端真的需要時，用 `Prefer: return=total-count` 另外要求 | 每個列表、每一頁都回，最多數到 1 萬（API-35） | 清單畫面的結果數永遠看得到（`design/patterns.md`），每個列表都用得到。Zalando 擔心的是資料變多之後計數越來越貴；數到 10,001 筆就停，成本有上限 |
+| Zalando 248：回應有 `self`、`first`、`prev`、`next`、`last` 五個游標 | 只有 `nextPageToken`（API-31） | 照 Google AIP-158。往回翻由畫面記住走過的每一頁（API-33）；`last` 要先知道總數才算得出來，游標分頁不提供。之後要讓連結直接指到中間某一頁時，加 `prevPageToken` 是相容的變更 |
 | Google AIP-154、Zalando 182：沒帶版本的修改照樣放行，或由 API 自己決定要不要支援 | 沒帶 `If-Match` 回 428（API-50） | 規則和例外被兩個人同時修改是實際的風險。RFC 6585 定義 428 就是為了避免後寫的蓋掉先寫的 |
 
 ## 還沒定的事
