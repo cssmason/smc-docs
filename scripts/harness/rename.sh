@@ -10,7 +10,7 @@ set -euo pipefail
 dir=${1:?usage: rename.sh <dir>}
 : "${DOCS_REPO:?}" "${BACKEND_REPO:?}" "${FRONTEND_REPO:?}"
 CI_DOCS_REPOSITORY=${CI_DOCS_REPOSITORY:-}
-SMC_IMPLEMENTER_MODEL=${SMC_IMPLEMENTER_MODEL:-anthropic/claude-sonnet-4-6#medium}
+SMC_IMPLEMENTER_MODEL=${SMC_IMPLEMENTER_MODEL:-anthropic/claude-opus-5-5#high}
 SMC_OPENCODE_MODEL=${SMC_OPENCODE_MODEL:-anthropic/claude-opus-4-8}
 SMC_OPENCODE_PROVIDER=${SMC_OPENCODE_PROVIDER:-anthropic}
 
@@ -29,15 +29,15 @@ files | while IFS= read -r f; do
     s{cssmason/smc-docs}{$ENV{CI_DOCS_REPOSITORY} ne "" ? $ENV{CI_DOCS_REPOSITORY} : "CHANGE-ME/$ENV{DOCS_REPO}"}ge;
     s{(?<![A-Za-z0-9_-])(smc-docs|smc-backend|smc-frontend)(?![A-Za-z0-9_-])}{$n{$1}}g;
     # Model inputs: the implementer agent and the selftest defaults
-    s{anthropic/claude-sonnet-4-6#medium}{$ENV{SMC_IMPLEMENTER_MODEL}}g;
+    s{anthropic/claude-opus-5-5#high}{$ENV{SMC_IMPLEMENTER_MODEL}}g;
     s!^MODEL=\$\{SMC_OPENCODE_MODEL:-[^\}]*\}!MODEL=\${SMC_OPENCODE_MODEL:-$ENV{SMC_OPENCODE_MODEL}}!;
     s!^PROVIDER=\$\{SMC_OPENCODE_PROVIDER:-[^\}]*\}!PROVIDER=\${SMC_OPENCODE_PROVIDER:-$ENV{SMC_OPENCODE_PROVIDER}}!;
   ' "$f"
 done
 
 # AGENTS.md describes the implementer model in words; keep it accurate when the model changed
-if [[ "$SMC_IMPLEMENTER_MODEL" != "anthropic/claude-sonnet-4-6#medium" && -f "$dir/AGENTS.md" ]]; then
-  perl -CSD -i -pe 's{Sonnet 4\.6 medium}{$ENV{SMC_IMPLEMENTER_MODEL}}g' "$dir/AGENTS.md"
+if [[ "$SMC_IMPLEMENTER_MODEL" != "anthropic/claude-opus-5-5#high" && -f "$dir/AGENTS.md" ]]; then
+  perl -CSD -i -pe 's{Opus 5\.5 high}{$ENV{SMC_IMPLEMENTER_MODEL}}g' "$dir/AGENTS.md"
 fi
 
 # Nothing of the old names may remain (whole tokens; vendored skills and lock files excluded)
