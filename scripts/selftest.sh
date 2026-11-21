@@ -305,6 +305,7 @@ paths:
         - { name: pageSize, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
         - { name: pageToken, in: query, required: false, schema: { type: string } }
         - { name: zoneId, in: query, required: false, schema: { type: string } }
+        - { name: kind, in: query, required: false, schema: { \$ref: '#/components/schemas/SelftestKind' } }
       responses:
         "200":
           description: OK
@@ -314,7 +315,7 @@ paths:
                 type: object
                 required: [items, totalSize, isTotalSizeCapped]
                 properties:
-                  items: { type: array, items: { type: object } }
+                  items: { type: array, items: { type: object, properties: { id: { type: string } } } }
                   nextPageToken: { type: string }
                   totalSize: { type: integer, minimum: 0, maximum: 10000 }
                   isTotalSizeCapped: { type: boolean }
@@ -337,9 +338,10 @@ paths:
                 name: { type: string, maxLength: 100 }
                 color: { type: string, maxLength: 20 }
                 kind: { type: string, enum: [plain, fancy] }
+                owner: { type: object, additionalProperties: false, properties: { team: { type: string, maxLength: 50 } } }
                 source: { \$ref: '#/components/schemas/RawJson' }
       responses:
-        "201": { description: OK, content: { application/json: { schema: { type: object } } } }
+        "201": { description: OK, content: { application/json: { schema: { type: object, properties: { id: { type: string } } } } } }
         "401": $problem
         "403": $problem
   /api/v1/selftest-hooks:
@@ -355,11 +357,8 @@ paths:
         "403": $problem
 components:
   schemas:
-    RawJson:
-      description: selftest
-      type: object
-      additionalProperties: true
-      x-smc-raw: true
+    RawJson: { description: selftest, type: object, x-smc-raw: true }
+    SelftestKind: { type: string, enum: [plain, fancy] }
 YAML
   git -C "$D" add -A
   if git -C "$D" commit -qm "test: selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約（單筆、列表、封閉的請求、別人定的格式）可以 commit"
@@ -385,9 +384,18 @@ YAML
   refused "smc-list-envelope" "totalSize 的上限不是 10000 "
   # API-45, API-48: a request body is closed, and what somebody else defines is taken whole, in one way only
   edit '/^              additionalProperties: false$/d';             refused "smc-request-body-closed" "沒有寫 additionalProperties false 的請求 body "
-  edit "s|source: { \\\$ref: '#/components/schemas/RawJson' }|source: { type: object, additionalProperties: true, x-smc-raw: true }|"
+  edit "s|source: { \\\$ref: '#/components/schemas/RawJson' }|source: { type: object, x-smc-raw: true }|"
   refused "smc-raw-json-by-reference" "直接寫在操作裡的 x-smc-raw "
-  edit 's/^      additionalProperties: true$/      additionalProperties: false/'; refused "smc-raw-json-shape" "封閉的 RawJson "
+  edit 's/type: object, x-smc-raw: true }$/type: object, additionalProperties: false, x-smc-raw: true }/'; refused "smc-raw-json-shape" "封閉的 RawJson "
+  # the generator of the backend reads a RawJson that spells out additionalProperties as a map, and writes code that does not compile
+  edit 's/type: object, x-smc-raw: true }$/type: object, additionalProperties: true, x-smc-raw: true }/'; refused "smc-raw-json-shape" "寫了 additionalProperties 的 RawJson "
+  edit 's/schema: { type: object, properties: { id: { type: string } } } } } }$/schema: { type: object } } } }/'
+  refused "smc-free-form-is-raw-json" "不列欄位、又不是 RawJson 的物件"
+  edit 's/owner: { type: object, additionalProperties: false, /owner: { type: object, /'
+  refused "smc-request-object-closed" "請求裡沒有寫 additionalProperties false 的巢狀物件"
+  # API-43: the generated backend checks an enum of a parameter only when the parameter refers to a schema
+  edit "s|schema: { \\\$ref: '#/components/schemas/SelftestKind' }|schema: { type: string, enum: [plain, fancy] }|"
+  refused "smc-parameter-enum-by-reference" "直接寫在參數上的列舉"
   # API-43: a response can gain an enum value later only when the enum is declared extensible
   edit 's/status: { type: string, x-extensible-enum: \[open, closed\] }/status: { type: string, enum: [open, closed] }/'
   refused "smc-response-enum-extensible" "回應裡寫成 enum 的列舉"

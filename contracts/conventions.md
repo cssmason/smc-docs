@@ -44,6 +44,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | 沒有這個操作的權限，或缺少 CSRF token | 403 | `auth.forbidden` | 兩套後端都有 |
 | 請求不合契約 | 400 | `request.invalid` | 兩套後端都有 |
 | 請求的 body 帶了契約沒列的欄位（API-45） | 400 | `request.unknown-field` | Spring Boot 有（smc-backend #62）；在那之前回的是 `request.invalid` |
+| 參數或 body 超出契約的 schema 寫的範圍：長度、大小、項數、列舉（API-32、API-43、API-47） | 400 | `request.invalid` | Spring Boot 有（smc-backend #63）；在那之前，參數超出範圍回的是 500 |
 | 資料庫因為值的寫法拒絕，而資源沒有先擋下（API-23） | 400 | `request.invalid` | Spring Boot 有（smc-backend #29、#38） |
 | 路徑的寫法被防火牆拒絕：有 `//` 或 `;`。有沒有登入都一樣 | 400 | `request.invalid` | Spring Boot 有（smc-backend #38） |
 | 路徑不存在 | 404 | `request.not-found` | 兩套後端都有 |
@@ -67,7 +68,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 |---|---|---|---|
 | API-30 | 回傳多筆的操作一律分頁，第一版就要有；之後才加分頁是不相容的變更 | Zalando 159；Google AIP-158 | `smc-list-pagination` |
 | API-31 | 用游標分頁，不用頁碼或 offset：只能一頁一頁往後翻，不能跳到第 N 頁。query 參數是 `pageSize` 和 `pageToken`，都是選填；回應是 `{ "items": [...], "nextPageToken": "...", "totalSize": 1284, "isTotalSizeCapped": false }`，沒有下一頁就不帶 `nextPageToken` | Zalando 160、248；Google AIP-158 | `smc-list-pagination`、`smc-list-envelope` |
-| API-32 | `pageSize` 在契約寫明範圍和預設值：最小 1，上限不超過 200，預設通常是 50。超出範圍照 API-23 回 400 | Google AIP-158；Zalando 109 | `smc-list-pagination` |
+| API-32 | `pageSize` 在契約寫明範圍和預設值：最小 1，上限不超過 200，預設通常是 50。超出範圍照 API-23 回 400，由平台擋下，功能不用自己寫 | Google AIP-158；Zalando 109 | `smc-list-pagination`；後端的測試（契約探針） |
 | API-33 | `pageToken` 對用戶端是不透明的字串：不能自己組，可能過期，也不保證換版之後還有效。有效期間可以重複使用：畫面回上一頁，就是把那一頁當初的請求再送一次。換了篩選或排序就從頭開始；token 無效或過期回 400 `request.invalid`。一頁的筆數可能比 `pageSize` 少，還有沒有下一頁只看 `nextPageToken` | Google AIP-158 | 審查 |
 | API-34 | 排序要穩定：預設依建立時間由新到舊，最後一定用 `id` 分出先後。開放排序時用 `sort`，逗號分隔，前面加 `-` 表示遞減，例如 `sort=-createdAt,name`；只接受契約列舉的欄位 | Zalando 137 | 審查 |
 | API-35 | 每一頁的回應都帶總筆數，最多數到 1 萬。`totalSize` 是符合篩選、而且在呼叫者資料範圍內（API-37）的筆數，0 到 10000 的整數；`isTotalSizeCapped` 是 `true` 表示實際超過 1 萬筆，這時 `totalSize` 是 10000。兩個都必填。後端數到 10,001 筆就停，不做沒有上限的計數（資料設計慣例 DC-47）。翻頁之間資料會變，筆數以最新拿到的那一頁為準。篩選面板上各選項旁邊的筆數是另一件事：另外定欄位，數字只能來自彙總表（DC-45） | Google AIP-158；資料設計慣例 DC-44、DC-45、DC-47 | `smc-list-envelope`；範圍外的資料不計入要有測試 |
@@ -78,15 +79,15 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 
 | 編號 | 規則 | 依據 | 檢查 |
 |---|---|---|---|
-| API-40 | JSON，UTF-8。選填欄位沒有值就不出現，不用 `null` 表示沒有；PATCH 的 `null` 是例外（API-12）。請求裡出現 `null` 由平台照 API-23 回 400，功能不用處理；別人定的格式裡面的 `null` 不算（API-48） | RFC 8259；Zalando 123 | 審查 |
+| API-40 | JSON，UTF-8。選填欄位沒有值就不出現，不用 `null` 表示沒有；PATCH 的 `null` 是例外（API-12）。請求裡出現 `null` 由平台照 API-23 回 400，功能不用處理；回應裡沒有值的欄位由平台略過，不會送出 `null`。別人定的格式裡面的 `null` 不算，進來和出去都照原樣（API-48） | RFC 8259；Zalando 123 | 後端的測試（契約探針） |
 | API-41 | 時間點用 RFC 3339、UTC、以 `Z` 結尾；日期用 `YYYY-MM-DD`；一段時間的長度用 ISO 8601 的 duration | RFC 3339；Zalando 169、127 | `smc-timestamp-format` |
 | API-42 | 識別碼是 UUID 字串。回應不帶資料庫的流水號 | 資料設計慣例 DC-30 | 審查 |
-| API-43 | 列舉值是小寫、連字號分隔的字串。請求裡的列舉寫 `enum`，後端照它檢查，不在清單裡的值是 400。回應裡的列舉寫 `x-extensible-enum`，不寫 `enum`：之後加值不算破壞相容，用戶端遇到沒見過的值要照樣顯示（當成一般的文字，或歸到「其他」），不能壞掉 | 寫法和事件名稱、錯誤 `code` 一致；Zalando 108、112 | `smc-response-enum-extensible`；`check.sh` 的 oasdiff |
+| API-43 | 列舉值是小寫、連字號分隔的字串。請求裡的列舉寫 `enum`，後端照它檢查，不在清單裡的值是 400。參數（query、path）的列舉要引用 `components.schemas` 裡的 schema，不直接寫在參數上：直接寫的話，後端產生的程式把它當成一般的字串，不檢查。回應裡的列舉寫 `x-extensible-enum`，不寫 `enum`：之後加值不算破壞相容，用戶端遇到沒見過的值要照樣顯示（當成一般的文字，或歸到「其他」），不能壞掉 | 寫法和事件名稱、錯誤 `code` 一致；Zalando 108、112 | `smc-response-enum-extensible`、`smc-parameter-enum-by-reference`；`check.sh` 的 oasdiff；後端的測試（契約探針） |
 | API-44 | 網段寫成 CIDR 字串，例如 `203.0.113.0/24`；port 範圍寫成 `{ "from": 1, "to": 442 }` | 資料設計慣例 DC-35 | 審查 |
-| API-45 | 請求的 body 只列出允許呼叫者設定的欄位，並寫 `additionalProperties: false`；帶了沒列的欄位照 API-23 回 400，不默默丟掉。請求和回應不共用同一個 schema。這條管的是 SMC 自己定的格式；別人定的格式見 API-48 | ASVS 15.3.3；Zalando 109 | `smc-request-body-closed`；後端的測試 |
+| API-45 | 請求的 body 只列出允許呼叫者設定的欄位，並寫 `additionalProperties: false`，裡面巢狀的物件也一樣；帶了沒列的欄位照 API-23 回 400，不默默丟掉。請求和回應不共用同一個 schema。這條管的是 SMC 自己定的格式；別人定的格式見 API-48 | ASVS 15.3.3；Zalando 109 | `smc-request-body-closed`、`smc-request-object-closed`；後端的測試 |
 | API-46 | 回應只帶用得到的欄位，schema 不寫 `additionalProperties: false`。用戶端要忽略沒見過的欄位，之後加欄位才不算破壞相容 | ASVS 15.3.1；Zalando 108、111 | 審查 |
 | API-47 | 請求裡長度不固定的欄位要寫上限：字串寫 `maxLength`，陣列寫 `maxItems`。整個請求另外有平台的上限：一般 2 MB，帶檔案（multipart）10 MB，超過回 413。欄位的上限要落在平台的上限裡面，超過欄位上限時才會照 API-23 回比較明確的 400 | OWASP API Security Top 10（2023）的 API4；ASVS 2.2.1、5.2.1 | 審查；後端的測試 |
-| API-48 | 別人定的格式整包收，不看裡面有哪些欄位、是什麼型別：第三方的 webhook、廠商匯出的資料、收集器轉送的原始紀錄。契約用共用的 schema `RawJson` 表示這一段（`type: object`、`additionalProperties: true`、`x-smc-raw: true`，不列欄位），用 `$ref` 引用；它可以是 body 裡的一個欄位，也可以是整個 body。平台對這一段不做 API-23、API-40、API-45 的檢查，多出來的欄位和 `null` 都收，後端拿到的是整棵 JSON。原文照樣保存，轉成 SMC 的欄位在對應的程式裡做，每個來源有自己的測試。大小仍然受 API-47 的上限管。SMC 自己定的格式不能用它來躲檢查：畫面送的請求、收集器包在原始紀錄外面的那一層，都照 API-45 | 2026-11-21 決定；Zalando 109（不拒絕沒見過的欄位時，要寫明怎麼處理） | `smc-request-body-closed`、`smc-raw-json-name`、`smc-raw-json-shape`、`smc-raw-json-by-reference`；後端的測試 |
+| API-48 | 別人定的格式整包收，不看裡面有哪些欄位、是什麼型別：第三方的 webhook、廠商匯出的資料、收集器轉送的原始紀錄。契約用共用的 schema `RawJson` 表示這一段（`type: object`、`x-smc-raw: true`，不列欄位，也不寫 `additionalProperties`：不寫就是都收，寫了後端的程式產生器會把它當成 map），用 `$ref` 引用；它可以是 body 裡的一個欄位，也可以是整個 body，回應要把原文送回去時也用它。不列欄位、什麼都收的物件只有這一種寫法：其他的物件要列出欄位，或寫成值有型別的 map。平台對這一段不做 API-23、API-40、API-45 的檢查，多出來的欄位和 `null` 都收，後端拿到的是整棵 JSON，而且一定是物件：陣列、字串、數字和 `null` 是 400。原文照樣保存，轉成 SMC 的欄位在對應的程式裡做，每個來源有自己的測試。大小仍然受 API-47 的上限管。SMC 自己定的格式不能用它來躲檢查：畫面送的請求、收集器包在原始紀錄外面的那一層，都照 API-45 | 2026-11-21 決定；Zalando 109（不拒絕沒見過的欄位時，要寫明怎麼處理） | `smc-request-body-closed`、`smc-raw-json-name`、`smc-raw-json-shape`、`smc-raw-json-by-reference`、`smc-free-form-is-raw-json`；後端的測試（契約探針） |
 
 ## 並行修改與重試
 

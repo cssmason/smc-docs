@@ -216,6 +216,19 @@ rules:
               properties:
                 x-smc-raw: { const: true }
 
+  smc-request-object-closed:
+    description: 請求的 body 裡面巢狀的物件也要寫 additionalProperties false：後端對每一層都只收契約列出的欄位（API-45）。
+    severity: error
+    given: "$.paths[*][post,put,patch].requestBody.content[*].schema..[?(@ && @.type === 'object' && @.properties !== undefined)]"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          required: [additionalProperties]
+          properties:
+            additionalProperties: { const: false }
+
   smc-raw-json-name:
     description: 別人定的格式只有一個共用的 schema，叫 RawJson（API-48）。
     severity: error
@@ -226,7 +239,7 @@ rules:
         match: "^RawJson$"
 
   smc-raw-json-shape:
-    description: RawJson 的寫法是 type object、additionalProperties true、x-smc-raw true，不列欄位（API-48）。
+    description: RawJson 的寫法是 type object、x-smc-raw true，不列欄位，也不寫 additionalProperties：不寫就是都收，寫了後端的程式產生器會把它當成 map（API-48）。
     severity: error
     given: "$.components.schemas[?(@ && @['x-smc-raw'] !== undefined)]"
     then:
@@ -234,12 +247,12 @@ rules:
       functionOptions:
         schema:
           type: object
-          required: [type, additionalProperties, x-smc-raw]
+          required: [type, x-smc-raw]
           properties:
             type: { const: object }
-            additionalProperties: { const: true }
             x-smc-raw: { const: true }
             properties: false
+            additionalProperties: false
 
   smc-raw-json-by-reference:
     description: x-smc-raw 不直接寫在操作裡，用 $ref 引用 components.schemas.RawJson（API-48）。
@@ -252,6 +265,29 @@ rules:
   smc-response-enum-extensible:
     description: 回應裡的列舉寫 x-extensible-enum，不寫 enum：之後加值才不算破壞相容，用戶端要能容忍沒見過的值（API-43）。
     severity: error
-    given: "$.paths[*][get,put,post,patch,delete].responses[*].content[*].schema..enum"
+    given: "$.paths[*][get,put,post,patch,delete].responses[*].content[*].schema..[?(@ && @.enum && @.enum.length !== undefined)]"
     then:
+      field: enum
+      function: falsy
+
+  smc-free-form-is-raw-json:
+    description: 不列欄位、什麼都收的物件只有一種寫法，引用 RawJson（API-48）。其他的物件要列出欄位，或寫成值有型別的 map。
+    severity: error
+    resolved: false
+    given: "$..[?(@ && @.type === 'object' && @.properties === undefined && (@.additionalProperties === undefined || @.additionalProperties === true) && @.allOf === undefined && @.oneOf === undefined && @.anyOf === undefined)]"
+    then:
+      field: x-smc-raw
+      function: truthy
+
+  smc-parameter-enum-by-reference:
+    description: 參數的列舉要引用 components.schemas 裡的 schema，不直接寫在參數上：直接寫的話，後端產生的程式把它當成一般的字串，不檢查（API-43）。
+    severity: error
+    resolved: false
+    given:
+      - "$.paths..parameters[*].schema"
+      - "$.paths..parameters[*].schema.items"
+      - "$.components.parameters[*].schema"
+      - "$.components.parameters[*].schema.items"
+    then:
+      field: enum
       function: falsy
