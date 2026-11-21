@@ -25,7 +25,7 @@ Blocked by: 無，可以直接開始
 - [ ] AC-0001-01 有 `workflow:write` 權限的登入使用者，用 `cidr` 是 `192.0.2.0/24`、`name` 是 1 到 100 個字元、`attributes` 有兩個屬性的內容登記網段，得到 201；回應的 `cidr`、`name`、`attributes` 和送出的相同，`createdBy` 是登入的使用者，`id` 和 `createdAt` 由系統產生。不帶 `attributes` 時，回應的 `attributes` 是空的物件。
 - [ ] AC-0001-02 登記之後，`workflow` schema 的 `network_segment` 資料表多一筆：`cidr` 欄位的型別是 `cidr`，值是送出的網段；`attributes` 欄位的型別是 `jsonb`，內容和送出的相同；`created_by` 是登入的使用者。
 - [ ] AC-0001-03 `cidr` 是 `192.0.2.5/24`、`192.0.2.0/33` 或 `not-a-network` 時，得到 422，`code` 是 `network-segment.cidr-invalid`，資料表沒有多出資料。
-- [ ] AC-0001-04 已經有 `192.0.2.0/24` 時，再登記 `192.0.2.0/24`、`192.0.2.128/25` 或 `192.0.2.0/23`，都得到 409，`code` 是 `network-segment.overlap`，資料表沒有多出資料；登記 `198.51.100.0/24` 得到 201。
+- [ ] AC-0001-04 已經有 `192.0.2.0/25` 時，再登記 `192.0.2.0/25`（相同）、`192.0.2.64/26`（在它裡面）或 `192.0.2.0/24`（包住它），都得到 409，`code` 是 `network-segment.overlap`，資料表沒有多出資料；登記 `198.51.100.0/24` 得到 201。
 - [ ] AC-0001-05 `network_segment` 資料表有排除約束：已經有 `192.0.2.0/24` 時，繞過 API 直接對資料表新增 `192.0.2.128/25`，資料庫會拒絕（SQLSTATE `23P01`）。
 - [ ] AC-0001-06 有 `workflow:read` 權限的使用者（不必是登記的人）用 `192.0.2.77` 查，得到 200，內容是 `192.0.2.0/24` 那個網段；用 `203.0.113.9` 查（沒有網段包含它），得到 404，`code` 是 `network-segment.not-found`；用 `192.0.2.300` 或 `not-an-address` 查，得到 422，`code` 是 `network-segment.address-invalid`。
 - [ ] AC-0001-07 `name` 是空字串、只有空白，或超過 100 個字元時，得到 422，`code` 是 `network-segment.name-invalid`，資料表沒有多出資料。
