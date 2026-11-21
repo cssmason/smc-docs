@@ -7,7 +7,9 @@
 // answers for Claude Code: deny, ask (the person decides) or allow. A tool call no rule speaks about gets no
 // answer here, and Claude Code's own permission mode decides.
 //
-//   shell               Bash: the whole command and each part of a compound command; the strictest answer wins
+//   shell               Bash: each part of a compound command gets its own answer and the strictest wins; the
+//                       whole command is read as well, for what is denied wherever it appears. A path outside
+//                       this repo is also read the way the rules spell it ("../smc-docs/x"), however it was typed
 //   read                Read, Grep, Glob
 //   edit                Edit, Write, NotebookEdit; a file that may not be read may not be written either
 //   external_directory  any of the file tools on a path outside this repo, and outside paths named in a command
@@ -87,19 +89,39 @@ function forFile(rules, root, cwd, given, action) {
   return found;
 }
 
+// The paths a command names that lie outside this repo, each with the text that named it
+function outsidePaths(root, cwd, text) {
+  const found = [];
+  for (const word of text.split(/\s+/)) {
+    for (const piece of new Set([word, word.slice(word.lastIndexOf("=") + 1)])) {
+      const token = piece.replace(/^['"(]+|['");]+$/g, "");
+      if (!/^(\.\.|\/|~\/)/.test(token) || token.startsWith("//")) continue;
+      const file = path.resolve(cwd, token.replace(/^~\//, (process.env.HOME || "~") + "/"));
+      if (!inside(root, file)) found.push({ token, file });
+    }
+  }
+  return found;
+}
+
 function forCommand(rules, root, cwd, command) {
   const whole = String(command || "").trim();
   const parts = whole.split(/&&|\|\||[;|\n]/).map((part) => part.trim()).filter(Boolean);
-  let found = null;
-  for (const part of new Set([whole, ...parts])) found = stricter(found, decide(rules, "shell", part));
-  // Paths outside this repo that the command names: a sibling repo that is off limits stays off limits
-  for (const word of whole.split(/\s+/)) {
-    const token = word.replace(/^['"(]+|['");]+$/g, "");
-    if (!/^(\.\.|\/|~\/)/.test(token) || token.startsWith("//")) continue;
-    const file = path.resolve(cwd, token.replace(/^~\//, (process.env.HOME || "~") + "/"));
-    if (inside(root, file)) continue;
-    const outside = decide(rules, "external_directory", file, file + "/");
-    if (outside && outside.effect !== "allow") found = stricter(found, outside);
+  // What is denied is denied wherever it appears in the command. An "ask" or an "allow" is about one part:
+  // "cd x && git -C ../smc-docs show …" is as allowed as its parts are
+  const anywhere = decide(rules, "shell", whole);
+  let found = anywhere && anywhere.effect === "deny" ? anywhere : null;
+  for (const part of new Set(parts)) {
+    // The rules name a sibling repo as "../smc-docs". The same place typed as an absolute path, with "~", or from
+    // a subdirectory gets the same answer: the part is read once as typed and once spelled from this repo's root
+    let spelled = part;
+    for (const { token, file } of outsidePaths(root, cwd, part)) {
+      spelled = spelled.split(token).join(path.relative(root, file) + (/\/$/.test(token) ? "/" : ""));
+      // A sibling repo that is off limits stays off limits
+      const outside = decide(rules, "external_directory", file, file + "/");
+      if (outside && outside.effect !== "allow") found = stricter(found, outside);
+    }
+    found = stricter(found, decide(rules, "shell", part));
+    if (spelled !== part) found = stricter(found, decide(rules, "shell", spelled));
   }
   return found;
 }
@@ -117,6 +139,17 @@ export function evaluate(rules, root, toolName, toolInput = {}, cwd = root) {
     case "Skill": return decide(rules, "skill", String(toolInput.skill || toolInput.name || "").replace(/^\//, ""));
     default: return null;
   }
+}
+
+// The exceptions to a rule that refuses or asks: the later "allow" rules of the same kind that it would have
+// caught. Said with the refusal, so that one refused spelling is not read as "nothing here is allowed"
+export function allowedInstead(rules, rule) {
+  if (rule.effect === "allow") return [];
+  const later = rules.slice(rules.indexOf(rule) + 1);
+  return later
+    .filter((other) => other.action === rule.action && other.effect === "allow")
+    .filter((other) => matches(rule.resource, other.resource.replace(/ \*$/, "").replace(/[*?]/g, "x")))
+    .map((other) => other.resource);
 }
 
 function answer(decision, reason) {
@@ -142,12 +175,15 @@ function main() {
   try {
     call = JSON.parse(readFileSync(0, "utf8"));
     const root = process.env.CLAUDE_PROJECT_DIR || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-    const rule = evaluate(loadRules(root), root, call.tool_name, call.tool_input, call.cwd || root);
+    const rules = loadRules(root);
+    const rule = evaluate(rules, root, call.tool_name, call.tool_input, call.cwd || root);
     record(call, rule);
     if (!rule) return;
     const said = `opencode.jsonc: ${rule.action} "${rule.resource}" is ${rule.effect}`;
-    if (rule.effect === "deny") answer("deny", `${said}. This repo does not allow it; do not work around it, tell the user what you needed.`);
-    else if (rule.effect === "ask") answer("ask", `${said}: the user decides.`);
+    const instead = allowedInstead(rules, rule);
+    const ways = instead.length ? ` Allowed without asking: ${instead.map((way) => `"${way}"`).join(", ")}.` : "";
+    if (rule.effect === "deny") answer("deny", `${said}. This repo does not allow it; do not work around it, tell the user what you needed.${ways}`);
+    else if (rule.effect === "ask") answer("ask", `${said}: the user decides.${ways}`);
     else answer("allow", said);
   } catch (error) {
     answer("deny", `The permission hook of this repo could not read its rules (${error.message}). Nothing runs until that is fixed: tell the user.`);
