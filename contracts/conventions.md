@@ -30,7 +30,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | API-20 | 4xx 和 5xx 一律是 `application/problem+json`，內容用契約的 `Problem`：`title`、`status`、`code` 必填，`detail`、`errors` 選填 | RFC 9457；Zalando 176 | `smc-error-problem-json`、`smc-problem-shape` |
 | API-21 | `code` 是穩定的識別字。前端依 `code` 顯示訊息，不依 `title` 或 `detail`。格式是 `<範圍>.<原因>`，小寫英文，單字之間用連字號。範圍通常是資源名稱，例如 `note.not-found`；和資源無關的用 `auth`、`request`、`server` | RFC 9457 的擴充欄位 | 審查 |
 | API-22 | 下表的 `code` 由後端的平台程式回，功能不重新定義，也不用自己產生。契約裡每個操作只要列 401 和 403（API-70），其餘平台的狀態碼不用逐一列出 | 兩套後端的平台程式 | 後端的測試 |
-| API-23 | 請求不合契約（解析失敗、缺欄位、型別不對、超出契約寫的範圍、帶了沒列的欄位）是 400 `request.invalid`。資源自己的規則不合是 422，`code` 寫出資源和原因，例如 `note.body-invalid` | RFC 9110 | 審查 |
+| API-23 | 請求不合契約（解析失敗、缺欄位、型別不對、超出契約寫的範圍、帶了沒列的欄位）是 400 `request.invalid`。型別不對包含 JSON 的型別和契約不同：字串、數字、布林不互相轉換，`"3"` 不是數字，`3` 不是字串，帶小數的數字不是整數。資源自己的規則不合是 422，`code` 寫出資源和原因，例如 `note.body-invalid`。資源沒有擋下、到了資料庫才因為值的寫法被拒絕時（文字不是該欄位的型別、太長、超出範圍），平台回 400 `request.invalid`，不回 500；這是最後一道，資源仍然要自己檢查 | RFC 9110 | 審查 |
 | API-24 | 「不存在」和「存在但呼叫者看不到」回同樣的 404 和同一個 `code`，不讓人從回應分辨資源存不存在 | RFC 9110 第 15.5.4 節；ASVS 8.2.2 | 審查；範圍外的情況要有測試 |
 | API-25 | 回應不帶內部細節：例外訊息、stack trace、SQL、主機名稱都不放。`detail` 可以寫給人看的原因，不放使用者送來的原文 | ASVS 16.5.1；Zalando 177 | 審查；後端的測試 |
 | API-26 | 一次有好幾個欄位不合規則時用 `errors` 陣列，每筆有 `pointer`（JSON Pointer，指向請求裡的欄位）和 `code` | RFC 9457 的範例；RFC 6901 | 審查 |
@@ -43,7 +43,9 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | 沒登入 | 401 | `auth.unauthenticated` | 兩套後端都有 |
 | 沒有這個操作的權限，或缺少 CSRF token | 403 | `auth.forbidden` | 兩套後端都有 |
 | 請求不合契約 | 400 | `request.invalid` | 兩套後端都有 |
+| 資料庫因為值的寫法拒絕，而資源沒有先擋下（API-23） | 400 | `request.invalid` | Spring Boot 有（smc-backend #29） |
 | 路徑不存在 | 404 | `request.not-found` | 兩套後端都有 |
+| 操作在契約裡，但還沒有人實作 | 404 | `request.not-found` | Spring Boot 有（smc-backend #30） |
 | 方法不對 | 405 | `request.method-not-allowed` | 兩套後端都有 |
 | 回應的格式談不攏 | 406 | `request.not-acceptable` | 兩套後端都有 |
 | 請求沒說自己多大：用 `Transfer-Encoding` 串流，沒有 `Content-Length` | 411 | `request.length-required` | 兩套後端都有 |
