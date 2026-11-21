@@ -41,7 +41,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | 狀況 | 狀態碼 | `code` | 現況 |
 |---|---|---|---|
 | 沒登入 | 401 | `auth.unauthenticated` | 有 |
-| 沒有這個操作的權限，或缺少 CSRF token | 403 | `auth.forbidden` | 有 |
+| 已登入，但沒有這個操作的權限，或缺少 CSRF token | 403 | `auth.forbidden` | 有。沒登入的寫入一律是上一列的 401，帶不帶 token 都一樣（smc-backend #69） |
 | 請求不合契約 | 400 | `request.invalid` | 有 |
 | 請求的 JSON 裡，同一個物件的名稱出現兩次（API-40） | 400 | `request.invalid` | 有（smc-backend #68）；在那之前，後面的蓋掉前面的 |
 | 請求的 body 帶了契約沒列的欄位（API-45） | 400 | `request.unknown-field` | 有（smc-backend #62）；在那之前回的是 `request.invalid` |
