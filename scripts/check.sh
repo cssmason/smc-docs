@@ -79,6 +79,10 @@ leaks=$(git grep -nIoE --untracked '([0-9]{1,3}\.){3}[0-9]{1,3}' -- . ':!node_mo
   | grep -vE ':(192\.0\.2|198\.51\.100|203\.0\.113)\.[0-9]{1,3}$' \
   | grep -vE ':(0|255)\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$' || true)  # 0.x and 255.x are any-address, wildcard and netmask values, not internal hosts (O-10)
 [[ -z "$leaks" ]] || { echo "$leaks"; echo "請改用 192.0.2.0/24、198.51.100.0/24、203.0.113.0/24"; fail=1; }
+# A network that starts in a reserved block and is wider than /24 covers addresses that are not reserved: a /23
+# takes in the /24 after it as well. An agent found one in a ticket that this check had passed
+wide=$(git grep -nIoE --untracked '(192\.0\.2|198\.51\.100|203\.0\.113)\.[0-9]{1,3}/([0-9]|1[0-9]|2[0-3])([^0-9]|$)' -- . ':!node_modules' ':!.agents' || true)
+[[ -z "$wide" ]] || { echo "$wide"; echo "網段要整個落在保留網段裡：遮罩不能比 /24 短（要測「包住既有網段」，把既有的那個設成 /25 以下）"; fail=1; }
 
 ((fail)) && echo "未通過" || echo "全部通過"
 exit "$fail"
