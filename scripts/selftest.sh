@@ -141,8 +141,22 @@ for r in "${REPOS[@]}"; do
     if grep -qF 'console-api.yaml' "$d/contracts/AGENTS.md"; then ok "contracts/AGENTS.md：一個部署單位一份契約"; else bad "contracts/AGENTS.md 沒寫契約檔名（T-046）"; fi
     if grep -qF '不拆成票' "$d/docs/agents/issue-tracker.md"; then ok "issue-tracker.md：契約和文件隨 spec 一起寫，不拆成票"; else bad "issue-tracker.md 缺少「不拆成票」的規則（T-044）"; fi
   fi
-  # SMC repos hold only OpenCode config (D-19)
-  if [[ -e "$d/CLAUDE.md" || -e "$d/.claude" ]]; then bad "有 Claude Code 的檔案（CLAUDE.md 或 .claude/）"; else ok "沒有 CLAUDE.md、.claude/"; fi
+  # Claude Code is the main tool and OpenCode the second (D-99, replacing D-19). Both read the same rules: CLAUDE.md
+  # only brings in AGENTS.md, .claude/skills points at .agents/skills, and one hook, the same file in every repo,
+  # applies the permissions of opencode.jsonc.
+  if [[ -e "$d/CLAUDE.md" || -e "$d/.claude" ]]; then
+    if grep -qx '@AGENTS.md' "$d/CLAUDE.md" 2>/dev/null && [[ $(grep -cvE '^[[:space:]]*$' "$d/CLAUDE.md") -le 2 ]]; then ok "CLAUDE.md 只把 AGENTS.md 帶進來"
+    else bad "CLAUDE.md 應該只有一句說明和 @AGENTS.md，規則寫在 AGENTS.md"; fi
+    if [[ -L "$d/.claude/skills" && "$(cd "$d/.claude/skills" 2>/dev/null && pwd -P)" == "$(cd "$d/.agents/skills" 2>/dev/null && pwd -P)" ]]; then ok ".claude/skills 連到 .agents/skills"
+    else bad ".claude/skills 應該是連到 .agents/skills 的連結"; fi
+    if (cd "$d" && node .claude/hooks/permissions.test.mjs >/dev/null 2>&1); then ok "Claude Code 的權限 hook 照 opencode.jsonc 回答"
+    else bad "Claude Code 的權限 hook 沒有通過它的案例（在這個 repo 執行 node .claude/hooks/permissions.test.mjs）"; fi
+    if [[ $r == smc-docs ]]; then :
+    elif cmp -s "$d/.claude/hooks/permissions.mjs" "$DOCS/.claude/hooks/permissions.mjs"; then ok "權限 hook 和 smc-docs 的是同一個檔案"
+    else bad "權限 hook 和 smc-docs 的不一樣：每個 repo 用同一個檔案，要改就一起改"; fi
+  else
+    note "沒有 Claude Code 的設定（CLAUDE.md、.claude/），這個 repo 目前只能用 OpenCode"
+  fi
   [[ $r == smc-docs ]] && continue
 
   # T-049: trace.sh only matches AC-xxxx-NN, so Java tests carry it in @DisplayName

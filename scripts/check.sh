@@ -24,6 +24,11 @@ spectral() {
   "$dir/node_modules/.bin/spectral" "$@"
 }
 
+# What the rules of opencode.jsonc answer when Claude Code asks: a change to the rules or to the hook that opens a
+# hole fails here
+echo "== 權限規則（Claude Code 透過 hook 套用 opencode.jsonc）"
+node .claude/hooks/permissions.test.mjs || fail=1
+
 echo "== 契約檔名（一個部署單位一份）"
 for f in contracts/openapi/*.yaml contracts/openapi/*.yml; do
   case ${f##*/} in
