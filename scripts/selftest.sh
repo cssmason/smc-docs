@@ -14,7 +14,7 @@ SKILLS_CODE=(implement tdd codebase-design code-review diagnosing-bugs handoff r
 # Skills from other sources, each pinned to its own commit (D-45, D-46): name=source@ref
 SKILLS_EXTRA=(git-commit=github/awesome-copilot@e24be77e6f203409cf99ab7d5a67e1540cb386d3
   agent-browser=vercel-labs/agent-browser@021d9255e543d2f1ab66b87f338d85c3d7a910be)
-IMPLEMENTER_MODEL=anthropic/claude-sonnet-4-6#medium
+IMPLEMENTER_MODEL=anthropic/claude-opus-5-5#high
 AGENT=0; [[ "${1:-}" == "--agent" ]] && AGENT=1
 # Model per D-38; override with the environment variable when switching models, then rerun --agent and the workflow evals
 MODEL=${SMC_OPENCODE_MODEL:-anthropic/claude-opus-4-8}
@@ -141,8 +141,22 @@ for r in "${REPOS[@]}"; do
     if grep -qF 'console-api.yaml' "$d/contracts/AGENTS.md"; then ok "contracts/AGENTS.md：一個部署單位一份契約"; else bad "contracts/AGENTS.md 沒寫契約檔名（T-046）"; fi
     if grep -qF '不拆成票' "$d/docs/agents/issue-tracker.md"; then ok "issue-tracker.md：契約和文件隨 spec 一起寫，不拆成票"; else bad "issue-tracker.md 缺少「不拆成票」的規則（T-044）"; fi
   fi
-  # SMC repos hold only OpenCode config (D-19)
-  if [[ -e "$d/CLAUDE.md" || -e "$d/.claude" ]]; then bad "有 Claude Code 的檔案（CLAUDE.md 或 .claude/）"; else ok "沒有 CLAUDE.md、.claude/"; fi
+  # Claude Code is the main tool and OpenCode the second (D-99, replacing D-19). Both read the same rules: CLAUDE.md
+  # only brings in AGENTS.md, .claude/skills points at .agents/skills, and one hook, the same file in every repo,
+  # applies the permissions of opencode.jsonc.
+  if [[ -e "$d/CLAUDE.md" || -e "$d/.claude" ]]; then
+    if grep -qx '@AGENTS.md' "$d/CLAUDE.md" 2>/dev/null && [[ $(grep -cvE '^[[:space:]]*$' "$d/CLAUDE.md") -le 2 ]]; then ok "CLAUDE.md 只把 AGENTS.md 帶進來"
+    else bad "CLAUDE.md 應該只有一句說明和 @AGENTS.md，規則寫在 AGENTS.md"; fi
+    if [[ -L "$d/.claude/skills" && "$(cd "$d/.claude/skills" 2>/dev/null && pwd -P)" == "$(cd "$d/.agents/skills" 2>/dev/null && pwd -P)" ]]; then ok ".claude/skills 連到 .agents/skills"
+    else bad ".claude/skills 應該是連到 .agents/skills 的連結"; fi
+    if (cd "$d" && node .claude/hooks/permissions.test.mjs >/dev/null 2>&1); then ok "Claude Code 的權限 hook 照 opencode.jsonc 回答"
+    else bad "Claude Code 的權限 hook 沒有通過它的案例（在這個 repo 執行 node .claude/hooks/permissions.test.mjs）"; fi
+    if [[ $r == smc-docs ]]; then :
+    elif cmp -s "$d/.claude/hooks/permissions.mjs" "$DOCS/.claude/hooks/permissions.mjs"; then ok "權限 hook 和 smc-docs 的是同一個檔案"
+    else bad "權限 hook 和 smc-docs 的不一樣：每個 repo 用同一個檔案，要改就一起改"; fi
+  else
+    note "沒有 Claude Code 的設定（CLAUDE.md、.claude/），這個 repo 目前只能用 OpenCode"
+  fi
   [[ $r == smc-docs ]] && continue
 
   # T-049: trace.sh only matches AC-xxxx-NN, so Java tests carry it in @DisplayName
@@ -152,7 +166,7 @@ for r in "${REPOS[@]}"; do
   if grep -qF '../smc-docs/AGENTS.md' "$d/AGENTS.md" 2>/dev/null; then ok "AGENTS.md 有指向憲章"; else bad "AGENTS.md 沒有指向 ../smc-docs/AGENTS.md"; fi
   if grep -q '"references"' "$d/opencode.jsonc" && grep -qF '../smc-docs' "$d/opencode.jsonc"; then ok "opencode.jsonc 有 docs reference"; else bad "opencode.jsonc 缺少 docs reference"; fi
   im=$(jsonc_cat "$d/opencode.jsonc" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=((JSON.parse(s).agents||{}).implementer)||{};process.stdout.write(a.mode==="primary"?String(a.model||""):"")})')
-  if [[ "$im" == "$IMPLEMENTER_MODEL" ]]; then ok "implementer agent 是 primary，模型 ${IMPLEMENTER_MODEL}（D-44）"; else bad "implementer agent 不是 primary 或模型是「${im}」，應為 ${IMPLEMENTER_MODEL}（D-44）"; fi
+  if [[ "$im" == "$IMPLEMENTER_MODEL" ]]; then ok "implementer agent 是 primary，模型 ${IMPLEMENTER_MODEL}（D-111）"; else bad "implementer agent 不是 primary 或模型是「${im}」，應為 ${IMPLEMENTER_MODEL}（D-44）"; fi
   sha=$(tr -d '[:space:]' < "$d/.docs-ref" 2>/dev/null || true)
   main=$(git -C "$DOCS" rev-parse -q --verify origin/main || git -C "$DOCS" rev-parse -q --verify main)
   if [[ -z "$sha" ]]; then bad "缺少 .docs-ref"
@@ -240,6 +254,10 @@ if [[ -d "$D" ]]; then
   if blocked "$D" "harness"; then ok "smc-docs：改到 harness 檔案的 commit 被擋下"; else bad "smc-docs：改到 harness 檔案的 commit 沒有被擋下"; fi
   if SMC_ALLOW_HARNESS=1 git -C "$D" commit -qm "test: selftest harness" >/dev/null 2>&1; then ok "smc-docs：由人放行（SMC_ALLOW_HARNESS=1）後可以 commit"; else bad "smc-docs：設定 SMC_ALLOW_HARNESS=1 後仍無法 commit"; fi
   git -C "$D" reset -q --hard "$h"
+  # the lock that pins Spectral and its dependency tree is a dependency, so it is a harness file too
+  echo >> "$D/tools/spectral/package-lock.json"; git -C "$D" add -A
+  if blocked "$D" "harness"; then ok "smc-docs：改到 Spectral 相依鎖檔的 commit 被擋下"; else bad "smc-docs：改到 Spectral 相依鎖檔的 commit 沒有被擋下"; fi
+  git -C "$D" reset -q --hard "$h"
 
   mkdir -p "$D/specs/FEAT-9999-selftest/issues"
   printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: None\n\n- [ ] AC-9999-01 a\n- [ ] AC-9999-01 b\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
@@ -249,6 +267,7 @@ if [[ -d "$D" ]]; then
 
   mod=$(awk '/smc-tag-is-module:/{f=1} f&&/values:/{print; exit}' "$D/.spectral.yaml" | sed -E 's/.*\[ *([a-z-]+).*/\1/')
   contract="$D/contracts/openapi/console-api.yaml"; mkdir -p "$(dirname "$contract")"
+  problem='{ description: x, content: { application/problem+json: { schema: { type: object, required: [title, status, code], properties: { title: { type: string }, status: { type: integer }, code: { type: string } } } } } }'
   cat > "$contract" <<YAML
 openapi: 3.1.0
 info: { title: selftest, version: 0.0.1, description: selftest }
@@ -273,17 +292,74 @@ paths:
                 properties:
                   id: { type: string }
                   expiresAt: { type: string, format: date-time }
-        "401": { description: x, content: { application/problem+json: { schema: { type: object } } } }
-        "403": { description: x, content: { application/problem+json: { schema: { type: object } } } }
+        "401": $problem
+        "403": $problem
+  /api/v1/selftest-items:
+    get:
+      operationId: listSelftestItems
+      description: selftest
+      tags: [$mod]
+      x-smc-permission: $mod:read
+      parameters:
+        - { name: pageSize, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: pageToken, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, totalSize, isTotalSizeCapped]
+                properties:
+                  items: { type: array, items: { type: object } }
+                  nextPageToken: { type: string }
+                  totalSize: { type: integer, minimum: 0, maximum: 10000 }
+                  isTotalSizeCapped: { type: boolean }
+        "401": $problem
+        "403": $problem
 YAML
   git -C "$D" add -A
-  if git -C "$D" commit -qm "test: selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約可以 commit"
+  if git -C "$D" commit -qm "test: selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約（單筆和列表）可以 commit"
   else bad "smc-docs：合規的範例契約被擋下（執行 scripts/check.sh 看原因）"; fi
   git -C "$D" update-ref refs/remotes/origin/main HEAD   # simulate this contract already merged into main
 
   sed -i.bak '/x-smc-permission:/d' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
   if blocked "$D" "smc-permission"; then ok "smc-docs：缺少 x-smc-permission 被擋下"; else bad "smc-docs：缺少 x-smc-permission 沒有被擋下"; fi
   git -C "$D" checkout -q HEAD -- "$contract"   # restore from HEAD (the index holds the broken version)
+
+  # contracts/conventions.md: problem shape, pagination of list operations, closed request bodies
+  sed -i.bak 's/required: \[title, status, code\]/required: [title, status]/' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
+  if blocked "$D" "smc-problem-shape"; then ok "smc-docs：problem 少了必填的 code 被擋下"; else bad "smc-docs：problem 少了必填的 code 沒有被擋下"; fi
+  git -C "$D" checkout -q HEAD -- "$contract"
+
+  sed -i.bak '/name: pageSize,/d' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
+  if blocked "$D" "smc-list-pagination"; then ok "smc-docs：沒有 pageSize 的列表操作被擋下"; else bad "smc-docs：沒有 pageSize 的列表操作沒有被擋下"; fi
+  git -C "$D" checkout -q HEAD -- "$contract"
+
+  # API-35: every page carries the capped total, and the cap is the same everywhere
+  sed -i.bak 's/required: \[items, totalSize, isTotalSizeCapped\]/required: [items, isTotalSizeCapped]/' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
+  if blocked "$D" "smc-list-envelope"; then ok "smc-docs：列表的回應沒有必填的 totalSize 被擋下"; else bad "smc-docs：列表的回應沒有必填的 totalSize 沒有被擋下"; fi
+  git -C "$D" checkout -q HEAD -- "$contract"
+  sed -i.bak 's/totalSize: { type: integer, minimum: 0, maximum: 10000 }/totalSize: { type: integer, minimum: 0, maximum: 20000 }/' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
+  if blocked "$D" "smc-list-envelope"; then ok "smc-docs：totalSize 的上限不是 10000 被擋下"; else bad "smc-docs：totalSize 的上限不是 10000 沒有被擋下"; fi
+  git -C "$D" checkout -q HEAD -- "$contract"
+
+  cat >> "$contract" <<YAML
+    post:
+      operationId: createSelftestItem
+      description: selftest
+      tags: [$mod]
+      x-smc-permission: $mod:write
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { name: { type: string } } } } } }
+      responses:
+        "201": { description: OK, content: { application/json: { schema: { type: object } } } }
+        "401": $problem
+        "403": $problem
+YAML
+  git -C "$D" add -A
+  if blocked "$D" "smc-request-body-closed"; then ok "smc-docs：沒有寫 additionalProperties false 的請求 body 被擋下"; else bad "smc-docs：沒有寫 additionalProperties false 的請求 body 沒有被擋下"; fi
+  git -C "$D" checkout -q HEAD -- "$contract"
 
   sed -i.bak 's/required: \[id, expiresAt\]/required: [id]/' "$contract" && rm -f "$contract.bak"; git -C "$D" add -A
   if blocked "$D" "became-optional"; then ok "smc-docs：不相容的契約變更被擋下"; else bad "smc-docs：不相容的契約變更沒有被擋下"; fi
@@ -330,6 +406,19 @@ if [[ -d "$D" && -d "$TMP/smc-backend" ]]; then
   out=$(cd "$D" && scripts/trace.sh FEAT-9999 2>&1); code=$?
   if ((code == 1)) && grep -q 'AC-9999-01' <<<"$out" && grep -q '（沒有測試）' <<<"$out"; then ok "trace.sh：找得到測試，也會標出缺測試的 AC"
   else bad "trace.sh 的結果不如預期：$(tr '\n' ' ' <<<"$out")"; fi
+  # Naming a repo limits the search to it, so one implementation can be traced on its own
+  out=$(cd "$D" && scripts/trace.sh FEAT-9999 smc-backend 2>&1); code=$?
+  if ((code == 1)) && grep -q '  smc-backend/' <<<"$out" && ! grep -q '  smc-frontend/' <<<"$out"; then ok "trace.sh：指定 repo 時只找那個 repo"
+  else bad "trace.sh 指定 repo 的結果不如預期：$(tr '\n' ' ' <<<"$out")"; fi
+  # A test that is written but not added yet is found as well; one in an ignored folder is not
+  echo 'it("AC-9999-02 selftest untracked", () => {})' > "$TMP/smc-backend/src/test/SelftestUntracked.test.ts"
+  out=$(cd "$D" && scripts/trace.sh FEAT-9999 smc-backend 2>&1); code=$?
+  rm -f "$TMP/smc-backend/src/test/SelftestUntracked.test.ts"
+  if ((code == 0)) && grep -q 'SelftestUntracked' <<<"$out"; then ok "trace.sh：還沒 git add 的測試也找得到"
+  else bad "trace.sh 找不到還沒 git add 的測試：$(tr '\n' ' ' <<<"$out")"; fi
+  out=$(cd "$D" && scripts/trace.sh FEAT-9999 selftest-no-such-repo 2>&1); code=$?
+  if ((code == 2)) && grep -q '找不到 repo' <<<"$out"; then ok "trace.sh：指定的 repo 不存在時會停下來"
+  else bad "trace.sh：指定的 repo 不存在時沒有停下來：$(tr '\n' ' ' <<<"$out")"; fi
 fi
 
 if ((AGENT)); then
