@@ -31,7 +31,7 @@ SMC 留三種紀錄，用途不同，不要混在一起：
 | LOG-12 | 不記請求和回應的內容，也不記密碼、token、session 識別碼、cookie。要指出是哪一筆資料時只記識別碼 | ASVS 16.2.5；DC-72 |
 | LOG-13 | 來自請求的值（路徑、使用者名稱）寫進 log 之前先去掉控制字元，別人才沒辦法偽造一行 log | ASVS 16.4.1 |
 | LOG-14 | 這些事件由平台記，功能的程式不用自己記，也不要另外定一套格式 | 兩套後端的 `AGENTS.md` |
-| LOG-15 | 框架替被拒絕的請求寫的 log 要關掉，由平台的事件取代。框架那一行是例外的訊息，裡面有請求的值和欄位名稱，連換行都照寫，違反 LOG-12 和 LOG-13。容器替它讀不了的請求寫的也要關掉：那一行有整行 header 連同它的值，或整個路徑連同 query | ASVS 16.2.5、16.4.1；在真的伺服器上測出來的（smc-backend #38、#44） |
+| LOG-15 | 框架替被拒絕的請求寫的 log 要關掉，由平台的事件取代。框架那一行是例外的訊息，裡面有請求的值和欄位名稱，連換行都照寫，違反 LOG-12 和 LOG-13。容器替它讀不了的請求寫的也要關掉：那一行有整行 header 連同它的值，或整個路徑連同 query。解不開的 query 是同一類：容器要到有人讀參數時才發現，那個例外沒有人處理，它就把參數的名稱和解碼之後的值寫進 log，換行也照寫；不用登入的 health 也會讀參數，所以任何人都能在 log 裡寫一行。平台在任何人讀參數之前先讀，自己回 400 | ASVS 16.2.5、16.4.1；在真的伺服器上測出來的（smc-backend #38、#44、#64） |
 
 ## 所有的 log
 
@@ -49,7 +49,7 @@ SMC 留三種紀錄，用途不同，不要混在一起：
 |---|---|---|
 | 沒有權限被拒絕 | `smc.security`：`access denied user=… method=… path=…` | `smc.security`：同樣的內容，另外帶缺少的權限 |
 | CSRF 檢查沒過 | 同上一列，沒有另外區分；使用者是那個 session 登入的人 | 框架記在 `django.security.csrf` |
-| 請求不合契約 | `smc.security`：`invalid request user=… method=… path=… reason=…`。`reason` 是例外的類別；資料庫拒絕的另外有 SQLSTATE 和功能裡送出那句 SQL 的位置。路徑被防火牆拒絕也記在這裡。框架自己的那一行已經關掉（LOG-15） | `smc.security`：`invalid request user=… method=… path=…` |
+| 請求不合契約 | `smc.security`：`invalid request user=… method=… path=… reason=…`。`reason` 是例外的類別；資料庫拒絕的另外有 SQLSTATE 和功能裡送出那句 SQL 的位置。路徑被防火牆拒絕也記在這裡。query 不照契約被平台擋下時（API-38），`reason` 是平台自己的字：`unknown-parameter`、`repeated-parameter`、`empty-value-in-a-list`、`not-a-value-of-the-enum`、`unreadable-query`，不帶參數的名稱和值。框架自己的那一行已經關掉（LOG-15） | `smc.security`：`invalid request user=… method=… path=…` |
 | 請求因為大小被拒絕 | `smc.security`：`oversized request method=… path=… reason=…`。沒有使用者：還沒看是誰送的就擋下了 | 同左 |
 | 容器讀不了的請求（請求行或 header 不合 HTTP 的規格） | 不記。這種請求到不了應用程式，平台記不到；容器原本會把讀不了的那一段寫進 log，已經關掉（LOG-15）。要看這類請求，靠 ingress 的存取紀錄 | 沒有測 |
 | 沒料到的錯誤 | `smc.security` 記狀態碼、路徑和例外的類別；例外的訊息和 stack trace 在容器的 log，訊息可能帶著資料（LOG-21） | 框架記在 `django.request`，連同 stack trace |

@@ -44,9 +44,8 @@ fi
 
 # A warning of oasdiff stops the commit like an error does (--fail-on WARN). Its warnings are the changes it cannot
 # judge, and two of them break a client here for certain: a property dropped from a request (the body is closed,
-# API-45, so a screen that still sends it is refused) and a query parameter dropped from a list (the backend ignores
-# what it does not know, so the filter of that screen stops filtering). Those are the last step of API-61: a person
-# lets them through
+# API-45) and a query parameter dropped from a list (the query takes only what the contract lists, API-38). A screen
+# that still sends either is refused. Those are the last step of API-61: a person lets them through
 echo "== 契約相容性（oasdiff，和 main 的分岔點比對）"
 base=$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main 2>/dev/null || true)
 if [[ -n "$base" ]] && ((${#contracts[@]})); then

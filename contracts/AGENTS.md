@@ -8,5 +8,6 @@
 - 錯誤回應用 `Problem`，帶穩定的 `code`，前端依 `code` 顯示訊息。平台已經回的 `code`（沒登入、沒權限、格式不合等）列在 `contracts/conventions.md`，不要重新定義。
 - 請求的 body 和它裡面巢狀的物件都寫 `additionalProperties: false`，帶了沒列的欄位後端會回 400 `request.unknown-field`；回應的 schema 不寫。請求和回應不共用同一個 schema。
 - 別人定的格式（第三方的 webhook、廠商匯出的資料、收集器轉送的原始紀錄）整包收：用 `$ref` 引用 `components.schemas.RawJson`（`type: object`、`x-smc-raw: true`，不列欄位，也不寫 `additionalProperties`），可以是 body 的一個欄位或整個 body。不列欄位的物件只有這一種寫法，SMC 自己定的格式不能用它（API-48）。
+- query 的參數只有單一的值和值的陣列，後端只收契約列出的，多帶了回 400 `request.unknown-parameter`。多個值寫成陣列，不寫 `style` 和 `explode`：用戶端重複同一個參數，一個值就是一筆，逗號不拆。`sort` 寫成一個字串（API-34、API-36、API-38）。
 - 請求裡的列舉寫 `enum`，參數的列舉要引用 `components.schemas` 裡的 schema，不直接寫在參數上；回應裡的列舉寫 `x-extensible-enum`，之後才能加值（API-43）。
 - 不相容的變更分三步：先加新的，前端改用，再刪舊的。第三步由人以 `SMC_ALLOW_BREAKING=1` 放行。刪掉請求的欄位或 query 參數也算不相容：先標 `deprecated: true` 留著，確定沒有用戶端還在送才刪（API-61）。

@@ -305,6 +305,7 @@ paths:
         - { name: pageSize, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
         - { name: pageToken, in: query, required: false, schema: { type: string } }
         - { name: zoneId, in: query, required: false, schema: { type: string } }
+        - { name: tag, in: query, required: false, schema: { type: array, maxItems: 5, items: { type: string, maxLength: 50 } } }
         - { name: kind, in: query, required: false, schema: { \$ref: '#/components/schemas/SelftestKind' } }
       responses:
         "200":
@@ -393,6 +394,19 @@ YAML
   refused "smc-free-form-is-raw-json" "不列欄位、又不是 RawJson 的物件"
   edit 's/owner: { type: object, additionalProperties: false, /owner: { type: object, /'
   refused "smc-request-object-closed" "請求裡沒有寫 additionalProperties false 的巢狀物件"
+  # API-36: a query parameter is one value or a list of values, and a list is the parameter given again
+  edit 's/name: zoneId, in: query, required: false, schema: { type: string }/name: zoneId, in: query, required: false, schema: { type: object, properties: { id: { type: string } } }/'
+  refused "smc-query-parameter-flat" "寫成物件的 query 參數"
+  edit 's/items: { type: string, maxLength: 50 } } }$/items: { type: array, items: { type: string } } } }/'
+  refused "smc-query-parameter-flat" "陣列裡還有陣列的 query 參數"
+  edit 's/name: tag, in: query, required: false, /name: tag, in: query, required: false, explode: false, /'
+  refused "smc-query-array-repeated" "用逗號分隔的陣列參數（explode false）"
+  edit 's/name: tag, in: query, required: false, /name: tag, in: query, required: false, style: pipeDelimited, /'
+  refused "smc-query-array-repeated" "不是 form 的陣列參數"
+  edit 's/name: tag, in: query, required: false, /name: tag, in: query, required: false, style: form, explode: true, /'
+  if git -C "$D" commit -qm "test: selftest explode" >/dev/null 2>&1; then ok "smc-docs：把陣列參數的預設寫出來（style form、explode true）可以 commit"
+  else bad "smc-docs：把陣列參數的預設寫出來被擋下"; fi
+  git -C "$D" reset -q --hard refs/remotes/origin/main
   # API-43: the generated backend checks an enum of a parameter only when the parameter refers to a schema
   edit "s|schema: { \\\$ref: '#/components/schemas/SelftestKind' }|schema: { type: string, enum: [plain, fancy] }|"
   refused "smc-parameter-enum-by-reference" "直接寫在參數上的列舉"
@@ -405,8 +419,8 @@ YAML
   git -C "$D" reset -q --hard refs/remotes/origin/main
 
   # API-61: what oasdiff only warns about stops the commit too. A request body is closed, so dropping one of its
-  # properties breaks the clients that still send it; a query parameter that is dropped is ignored from then on, so
-  # the filter of those clients stops filtering
+  # properties breaks the clients that still send it; a query parameter that is dropped is refused from then on
+  # (API-38), so the list of those clients stops loading
   edit '/^                color: /d';                                 refused "request-property-removed" "從請求刪掉一個欄位"
   edit '/name: zoneId,/d';                                           refused "request-parameter-removed" "從列表刪掉一個篩選參數"
   edit 's/required: \[id, expiresAt\]/required: [id]/'

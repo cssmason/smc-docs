@@ -279,6 +279,26 @@ rules:
       field: x-smc-raw
       function: truthy
 
+  smc-query-parameter-flat:
+    description: query 的參數只有單一的值和值的陣列：不放物件，陣列裡也不放物件或陣列，也不用 content 包一段 JSON。後端的平台只認得這兩種，物件會讓它不知道這個操作收哪些參數（API-36、API-38）。
+    severity: error
+    given:
+      - "$.paths..parameters[?(@ && @.in == 'query' && (@.content || (@.schema && (@.schema.type == 'object' || @.schema.properties))))]"
+      - "$.paths..parameters[?(@ && @.in == 'query' && @.schema && @.schema.items && (@.schema.items.type == 'object' || @.schema.items.type == 'array' || @.schema.items.properties))]"
+      - "$.components.parameters[?(@ && @.in == 'query' && (@.content || (@.schema && (@.schema.type == 'object' || @.schema.properties))))]"
+      - "$.components.parameters[?(@ && @.in == 'query' && @.schema && @.schema.items && (@.schema.items.type == 'object' || @.schema.items.type == 'array' || @.schema.items.properties))]"
+    then:
+      function: falsy
+
+  smc-query-array-repeated:
+    description: query 的陣列參數只有一種寫法，就是重複同一個參數：不寫 style 和 explode，要寫就寫 OpenAPI 的預設（style 是 form、explode 是 true）。後端一個值就是一筆，不拆逗號（API-36）。
+    severity: error
+    given:
+      - "$.paths..parameters[?(@ && @.in == 'query' && (@.explode === false || (@.style !== undefined && @.style !== 'form')))]"
+      - "$.components.parameters[?(@ && @.in == 'query' && (@.explode === false || (@.style !== undefined && @.style !== 'form')))]"
+    then:
+      function: falsy
+
   smc-parameter-enum-by-reference:
     description: 參數的列舉要引用 components.schemas 裡的 schema，不直接寫在參數上：直接寫的話，後端產生的程式把它當成一般的字串，不檢查（API-43）。
     severity: error
