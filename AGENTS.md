@@ -91,7 +91,7 @@ single-context：`GLOSSARY.md` 和 `docs/adr/`。
 
 ## 兩種工具
 
-主要用 Claude Code，OpenCode 也可以用，兩種工具讀同樣的檔案（smc-frontend 還沒有 Claude Code 的設定，目前只能用 OpenCode）：
+主要用 Claude Code，OpenCode 也可以用，兩種工具讀同樣的檔案，三個 repo 都一樣：
 
 - 說明寫在 `AGENTS.md`，`CLAUDE.md` 只負責把它帶進來。
 - 權限規則只寫在 `opencode.jsonc`。Claude Code 透過 `.claude/hooks/permissions.mjs` 套用同一份；改完規則執行 `node .claude/hooks/permissions.test.mjs`。這支 hook 每個 repo 是同一個檔案，要改就一起改。
