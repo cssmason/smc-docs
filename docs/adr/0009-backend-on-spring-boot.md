@@ -3,7 +3,7 @@
 後端維持 Spring Boot（2026-11-21 決定）。評估過改用 Django：兩套後端用同一份規格、同一張票、同一份契約和同一個資料庫並排做了一次實驗。照事先定好的評分表，Spring Boot 4.55 分、Django 4.40 分（滿分 5）；事先定的規則是差距不到 0.5 分就不換。
 
 - 多模組的 Spring Boot 4，模組邊界用 Spring Modulith 驗證。
-- 資料存取用 `JdbcClient` 寫 SQL，migration 是 Flyway 的 SQL 檔。
+- 資料存取用 JPA 的 entity 和 repository，migration 是 Flyway 的 SQL 檔。實驗當時是用 `JdbcClient` 寫 SQL，2026-11-21 改的，見最後一節。
 - Django 版的骨架只為了這次實驗而做，不再維護。
 
 ## 實驗怎麼做的
@@ -45,3 +45,11 @@
   - 契約先合併、功能分幾張票做時，還沒做的操作不擋編譯，呼叫它得到 404（smc-backend #30）。
 - 文件裡「兩套後端」的寫法和 Django 的欄位（`security/baseline.md`、`security/authorization.md`、`contracts/conventions.md`）之後整理掉。在那之前，Django 那一欄是 2026-11-17 的狀態，不再更新。
 - 之後要比較別的做法，可以用同一張票再跑一次：規格、契約和 28 項檢查都留著。
+
+## 2026-11-21：資料存取改用 JPA
+
+實驗做完之後，資料存取從 `JdbcClient` 改成 JPA（Hibernate 加 Spring Data JPA；smc-backend 的 ADR 0004，#65、#66）。對這份決定的影響：
+
+- **資料表和規格逐行相同，這一點不變。** 資料表仍然只由 SQL 的 migration 建立，Hibernate 不建也不改；測試啟動時拿 entity 和資料表比對（資料設計慣例 DC-86）。
+- **「用位址查網段要夾原生 SQL」不再是 Django 才有的事。** 用 JPA 一樣要在 repository 裡寫一句原生查詢。〈理由〉第二點裡的這一項，兩邊現在相同。
+- **分數是用 `JdbcClient` 量的。** 改用 JPA 之後，agent 做同一張票的時間、花費和正確性還沒有重新量。參考實作已經改成 entity 的寫法，它的 9 個 AC 測試和 20 個審查用的檢查在 CI 上都通過（smc-backend 草稿 #67）；最後一輪量測會在這個平台上再跑。

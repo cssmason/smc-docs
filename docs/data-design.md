@@ -44,7 +44,7 @@
 |---|---|---|
 | DC-30 | 會出現在 API、網址或事件裡的實體，主鍵用 `uuid`，預設值 `uuidv7()` | 新定；PoC 是用 bigint 量的 |
 | DC-31 | 只增不減的大量資料，例如觀測、稽核、outbox，主鍵用 `bigint GENERATED ALWAYS AS IDENTITY` | PoC |
-| DC-32 | 每張實體表都有 `created_at`、`updated_at`（`timestamptz NOT NULL`）和 `version`（`integer NOT NULL DEFAULT 0`）。`version` 用來做樂觀鎖，也放進事件。`updated_at` 是這一列在 SMC 被修改的時間；來源說的更新時間另外放 `source_updated_at`（DC-114）。記一次執行、不是實體的表可以不帶這三欄，目前只有 `core.ingest_run`（DC-111） | 既有；欄位名稱新定；例外是 2026-11-21 決定 |
+| DC-32 | 每張實體表都有 `created_at`、`updated_at`（`timestamptz NOT NULL`）和 `version`（`integer NOT NULL DEFAULT 0`）。`version` 用來做樂觀鎖，也放進事件。`updated_at` 是這一列在 SMC 被修改的時間；來源說的更新時間另外放 `source_updated_at`（DC-114）。兩個時間都用資料庫的時間（`now()`）：應用程式不只一台，各台的時鐘不保證一致。記一次執行、不是實體的表可以不帶這三欄，目前只有 `core.ingest_run`（DC-111） | 既有；欄位名稱新定；例外和「用資料庫的時間」是 2026-11-21 決定 |
 | DC-33 | 不做通用的軟刪除欄位。要保留歷史就用狀態欄或有效期間 | 新定 |
 | DC-34 | 受區域管轄的資料表要有 `zone_id`，或能由關聯取得；查詢一律帶入使用者的區域範圍，範圍外的情況要有測試 | 既有 |
 
@@ -146,7 +146,7 @@ SMC 的資料表自己設計。外部標準只用來對齊欄位的意義、列�
 | DC-111 | 每次匯入在 `core.ingest_run` 寫一筆：資料來源、送資料的收集器、連接器版本、對應規則版本、是不是完整清單、起訖時間、狀態，以及讀入、寫入、沒變、拒絕的筆數；收集器自己回報的讀取時間也記在這裡。開始時建立、結束時更新，失敗也留著。它記的是一次執行，不是實體：不帶 DC-32 的三個欄位，用 `started_at`、`finished_at` | 2026-11-21 決定 |
 | DC-112 | 外部資料先存成來源紀錄：一個資料來源的一個物件一筆，重複收到就更新同一筆，只留最新的內容。資料表叫 `<實體>_source_record`，放在擁有該實體的模組，主鍵用 `uuid`（DC-30）。收集器和連接器只寫來源紀錄，不直接寫實體表。每個批次收到的整批原始資料另外存到物件儲存，保留一段時間：要看過去某一天來源說了什麼，從那裡取 | 既有（資產的 `asset_source_record`）；推廣到所有外部資料、歷史怎麼留是 2026-11-21 決定；ADR 0011 |
 | DC-113 | 每張來源紀錄表都有同一組來源欄位，名稱和型別固定，見下表；唯一鍵是 `(data_source_id, source_record_id)`。對應後的值另外開欄位，由各實體的 spec 定義。core 以外的模組只存 `data_source_id` 和 `ingest_run_id`，不建外鍵（DC-14）；來源的名稱和批次的版本查 core 公開的 `pub_data_source`、`pub_ingest_run`（DC-13） | 2026-11-21 決定 |
-| DC-114 | 三種時間分開存，不互相代替。`source_updated_at` 是來源說的更新時間，來源沒給就留空。`first_seen_at`、`last_seen_at` 是 SMC 收到的時間，用 SMC 的時鐘，不用收集器回報的時間：收集器可能被入侵，時鐘也可能不準。`created_at`、`updated_at` 是這一列在 SMC 被寫入和修改的時間（DC-32）。畫面和 API 顯示「更新時間」時要寫明是哪一種 | 2026-11-21 決定；威脅模型 T-13 |
+| DC-114 | 三種時間分開存，不互相代替。`source_updated_at` 是來源說的更新時間，來源沒給就留空。`first_seen_at`、`last_seen_at` 是 SMC 收到的時間，用 SMC 的時鐘（資料庫的時間，DC-32），不用收集器回報的時間：收集器可能被入侵，時鐘也可能不準。`created_at`、`updated_at` 是這一列在 SMC 被寫入和修改的時間（DC-32）。畫面和 API 顯示「更新時間」時要寫明是哪一種 | 2026-11-21 決定；威脅模型 T-13 |
 | DC-115 | `raw` 存來源回傳的原樣，`raw_hash` 存它的 SHA-256。內容沒變時只更新 `last_seen_at` 和 `ingest_run_id`；`updated_at` 和 `version` 不動，免得每次匯入都觸發事件 | 2026-11-21 決定；DC-35 允許 `jsonb` 放原始資料 |
 | DC-116 | 不符合契約或對應失敗的資料不寫進來源紀錄，改寫進 `core.ingest_reject`，連同原因和原始內容，並計入批次的拒絕筆數。不可以默默丟掉。這張表不出現在 API，主鍵用 `bigint`（DC-31） | 2026-11-21 決定 |
 | DC-117 | 完整清單的批次結束後，這次沒出現的來源紀錄記下 `source_gone_at`，不刪除。實體要不要跟著失效，由整併規則決定 | 2026-11-21 決定；DC-33 |
