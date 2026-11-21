@@ -44,18 +44,21 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | 沒有這個操作的權限，或缺少 CSRF token | 403 | `auth.forbidden` | 兩套後端都有 |
 | 請求不合契約 | 400 | `request.invalid` | 兩套後端都有 |
 | 資料庫因為值的寫法拒絕，而資源沒有先擋下（API-23） | 400 | `request.invalid` | Spring Boot 有（smc-backend #29、#38） |
-| 路徑的寫法被防火牆拒絕：有 `//`、`;` 或編碼過的斜線。有沒有登入都一樣 | 400 | `request.invalid` | Spring Boot 有（smc-backend #38） |
+| 路徑的寫法被防火牆拒絕：有 `//` 或 `;`。有沒有登入都一樣 | 400 | `request.invalid` | Spring Boot 有（smc-backend #38） |
 | 路徑不存在 | 404 | `request.not-found` | 兩套後端都有 |
 | 操作在契約裡，但還沒有人實作 | 404 | `request.not-found` | Spring Boot 有（smc-backend #30） |
 | 方法不對 | 405 | `request.method-not-allowed` | 兩套後端都有 |
+| 容器不交給應用程式的請求：`TRACE`，`/WEB-INF`、`/META-INF` 底下的路徑。沒登入時和其他路徑一樣是 401 | 405、404 | `request.method-not-allowed`、`request.not-found` | Spring Boot 有；這些回應原本沒有安全標頭（smc-backend #44） |
 | 回應的格式談不攏 | 406 | `request.not-acceptable` | 兩套後端都有 |
-| 請求沒說自己多大：用 `Transfer-Encoding` 串流，沒有 `Content-Length` | 411 | `request.length-required` | 兩套後端都有 |
-| 請求超過平台的大小上限（API-47） | 413 | `request.too-large` | 兩套後端都有 |
+| 請求沒說自己多大：用 `Transfer-Encoding` 串流，沒有 `Content-Length`；兩個同時出現也算 | 411 | `request.length-required` | 兩套後端都有；Spring Boot 在真的伺服器上測過（smc-backend #44） |
+| 請求超過平台的大小上限（API-47）。還沒讀 body 就回；先問再送（`Expect: 100-continue`）的用戶端只會收到這個回應，不會先被叫去送 body | 413 | `request.too-large` | 兩套後端都有；Spring Boot 在真的伺服器上測過（smc-backend #44） |
 | 請求的格式不支援 | 415 | `request.unsupported-media-type` | 兩套後端都有 |
 | 版本不符（API-50） | 412 | `request.precondition-failed` | 還沒做 |
 | 沒帶 `If-Match`（API-50） | 428 | `request.precondition-required` | 還沒做 |
 | 被限流（API-73） | 429 | `request.rate-limited` | 還沒做 |
 | 沒料到的錯誤 | 5xx | `server.error` | 兩套後端都有 |
+
+**平台回不了的請求。** 請求壞到容器（Tomcat）讀不了時，容器不會把它交給應用程式，自己回 400：請求行或 header 不合 HTTP 的規格、兩個 `Content-Length` 互相矛盾、header 超過 8 KB、路徑解不開（`%zz`、編碼過的斜線）、根本不是 HTTP 的位元組。`CONNECT` 回 501，不支援的 HTTP 版本回 505。這些回應不是 problem，也沒有安全標頭，內容是一頁只有標題的 HTML：不帶伺服器的名稱和版本，不重複請求的內容，請求也不留在 log 裡。回 400 的那幾種，smc-backend #44 有測試盯著。正常的用戶端送不出這種請求。正式環境由 ingress 先擋下，回什麼在部署時定（`security/baseline.md` 待決的第 4 項）。
 
 ## 列表：分頁、排序、篩選
 

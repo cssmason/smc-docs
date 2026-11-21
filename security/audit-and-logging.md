@@ -31,7 +31,7 @@ SMC 留三種紀錄，用途不同，不要混在一起：
 | LOG-12 | 不記請求和回應的內容，也不記密碼、token、session 識別碼、cookie。要指出是哪一筆資料時只記識別碼 | ASVS 16.2.5；DC-72 |
 | LOG-13 | 來自請求的值（路徑、使用者名稱）寫進 log 之前先去掉控制字元，別人才沒辦法偽造一行 log | ASVS 16.4.1 |
 | LOG-14 | 這些事件由平台記，功能的程式不用自己記，也不要另外定一套格式 | 兩套後端的 `AGENTS.md` |
-| LOG-15 | 框架替被拒絕的請求寫的 log 要關掉，由平台的事件取代。框架那一行是例外的訊息，裡面有請求的值和欄位名稱，連換行都照寫，違反 LOG-12 和 LOG-13 | ASVS 16.2.5、16.4.1；在真的伺服器上測出來的（smc-backend #38） |
+| LOG-15 | 框架替被拒絕的請求寫的 log 要關掉，由平台的事件取代。框架那一行是例外的訊息，裡面有請求的值和欄位名稱，連換行都照寫，違反 LOG-12 和 LOG-13。容器替它讀不了的請求寫的也要關掉：那一行有整行 header 連同它的值，或整個路徑連同 query | ASVS 16.2.5、16.4.1；在真的伺服器上測出來的（smc-backend #38、#44） |
 
 ## 所有的 log
 
@@ -43,7 +43,7 @@ SMC 留三種紀錄，用途不同，不要混在一起：
 
 ## 現況
 
-2026-11-17，Spring Boot 版是 smc-backend 的 `chore/platform-limits` 分支，Django 版是建置檔 `20261117g`。Spring Boot 那一欄在 11 月 21 日更新到 smc-backend #38：那個 PR 啟動真的伺服器、用 HTTP 測過這張表的每一列。Django 版不再維護（ADR 0009），那一欄留著對照。
+2026-11-17，Spring Boot 版是 smc-backend 的 `chore/platform-limits` 分支，Django 版是建置檔 `20261117g`。Spring Boot 那一欄在 11 月 21 日更新到 smc-backend #38 和 #44：這兩個 PR 啟動真的伺服器、用 HTTP 測過這張表的每一列。Django 版不再維護（ADR 0009），那一欄留著對照。
 
 | 事件 | Spring Boot | Django |
 |---|---|---|
@@ -51,6 +51,7 @@ SMC 留三種紀錄，用途不同，不要混在一起：
 | CSRF 檢查沒過 | 同上一列，沒有另外區分；使用者是那個 session 登入的人 | 框架記在 `django.security.csrf` |
 | 請求不合契約 | `smc.security`：`invalid request user=… method=… path=… reason=…`。`reason` 是例外的類別；資料庫拒絕的另外有 SQLSTATE 和功能裡送出那句 SQL 的位置。路徑被防火牆拒絕也記在這裡。框架自己的那一行已經關掉（LOG-15） | `smc.security`：`invalid request user=… method=… path=…` |
 | 請求因為大小被拒絕 | `smc.security`：`oversized request method=… path=… reason=…`。沒有使用者：還沒看是誰送的就擋下了 | 同左 |
+| 容器讀不了的請求（請求行或 header 不合 HTTP 的規格） | 不記。這種請求到不了應用程式，平台記不到；容器原本會把讀不了的那一段寫進 log，已經關掉（LOG-15）。要看這類請求，靠 ingress 的存取紀錄 | 沒有測 |
 | 沒料到的錯誤 | `smc.security` 記狀態碼、路徑和例外的類別；例外的訊息和 stack trace 在容器的 log，訊息可能帶著資料（LOG-21） | 框架記在 `django.request`，連同 stack trace |
 | 登入、登出 | 還沒有登入功能 | 同左 |
 | 稽核紀錄 | 還沒有：`core.audit_event` 和寫入的函數還沒建 | 同左 |
