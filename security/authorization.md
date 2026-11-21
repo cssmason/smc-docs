@@ -18,7 +18,7 @@
 | AUTHZ-02 | 動作只用四個詞：`read` 讀取；`write` 建立、修改、刪除；`approve` 核准或駁回別人送出的申請；`admin` 改這個模組的設定。不夠用時先改這份文件，再寫契約 | 新定 |
 | AUTHZ-03 | 每個操作只對到一個權限，寫在契約的 `x-smc-permission`（API-70）。後端照契約檢查，不自己另外定 | `AGENTS.md` 底線 3；ASVS 8.2.1 |
 | AUTHZ-04 | 權限在後端檢查。畫面把按鈕藏起來只是方便使用者，不算控制 | ASVS 8.3.1 |
-| AUTHZ-05 | 檢查由契約產生，功能的程式不寫。由契約產生的介面，每個操作帶著 `@PreAuthorize("hasAuthority('<x-smc-permission>')")`，controller 實作介面就受它保護（見〈授權檢查由契約產生〉）。沒過由平台回 403 `auth.forbidden` 並留下紀錄。並排實驗時的寫法是每個操作自己寫一次：Spring Boot 在 controller 的方法上寫 `@PreAuthorize`，Django 在 operation 的第一行呼叫 `require_permission(request, "workflow:write")` | smc-backend 的 `AGENTS.md`；2026-11-21 決定 |
+| AUTHZ-05 | 檢查由契約產生，功能的程式不寫。由契約產生的介面，每個操作帶著 `@PreAuthorize("hasAuthority('<x-smc-permission>')")`，controller 實作介面就受它保護（見〈授權檢查由契約產生〉）。沒過由平台回 403 `auth.forbidden` 並留下紀錄 | smc-backend 的 `AGENTS.md`；2026-11-21 決定 |
 | AUTHZ-06 | 程式和契約只認權限，不認角色。不寫「是不是管理者」這種判斷；角色只是一組權限的名字，之後怎麼分組都不用改程式 | 新定 |
 | AUTHZ-07 | 權限或範圍被收回後，下一個請求就生效，不等 session 結束 | ASVS 8.3.2 |
 
@@ -49,22 +49,22 @@ SMC 用區域（zone）劃分資料：資產、規則、發現、例外都屬於
 
 | 編號 | 規則 | 依據 |
 |---|---|---|
-| AUTHZ-50 | 每個操作至少三個測試：沒登入得到 401、沒有權限得到 403、範圍外的資料得到 404（列表則是不包含，`totalSize` 也不計入）。資料不受區域管轄的操作，第三個改成 spec 寫的那條規則，例如別人的資料讀不到 | 並排實驗的評分標準；ASVS 8.2.1、8.2.2 |
+| AUTHZ-50 | 每個操作至少三個測試：沒登入得到 401、沒有權限得到 403、範圍外的資料得到 404（列表則是不包含，`totalSize` 也不計入）。資料不受區域管轄的操作，第三個改成 spec 寫的那條規則，例如別人的資料讀不到 | ASVS 8.2.1、8.2.2 |
 | AUTHZ-51 | 有職責分離或流程規則的操作，另外測違反規則的情況 | AUTHZ-20 到 AUTHZ-22 |
 | AUTHZ-52 | 被拒絕的操作不能留下副作用：測試要確認資料沒有被改 | ASVS 16.5.3 |
 
 ## 平台怎麼支援
 
-| 事情 | Spring Boot | Django |
-|---|---|---|
-| 沒登入的 401、沒權限的 403 | 平台回，功能不用處理 | 同左 |
-| 檢查權限 | 由契約產生的介面帶著 `@PreAuthorize("hasAuthority('…')")`，controller 不寫（smc-backend #57） | `require_permission(request, "…")` |
-| 權限從哪裡讀 | 還沒有登入功能。Spring Security 預設把權限存在 session 裡，之後不重讀；做登入時要改成符合 AUTHZ-07 | 每個請求從資料庫讀 |
-| 把使用者和範圍帶進交易 | `ActorContext.callAs(new Actor(id, zones), …)` | `module_transaction("<模組>", actor=…, zones=…)` |
-| 資料庫的最後一道 | 交易裡只有所屬模組的帳號，碰不到別的模組的資料表 | 同左 |
-| 測試裡當作已登入 | `@WithMockUser(username = "alice", authorities = "workflow:write")` | `sign_in("alice", permissions=["workflow:write"])` |
-| 檢查實作有沒有照契約的權限 | 部署單位的測試拿每個操作實際檢查的權限和契約比對：沒有檢查、或 controller 自己另外寫了不一樣的，都會失敗 | 契約檢查比對宣告的權限；架構測試另外確認每個操作的第一句就是 `require_permission`，而且檢查的是同一個權限 |
-| 檢查實作有沒有多出契約沒有的操作 | 同一個測試：多出來的操作會失敗；契約裡還沒做的只列出來，不算失敗 | 契約檢查，結果相同 |
+| 事情 | 做法 |
+|---|---|
+| 沒登入的 401、沒權限的 403 | 平台回，功能不用處理 |
+| 檢查權限 | 由契約產生的介面帶著 `@PreAuthorize("hasAuthority('…')")`，controller 不寫（smc-backend #57） |
+| 權限從哪裡讀 | 還沒有登入功能。Spring Security 預設把權限存在 session 裡，之後不重讀；做登入時要改成符合 AUTHZ-07 |
+| 把使用者和範圍帶進交易 | `ActorContext.callAs(new Actor(id, zones), …)` |
+| 資料庫的最後一道 | 交易裡只有所屬模組的帳號，碰不到別的模組的資料表 |
+| 測試裡當作已登入 | `@WithMockUser(username = "alice", authorities = "workflow:write")` |
+| 檢查實作有沒有照契約的權限 | 部署單位的測試拿每個操作實際檢查的權限和契約比對：沒有檢查、或 controller 自己另外寫了不一樣的，都會失敗 |
+| 檢查實作有沒有多出契約沒有的操作 | 同一個測試：多出來的操作會失敗；契約裡還沒做的只列出來，不算失敗 |
 
 ## 權限清單
 
@@ -83,7 +83,7 @@ SMC 用區域（zone）劃分資料：資產、規則、發現、例外都屬於
 - **還沒做的操作。** 契約裡有、還沒有 controller 的操作，沒有那個權限的人得到 403，有權限的人得到 404。
 - **做不到的事。** 這只處理「有沒有這個權限」。資料範圍（zone）、職責分離和流程規則（AUTHZ-10 到 AUTHZ-22）仍然由功能自己做、自己測。
 
-並排實驗時每個操作要寫兩次（契約一次、程式一次），由測試比對；Django 那一套是三次。寫兩三次本身就是多出來的工，所以當時就建議後端定案之後改成現在這樣。
+原本每個操作要寫兩次：契約一次、controller 一次，由測試比對。寫兩次本身就是多出來的工，後端定案之後改成現在這樣。
 
 ## 還沒定的事
 

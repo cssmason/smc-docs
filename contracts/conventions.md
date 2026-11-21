@@ -29,7 +29,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 |---|---|---|---|
 | API-20 | 4xx 和 5xx 一律是 `application/problem+json`，內容用契約的 `Problem`：`title`、`status`、`code` 必填，`detail`、`errors` 選填 | RFC 9457；Zalando 176 | `smc-error-problem-json`、`smc-problem-shape` |
 | API-21 | `code` 是穩定的識別字。前端依 `code` 顯示訊息，不依 `title` 或 `detail`。格式是 `<範圍>.<原因>`，小寫英文，單字之間用連字號。範圍通常是資源名稱，例如 `note.not-found`；和資源無關的用 `auth`、`request`、`server` | RFC 9457 的擴充欄位 | 審查 |
-| API-22 | 下表的 `code` 由後端的平台程式回，功能不重新定義，也不用自己產生。契約裡每個操作只要列 401 和 403（API-70），其餘平台的狀態碼不用逐一列出 | 兩套後端的平台程式 | 後端的測試 |
+| API-22 | 下表的 `code` 由後端的平台程式回，功能不重新定義，也不用自己產生。契約裡每個操作只要列 401 和 403（API-70），其餘平台的狀態碼不用逐一列出 | 後端的平台程式 | 後端的測試 |
 | API-23 | 請求不合契約（解析失敗、缺欄位、型別不對、超出契約寫的範圍）是 400 `request.invalid`；body 帶了契約沒列的欄位是 400 `request.unknown-field`，query 帶了契約沒列的參數是 400 `request.unknown-parameter`（API-38）；另外給代碼是為了讓用戶端認得出版本不同步（API-63），回應不帶那個欄位或參數的名稱。型別不對包含 JSON 的型別和契約不同：字串、數字、布林不互相轉換，`"3"` 不是數字，`3` 不是字串，帶小數的數字不是整數；`null` 不是值，欄位設成 `null`、或物件和陣列裡有 `null` 也算（API-40）。資源自己的規則不合是 422，`code` 寫出資源和原因，例如 `note.body-invalid`。資源沒有擋下、到了資料庫才因為值的寫法被拒絕時（文字不是該欄位的型別、太長、超出範圍），平台回 400 `request.invalid`，不回 500；這是最後一道，資源仍然要自己檢查 | RFC 9110 | 審查 |
 | API-24 | 「不存在」和「存在但呼叫者看不到」回同樣的 404 和同一個 `code`，不讓人從回應分辨資源存不存在 | RFC 9110 第 15.5.4 節；ASVS 8.2.2 | 審查；範圍外的情況要有測試 |
 | API-25 | 回應不帶內部細節：例外訊息、stack trace、SQL、主機名稱都不放。`detail` 可以寫給人看的原因，不放使用者送來的原文 | ASVS 16.5.1；Zalando 177 | 審查；後端的測試 |
@@ -40,27 +40,27 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 
 | 狀況 | 狀態碼 | `code` | 現況 |
 |---|---|---|---|
-| 沒登入 | 401 | `auth.unauthenticated` | 兩套後端都有 |
-| 沒有這個操作的權限，或缺少 CSRF token | 403 | `auth.forbidden` | 兩套後端都有 |
-| 請求不合契約 | 400 | `request.invalid` | 兩套後端都有 |
-| 請求的 body 帶了契約沒列的欄位（API-45） | 400 | `request.unknown-field` | Spring Boot 有（smc-backend #62）；在那之前回的是 `request.invalid` |
-| 請求的 query 帶了契約沒列的參數（API-38） | 400 | `request.unknown-parameter` | Spring Boot 有（smc-backend #64）；在那之前是忽略 |
-| query 不照契約的寫法：只收一個值的參數帶了兩次、陣列裡有空的值、列舉的值不是契約寫的那個樣子、query 解不開（API-36、API-38） | 400 | `request.invalid` | Spring Boot 有（smc-backend #64）；在那之前，前三種照樣收下，解不開的會讓 query 的內容進到 log |
-| 參數或 body 超出契約的 schema 寫的範圍：長度、大小、項數、列舉（API-32、API-43、API-47） | 400 | `request.invalid` | Spring Boot 有（smc-backend #63）；在那之前，參數超出範圍回的是 500 |
-| 資料庫因為值的寫法拒絕，而資源沒有先擋下（API-23） | 400 | `request.invalid` | Spring Boot 有（smc-backend #29、#38） |
-| 路徑的寫法被防火牆拒絕：有 `//` 或 `;`。有沒有登入都一樣 | 400 | `request.invalid` | Spring Boot 有（smc-backend #38） |
-| 路徑不存在 | 404 | `request.not-found` | 兩套後端都有 |
-| 操作在契約裡，但還沒有人實作 | 404 | `request.not-found` | Spring Boot 有（smc-backend #30） |
-| 方法不對 | 405 | `request.method-not-allowed` | 兩套後端都有 |
-| 容器不交給應用程式的請求：`TRACE`，`/WEB-INF`、`/META-INF` 底下的路徑。沒登入時和其他路徑一樣是 401 | 405、404 | `request.method-not-allowed`、`request.not-found` | Spring Boot 有；這些回應原本沒有安全標頭（smc-backend #44） |
-| 回應的格式談不攏 | 406 | `request.not-acceptable` | 兩套後端都有 |
-| 請求沒說自己多大：用 `Transfer-Encoding` 串流，沒有 `Content-Length`；兩個同時出現也算 | 411 | `request.length-required` | 兩套後端都有；Spring Boot 在真的伺服器上測過（smc-backend #44） |
-| 請求超過平台的大小上限（API-47）。還沒讀 body 就回；先問再送（`Expect: 100-continue`）的用戶端只會收到這個回應，不會先被叫去送 body | 413 | `request.too-large` | 兩套後端都有；Spring Boot 在真的伺服器上測過（smc-backend #44） |
-| 請求的格式不支援 | 415 | `request.unsupported-media-type` | 兩套後端都有 |
+| 沒登入 | 401 | `auth.unauthenticated` | 有 |
+| 沒有這個操作的權限，或缺少 CSRF token | 403 | `auth.forbidden` | 有 |
+| 請求不合契約 | 400 | `request.invalid` | 有 |
+| 請求的 body 帶了契約沒列的欄位（API-45） | 400 | `request.unknown-field` | 有（smc-backend #62）；在那之前回的是 `request.invalid` |
+| 請求的 query 帶了契約沒列的參數（API-38） | 400 | `request.unknown-parameter` | 有（smc-backend #64）；在那之前是忽略 |
+| query 不照契約的寫法：只收一個值的參數帶了兩次、陣列裡有空的值、列舉的值不是契約寫的那個樣子、query 解不開（API-36、API-38） | 400 | `request.invalid` | 有（smc-backend #64）；在那之前，前三種照樣收下，解不開的會讓 query 的內容進到 log |
+| 參數或 body 超出契約的 schema 寫的範圍：長度、大小、項數、列舉（API-32、API-43、API-47） | 400 | `request.invalid` | 有（smc-backend #63）；在那之前，參數超出範圍回的是 500 |
+| 資料庫因為值的寫法拒絕，而資源沒有先擋下（API-23） | 400 | `request.invalid` | 有（smc-backend #29、#38） |
+| 路徑的寫法被防火牆拒絕：有 `//` 或 `;`。有沒有登入都一樣 | 400 | `request.invalid` | 有（smc-backend #38） |
+| 路徑不存在 | 404 | `request.not-found` | 有 |
+| 操作在契約裡，但還沒有人實作 | 404 | `request.not-found` | 有（smc-backend #30） |
+| 方法不對 | 405 | `request.method-not-allowed` | 有 |
+| 容器不交給應用程式的請求：`TRACE`，`/WEB-INF`、`/META-INF` 底下的路徑。沒登入時和其他路徑一樣是 401 | 405、404 | `request.method-not-allowed`、`request.not-found` | 有；這些回應原本沒有安全標頭（smc-backend #44） |
+| 回應的格式談不攏 | 406 | `request.not-acceptable` | 有 |
+| 請求沒說自己多大：用 `Transfer-Encoding` 串流，沒有 `Content-Length`；兩個同時出現也算 | 411 | `request.length-required` | 有，在真的伺服器上測過（smc-backend #44） |
+| 請求超過平台的大小上限（API-47）。還沒讀 body 就回；先問再送（`Expect: 100-continue`）的用戶端只會收到這個回應，不會先被叫去送 body | 413 | `request.too-large` | 有，在真的伺服器上測過（smc-backend #44） |
+| 請求的格式不支援 | 415 | `request.unsupported-media-type` | 有 |
 | 版本不符（API-50） | 412 | `request.precondition-failed` | 還沒做 |
 | 沒帶 `If-Match`（API-50） | 428 | `request.precondition-required` | 還沒做 |
 | 被限流（API-73） | 429 | `request.rate-limited` | 還沒做 |
-| 沒料到的錯誤 | 5xx | `server.error` | 兩套後端都有 |
+| 沒料到的錯誤 | 5xx | `server.error` | 有 |
 
 **平台回不了的請求。** 請求壞到容器（Tomcat）讀不了時，容器不會把它交給應用程式，自己回 400：請求行或 header 不合 HTTP 的規格、兩個 `Content-Length` 互相矛盾、header 超過 8 KB、路徑解不開（`%zz`、編碼過的斜線）、根本不是 HTTP 的位元組。`CONNECT` 回 501，不支援的 HTTP 版本回 505。這些回應不是 problem，也沒有安全標頭，內容是一頁只有標題的 HTML：不帶伺服器的名稱和版本，不重複請求的內容，請求也不留在 log 裡。回 400 的那幾種，smc-backend #44 有測試盯著。正常的用戶端送不出這種請求。正式環境由 ingress 先擋下，回什麼在部署時定（`security/baseline.md` 待決的第 4 項）。
 
@@ -123,14 +123,14 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 |---|---|---|
 | Zalando 118、130：欄位和 query 參數用 snake_case | camelCase（API-01、API-04） | 既有決定。前端的 TypeScript 直接用契約的名稱，不用轉換 |
 | Zalando 135：不用 `/api` 當路徑開頭 | `/api/v1/`（API-01） | 既有的路徑。後端的安全基線假設畫面和 API 在同一個站台，這時要靠 `/api` 把 API 和靜態檔分開；部署方式還沒定，見下一節 |
-| Zalando 114、115：版本放在 media type，不放路徑 | 主版本放路徑（API-60） | 照 Google AIP-185。proxy 的規則和 log 直接看得到版本，兩套後端的程式產生器也都支援 |
-| Zalando 111：schema 不宣告 `additionalProperties: false` | 請求宣告，回應不宣告（API-45、API-46） | 行為和 Zalando 109 相同，都是拒絕沒見過的輸入欄位。兩套後端的請求模型由契約產生，寫進契約才擋得一致。前後端用同一版契約，新增請求欄位時後端先上線 |
+| Zalando 114、115：版本放在 media type，不放路徑 | 主版本放路徑（API-60） | 照 Google AIP-185。proxy 的規則和 log 直接看得到版本，後端的程式產生器也支援 |
+| Zalando 111：schema 不宣告 `additionalProperties: false` | 請求宣告，回應不宣告（API-45、API-46） | 行為和 Zalando 109 相同，都是拒絕沒見過的輸入欄位。後端的請求模型由契約產生，寫進契約才擋得住。前後端用同一版契約，新增請求欄位時後端先上線 |
 | Zalando 154：陣列的參數要明寫是逗號分隔（`explode: false`）還是重複（`explode: true`） | 只有重複一種，不寫就是它（API-36） | 兩種都開放的話，同一個值有兩種讀法：後端的框架原本兩種都收，`tag=a,b` 會變成兩個 tag，值裡就不能有逗號。只留 OpenAPI 的預設，前端產生的程式送的也是這一種 |
 | Zalando 240：列舉值用 UPPER_SNAKE_CASE | 小寫連字號（API-43） | 和事件名稱、錯誤 `code` 的寫法一致 |
 | Zalando 112（現行版）：可以再加值的列舉用 `examples` 列出目前的值，並在說明裡標示 | 回應的列舉寫 `x-extensible-enum`（API-43），這是同一條規則較早的寫法 | 檢查相容性的工具（oasdiff）認得它：加值不會被當成不相容，寫成 `enum` 加值就會被擋下；`examples` 工具分不出來是列舉還是範例 |
 | Zalando 144：非必要不用 UUID | 對外的識別碼一律 UUID（API-42） | 不外露流水號，跨系統也不會撞號；資料庫用依時間排序的 UUIDv7（DC-30） |
 | Google AIP-136：自訂動作寫成 `:verb` | 寫成子資源（API-02） | 照 Zalando 141，網址裡不放動詞 |
-| Google AIP-158：`pageSize` 超過上限時降為上限，不算錯誤 | 回 400（API-32） | 範圍寫在契約裡，兩套後端都由契約產生檢查；超出範圍一律拒絕，和其他參數一致 |
+| Google AIP-158：`pageSize` 超過上限時降為上限，不算錯誤 | 回 400（API-32） | 範圍寫在契約裡，後端由契約產生檢查；超出範圍一律拒絕，和其他參數一致 |
 | Zalando 254：不回總筆數；用戶端真的需要時，用 `Prefer: return=total-count` 另外要求 | 每個列表、每一頁都回，最多數到 1 萬（API-35） | 清單畫面的結果數永遠看得到（`design/patterns.md`），每個列表都用得到。Zalando 擔心的是資料變多之後計數越來越貴；數到 10,001 筆就停，成本有上限 |
 | Zalando 248：回應有 `self`、`first`、`prev`、`next`、`last` 五個游標 | 只有 `nextPageToken`（API-31） | 照 Google AIP-158。往回翻由畫面記住走過的每一頁（API-33）；`last` 要先知道總數才算得出來，游標分頁不提供。之後要讓連結直接指到中間某一頁時，加 `prevPageToken` 是相容的變更 |
 | Google AIP-154、Zalando 182：沒帶版本的修改照樣放行，或由 API 自己決定要不要支援 | 沒帶 `If-Match` 回 428（API-50） | 規則和例外被兩個人同時修改是實際的風險。RFC 6585 定義 428 就是為了避免後寫的蓋掉先寫的 |

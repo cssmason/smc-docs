@@ -43,7 +43,7 @@
   - 網段和 IP 位址有共用的型別（`io.smc.core.Cidr`、`io.smc.core.IpAddress`），功能不自己寫解析（smc-backend #28）。
   - 請求的值，JSON 的型別要和契約相同；資料庫因為值的寫法拒絕時回 400，不回 500（smc-backend #29，API-23）。
   - 契約先合併、功能分幾張票做時，還沒做的操作不擋編譯，呼叫它得到 404（smc-backend #30）。
-- 文件裡「兩套後端」的寫法和 Django 的欄位（`security/baseline.md`、`security/authorization.md`、`contracts/conventions.md`）之後整理掉。在那之前，Django 那一欄是 2026-11-17 的狀態，不再更新。
+- 文件裡「兩套後端」的寫法和 Django 的欄位都整理掉了（2026-11-21）：`security/` 的四份、`contracts/conventions.md` 和 `docs/data-design.md` 只寫現在這一套。Django 那一欄 2026-11-17 的狀態留在這些檔案的 git 歷史裡。
 - 之後要比較別的做法，可以用同一張票再跑一次：規格、契約和 28 項檢查都留著。
 
 ## 2026-11-21：資料存取改用 JPA
