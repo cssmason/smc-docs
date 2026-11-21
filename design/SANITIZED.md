@@ -26,4 +26,4 @@ ACL 範例原本是比 /24 大的網段，換成 /24 之後只是示意。
 
 ## 匯出之後改過的地方
 
-- 2026-11-21，Pagination 改成游標分頁（D-77）：拿掉頁碼，只留上一頁和下一頁；總數超過 1 萬筆時寫「超過 1 萬筆」。改了 `components/Pagination/` 的說明和 preview、`components/ExamplePage/preview.html` 的分頁列、`components/bundle.css`（拿掉頁碼才用得到的 `.smc-page-btn[aria-current="page"]` 和 `.smc-page-gap`）、FilterBar 和 BulkActionBar 的說明、`patterns.md`。設計系統 artifact 還是頁碼的版本，還沒有同步。
+- 2026-11-21，Pagination 改成游標分頁（D-122，取代 D-77 的「不回總筆數」）：拿掉頁碼，只留上一頁和下一頁；總數超過 1 萬筆時寫「超過 1 萬筆」。改了 `components/Pagination/` 的說明和 preview、`components/ExamplePage/preview.html` 的分頁列、`components/bundle.css`（拿掉頁碼才用得到的 `.smc-page-btn[aria-current="page"]` 和 `.smc-page-gap`）、FilterBar 和 BulkActionBar 的說明、`patterns.md`。設計系統 artifact 還是頁碼的版本，還沒有同步。
