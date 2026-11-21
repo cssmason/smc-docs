@@ -1,0 +1,134 @@
+# 契約慣例
+
+Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.spectral.yaml`，由 `scripts/check.sh` 執行；表格的「檢查」欄寫著規則名稱的就是。其餘靠審查。
+
+依據用的是公開、通行的來源：IETF 的 RFC、OWASP ASVS 5.0（應用程式安全驗證標準）、Zalando 的 RESTful API 指引（以下寫「Zalando」加規則編號）和 Google 的 API 改進提案（AIP）。SMC 沒有照單全收，和這些來源不同的地方列在〈和通行做法不同的地方〉，每一項都寫了理由。
+
+## 路徑與命名
+
+| 編號 | 規則 | 依據 | 檢查 |
+|---|---|---|---|
+| API-01 | 路徑以 `/api/v<主版本>/` 開頭。片段用 kebab-case、名詞複數，例如 `/exception-requests`；路徑參數用 camelCase | Zalando 129、134；參數的寫法是既有決定 | `smc-path-style` |
+| API-02 | 資源用名詞，動作用 HTTP 方法表達，網址裡不放動詞。不是增刪改查的動作，寫成子資源：`POST /exception-requests/{requestId}/approval` | Zalando 141、143 | 審查 |
+| API-03 | operationId 用 camelCase，動詞開頭：`getZone`、`createExceptionRequest`、`approveExceptionRequest`。回傳多筆的操作一律以 `list` 開頭 | 既有 | `smc-operation-id-camel` |
+| API-04 | 欄位名稱用 camelCase。布林以 `is`、`has` 開頭，時間點以 `At` 結尾 | 既有 | `smc-property-camel`、`smc-timestamp-format` |
+| API-05 | 每個操作只有一個 tag，就是模組名稱 | 既有 | `smc-single-module-tag`、`smc-tag-is-module` |
+
+## 方法與狀態碼
+
+| 編號 | 規則 | 依據 | 檢查 |
+|---|---|---|---|
+| API-10 | GET 不改變狀態。會改變狀態的操作用 POST、PUT、PATCH 或 DELETE | RFC 9110；ASVS 3.5.3 | 審查 |
+| API-11 | 建立成功回 201 和建立的資源；讀取和修改成功回 200 和資源；刪除成功回 204，沒有內容 | RFC 9110 | 審查 |
+| API-12 | 部分修改用 PATCH，內容是 JSON Merge Patch（`application/merge-patch+json`）：出現的欄位才改，`null` 表示清除 | RFC 7396 | 審查 |
+| API-13 | 要跑很久的操作回 202 和一個可以查進度的資源，不讓連線等著。格式等第一個需要的功能再定 | RFC 9110；Zalando 253 | 審查 |
+
+## 錯誤
+
+| 編號 | 規則 | 依據 | 檢查 |
+|---|---|---|---|
+| API-20 | 4xx 和 5xx 一律是 `application/problem+json`，內容用契約的 `Problem`：`title`、`status`、`code` 必填，`detail`、`errors` 選填 | RFC 9457；Zalando 176 | `smc-error-problem-json`、`smc-problem-shape` |
+| API-21 | `code` 是穩定的識別字。前端依 `code` 顯示訊息，不依 `title` 或 `detail`。格式是 `<範圍>.<原因>`，小寫英文，單字之間用連字號。範圍通常是資源名稱，例如 `note.not-found`；和資源無關的用 `auth`、`request`、`server` | RFC 9457 的擴充欄位 | 審查 |
+| API-22 | 下表的 `code` 由後端的平台程式回，功能不重新定義，也不用自己產生。契約裡每個操作只要列 401 和 403（API-70），其餘平台的狀態碼不用逐一列出 | 兩套後端的平台程式 | 後端的測試 |
+| API-23 | 請求不合契約（解析失敗、缺欄位、型別不對、超出契約寫的範圍、帶了沒列的欄位）是 400 `request.invalid`。型別不對包含 JSON 的型別和契約不同：字串、數字、布林不互相轉換，`"3"` 不是數字，`3` 不是字串，帶小數的數字不是整數；`null` 不是值，欄位設成 `null`、或物件和陣列裡有 `null` 也算（API-40）。資源自己的規則不合是 422，`code` 寫出資源和原因，例如 `note.body-invalid`。資源沒有擋下、到了資料庫才因為值的寫法被拒絕時（文字不是該欄位的型別、太長、超出範圍），平台回 400 `request.invalid`，不回 500；這是最後一道，資源仍然要自己檢查 | RFC 9110 | 審查 |
+| API-24 | 「不存在」和「存在但呼叫者看不到」回同樣的 404 和同一個 `code`，不讓人從回應分辨資源存不存在 | RFC 9110 第 15.5.4 節；ASVS 8.2.2 | 審查；範圍外的情況要有測試 |
+| API-25 | 回應不帶內部細節：例外訊息、stack trace、SQL、主機名稱都不放。`detail` 可以寫給人看的原因，不放使用者送來的原文 | ASVS 16.5.1；Zalando 177 | 審查；後端的測試 |
+| API-26 | 一次有好幾個欄位不合規則時用 `errors` 陣列，每筆有 `pointer`（JSON Pointer，指向請求裡的欄位）和 `code` | RFC 9457 的範例；RFC 6901 | 審查 |
+| API-27 | 和資源目前的狀態衝突，例如核准一張已經撤回的申請，回 409，`code` 寫出原因 | RFC 9110 | 審查 |
+
+平台回的 `code`：
+
+| 狀況 | 狀態碼 | `code` | 現況 |
+|---|---|---|---|
+| 沒登入 | 401 | `auth.unauthenticated` | 兩套後端都有 |
+| 沒有這個操作的權限，或缺少 CSRF token | 403 | `auth.forbidden` | 兩套後端都有 |
+| 請求不合契約 | 400 | `request.invalid` | 兩套後端都有 |
+| 資料庫因為值的寫法拒絕，而資源沒有先擋下（API-23） | 400 | `request.invalid` | Spring Boot 有（smc-backend #29、#38） |
+| 路徑的寫法被防火牆拒絕：有 `//` 或 `;`。有沒有登入都一樣 | 400 | `request.invalid` | Spring Boot 有（smc-backend #38） |
+| 路徑不存在 | 404 | `request.not-found` | 兩套後端都有 |
+| 操作在契約裡，但還沒有人實作 | 404 | `request.not-found` | Spring Boot 有（smc-backend #30） |
+| 方法不對 | 405 | `request.method-not-allowed` | 兩套後端都有 |
+| 容器不交給應用程式的請求：`TRACE`，`/WEB-INF`、`/META-INF` 底下的路徑。沒登入時和其他路徑一樣是 401 | 405、404 | `request.method-not-allowed`、`request.not-found` | Spring Boot 有；這些回應原本沒有安全標頭（smc-backend #44） |
+| 回應的格式談不攏 | 406 | `request.not-acceptable` | 兩套後端都有 |
+| 請求沒說自己多大：用 `Transfer-Encoding` 串流，沒有 `Content-Length`；兩個同時出現也算 | 411 | `request.length-required` | 兩套後端都有；Spring Boot 在真的伺服器上測過（smc-backend #44） |
+| 請求超過平台的大小上限（API-47）。還沒讀 body 就回；先問再送（`Expect: 100-continue`）的用戶端只會收到這個回應，不會先被叫去送 body | 413 | `request.too-large` | 兩套後端都有；Spring Boot 在真的伺服器上測過（smc-backend #44） |
+| 請求的格式不支援 | 415 | `request.unsupported-media-type` | 兩套後端都有 |
+| 版本不符（API-50） | 412 | `request.precondition-failed` | 還沒做 |
+| 沒帶 `If-Match`（API-50） | 428 | `request.precondition-required` | 還沒做 |
+| 被限流（API-73） | 429 | `request.rate-limited` | 還沒做 |
+| 沒料到的錯誤 | 5xx | `server.error` | 兩套後端都有 |
+
+**平台回不了的請求。** 請求壞到容器（Tomcat）讀不了時，容器不會把它交給應用程式，自己回 400：請求行或 header 不合 HTTP 的規格、兩個 `Content-Length` 互相矛盾、header 超過 8 KB、路徑解不開（`%zz`、編碼過的斜線）、根本不是 HTTP 的位元組。`CONNECT` 回 501，不支援的 HTTP 版本回 505。這些回應不是 problem，也沒有安全標頭，內容是一頁只有標題的 HTML：不帶伺服器的名稱和版本，不重複請求的內容，請求也不留在 log 裡。回 400 的那幾種，smc-backend #44 有測試盯著。正常的用戶端送不出這種請求。正式環境由 ingress 先擋下，回什麼在部署時定（`security/baseline.md` 待決的第 4 項）。
+
+## 列表：分頁、排序、篩選
+
+| 編號 | 規則 | 依據 | 檢查 |
+|---|---|---|---|
+| API-30 | 回傳多筆的操作一律分頁，第一版就要有；之後才加分頁是不相容的變更 | Zalando 159；Google AIP-158 | `smc-list-pagination` |
+| API-31 | 用游標分頁，不用頁碼或 offset：只能一頁一頁往後翻，不能跳到第 N 頁。query 參數是 `pageSize` 和 `pageToken`，都是選填；回應是 `{ "items": [...], "nextPageToken": "...", "totalSize": 1284, "isTotalSizeCapped": false }`，沒有下一頁就不帶 `nextPageToken` | Zalando 160、248；Google AIP-158 | `smc-list-pagination`、`smc-list-envelope` |
+| API-32 | `pageSize` 在契約寫明範圍和預設值：最小 1，上限不超過 200，預設通常是 50。超出範圍照 API-23 回 400 | Google AIP-158；Zalando 109 | `smc-list-pagination` |
+| API-33 | `pageToken` 對用戶端是不透明的字串：不能自己組，可能過期，也不保證換版之後還有效。有效期間可以重複使用：畫面回上一頁，就是把那一頁當初的請求再送一次。換了篩選或排序就從頭開始；token 無效或過期回 400 `request.invalid`。一頁的筆數可能比 `pageSize` 少，還有沒有下一頁只看 `nextPageToken` | Google AIP-158 | 審查 |
+| API-34 | 排序要穩定：預設依建立時間由新到舊，最後一定用 `id` 分出先後。開放排序時用 `sort`，逗號分隔，前面加 `-` 表示遞減，例如 `sort=-createdAt,name`；只接受契約列舉的欄位 | Zalando 137 | 審查 |
+| API-35 | 每一頁的回應都帶總筆數，最多數到 1 萬。`totalSize` 是符合篩選、而且在呼叫者資料範圍內（API-37）的筆數，0 到 10000 的整數；`isTotalSizeCapped` 是 `true` 表示實際超過 1 萬筆，這時 `totalSize` 是 10000。兩個都必填。後端數到 10,001 筆就停，不做沒有上限的計數（資料設計慣例 DC-47）。翻頁之間資料會變，筆數以最新拿到的那一頁為準。篩選面板上各選項旁邊的筆數是另一件事：另外定欄位，數字只能來自彙總表（DC-45） | Google AIP-158；資料設計慣例 DC-44、DC-45、DC-47 | `smc-list-envelope`；範圍外的資料不計入要有測試 |
+| API-36 | 篩選用 query 參數，名稱就是欄位名稱。多個值就重複同一個參數（`zoneId=a&zoneId=b`）；範圍用 `createdAfter`、`createdBefore` 這種寫法；關鍵字用 `q` | Zalando 137、236；重複參數是 OpenAPI 對陣列參數的預設 | 審查 |
+| API-37 | 資料範圍（zone）由後端依使用者套用，篩選參數只能在範圍內再縮小，不能放寬。`pageToken` 只記翻到哪裡：範圍和篩選一律以這次請求和登入的使用者為準，不從 token 取 | `AGENTS.md` 底線 3、4；ASVS 8.2.2 | 審查；範圍外的情況要有測試 |
+
+## 資料格式
+
+| 編號 | 規則 | 依據 | 檢查 |
+|---|---|---|---|
+| API-40 | JSON，UTF-8。選填欄位沒有值就不出現，不用 `null` 表示沒有；PATCH 的 `null` 是例外（API-12）。請求裡出現 `null` 由平台照 API-23 回 400，功能不用處理 | RFC 8259；Zalando 123 | 審查 |
+| API-41 | 時間點用 RFC 3339、UTC、以 `Z` 結尾；日期用 `YYYY-MM-DD`；一段時間的長度用 ISO 8601 的 duration | RFC 3339；Zalando 169、127 | `smc-timestamp-format` |
+| API-42 | 識別碼是 UUID 字串。回應不帶資料庫的流水號 | 資料設計慣例 DC-30 | 審查 |
+| API-43 | 列舉值是小寫、連字號分隔的字串。用戶端要能容忍沒見過的值，之後加值才不算破壞相容 | 寫法和事件名稱、錯誤 `code` 一致；Zalando 108、112 | 審查 |
+| API-44 | 網段寫成 CIDR 字串，例如 `203.0.113.0/24`；port 範圍寫成 `{ "from": 1, "to": 442 }` | 資料設計慣例 DC-35 | 審查 |
+| API-45 | 請求的 body 只列出允許呼叫者設定的欄位，並寫 `additionalProperties: false`；帶了沒列的欄位照 API-23 回 400，不默默丟掉。請求和回應不共用同一個 schema | ASVS 15.3.3；Zalando 109 | `smc-request-body-closed`；後端的測試 |
+| API-46 | 回應只帶用得到的欄位，schema 不寫 `additionalProperties: false`。用戶端要忽略沒見過的欄位，之後加欄位才不算破壞相容 | ASVS 15.3.1；Zalando 108、111 | 審查 |
+| API-47 | 請求裡長度不固定的欄位要寫上限：字串寫 `maxLength`，陣列寫 `maxItems`。整個請求另外有平台的上限：一般 2 MB，帶檔案（multipart）10 MB，超過回 413。欄位的上限要落在平台的上限裡面，超過欄位上限時才會照 API-23 回比較明確的 400 | OWASP API Security Top 10（2023）的 API4；ASVS 2.2.1、5.2.1 | 審查；後端的測試 |
+
+## 並行修改與重試
+
+| 編號 | 規則 | 依據 | 檢查 |
+|---|---|---|---|
+| API-50 | 可以修改的資源帶 `version`，回應用 `ETag` 標頭帶同一個值。PUT、PATCH、DELETE 要帶 `If-Match`；版本不符回 412，沒帶回 428 | RFC 9110 的條件式請求；RFC 6585；資料設計慣例 DC-32 | 審查 |
+| API-51 | 不能重複執行的 POST（會寄通知、會開單）接受 `Idempotency-Key` 標頭：同一把 key 重送，得到第一次的結果 | IETF httpapi 工作組的草案，還不是 RFC；Zalando 230 | 審查 |
+
+## 版本與相容
+
+| 編號 | 規則 | 依據 | 檢查 |
+|---|---|---|---|
+| API-60 | 主版本寫在路徑裡。同一個主版本內只做相容的變更：加操作、加選填欄位、加列舉值 | Google AIP-185；Zalando 106、107 | `check.sh` 的 oasdiff |
+| API-61 | 不相容的變更分三步：先加新的，前端改用，再刪舊的。第三步由人放行 | 既有（`contracts/AGENTS.md`） | `check.sh` 的 oasdiff |
+| API-62 | 要淘汰的操作在契約標 `deprecated: true`，回應帶 `Deprecation` 和 `Sunset` 標頭 | RFC 9745；RFC 8594；Zalando 187、189 | 審查 |
+
+## 安全
+
+| 編號 | 規則 | 依據 | 檢查 |
+|---|---|---|---|
+| API-70 | 每個操作都有 `x-smc-permission`，並列出 401 和 403 | `AGENTS.md` 底線 3；ASVS 8.2.1；Zalando 104、105 | `smc-permission`、`smc-auth-responses` |
+| API-71 | 敏感資料只放在 body 或標頭，不放在路徑和 query；路徑和 query 會留在 log 和瀏覽器的紀錄裡 | ASVS 14.2.1 | 審查 |
+| API-72 | 回應不可快取、不可被嵌入、不載入外部內容。這些標頭由後端的平台程式設定，契約不用寫 | ASVS 14.3.2、3.4.3、3.4.6 | 後端的測試 |
+| API-73 | 被限流時回 429 和 `Retry-After` 標頭 | RFC 6585；Zalando 153 | 審查 |
+
+## 和通行做法不同的地方
+
+| 通行做法 | SMC 的做法 | 理由 |
+|---|---|---|
+| Zalando 118、130：欄位和 query 參數用 snake_case | camelCase（API-01、API-04） | 既有決定。前端的 TypeScript 直接用契約的名稱，不用轉換 |
+| Zalando 135：不用 `/api` 當路徑開頭 | `/api/v1/`（API-01） | 既有的路徑。後端的安全基線假設畫面和 API 在同一個站台，這時要靠 `/api` 把 API 和靜態檔分開；部署方式還沒定，見下一節 |
+| Zalando 114、115：版本放在 media type，不放路徑 | 主版本放路徑（API-60） | 照 Google AIP-185。proxy 的規則和 log 直接看得到版本，兩套後端的程式產生器也都支援 |
+| Zalando 111：schema 不宣告 `additionalProperties: false` | 請求宣告，回應不宣告（API-45、API-46） | 行為和 Zalando 109 相同，都是拒絕沒見過的輸入欄位。兩套後端的請求模型由契約產生，寫進契約才擋得一致。前後端用同一版契約，新增請求欄位時後端先上線 |
+| Zalando 240：列舉值用 UPPER_SNAKE_CASE | 小寫連字號（API-43） | 和事件名稱、錯誤 `code` 的寫法一致 |
+| Zalando 144：非必要不用 UUID | 對外的識別碼一律 UUID（API-42） | 不外露流水號，跨系統也不會撞號；資料庫用依時間排序的 UUIDv7（DC-30） |
+| Google AIP-136：自訂動作寫成 `:verb` | 寫成子資源（API-02） | 照 Zalando 141，網址裡不放動詞 |
+| Google AIP-158：`pageSize` 超過上限時降為上限，不算錯誤 | 回 400（API-32） | 範圍寫在契約裡，兩套後端都由契約產生檢查；超出範圍一律拒絕，和其他參數一致 |
+| Zalando 254：不回總筆數；用戶端真的需要時，用 `Prefer: return=total-count` 另外要求 | 每個列表、每一頁都回，最多數到 1 萬（API-35） | 清單畫面的結果數永遠看得到（`design/patterns.md`），每個列表都用得到。Zalando 擔心的是資料變多之後計數越來越貴；數到 10,001 筆就停，成本有上限 |
+| Zalando 248：回應有 `self`、`first`、`prev`、`next`、`last` 五個游標 | 只有 `nextPageToken`（API-31） | 照 Google AIP-158。往回翻由畫面記住走過的每一頁（API-33）；`last` 要先知道總數才算得出來，游標分頁不提供。之後要讓連結直接指到中間某一頁時，加 `prevPageToken` 是相容的變更 |
+| Google AIP-154、Zalando 182：沒帶版本的修改照樣放行，或由 API 自己決定要不要支援 | 沒帶 `If-Match` 回 428（API-50） | 規則和例外被兩個人同時修改是實際的風險。RFC 6585 定義 428 就是為了避免後寫的蓋掉先寫的 |
+
+## 還沒定的事
+
+- **畫面和 API 怎麼部署。** 後端的 session cookie 設了 `SameSite` 和 `__Host-` 開頭，等於假設畫面和 API 在同一個站台。這件事還沒有寫成 ADR；如果之後要分開部署，cookie、CSRF 和 CORS 都要重新設計。
+- **欄位層級的權限。** 同一個資源裡，哪些欄位哪些人看得到（ASVS 8.2.3），等第一個有這種需求的功能。
+- **批次操作與匯出。** 一次處理多筆、下載大量資料的格式還沒定。
+- **事件與 webhook。** 對外推送不在這份慣例的範圍，見 `domains/README.md` 的領域事件。
