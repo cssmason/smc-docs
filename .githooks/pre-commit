@@ -2,7 +2,7 @@
 # smc-docs: automatic checks before each commit. Enable with: git config core.hooksPath .githooks
 # Harness files (guardrails, checks, config, dependencies) are committed by a person only (D-47).
 # An agent whose edit was refused must not route around it through the shell; this catches it at commit time.
-harness='(^|/)scripts/|^\.githooks/|^\.github/workflows/|^\.gitlab-ci\.yml$|^azure-pipelines\.yml$|^\.agents/|^skills-lock\.json$|^\.spectral\.yaml$|^docs/agents/|(^|/)(opencode\.jsonc|AGENTS\.md)$'
+harness='(^|/)scripts/|^\.githooks/|^\.github/workflows/|^\.gitlab-ci\.yml$|^azure-pipelines\.yml$|^\.agents/|^skills-lock\.json$|^\.spectral\.yaml$|^tools/|^docs/agents/|(^|/)(opencode\.jsonc|AGENTS\.md)$'
 if [[ "${SMC_ALLOW_HARNESS:-}" != 1 ]]; then
   changed=$(git diff --cached --name-only | grep -E "$harness" || true)
   if [[ -n "$changed" ]]; then
