@@ -41,12 +41,14 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | 狀況 | 狀態碼 | `code` | 現況 |
 |---|---|---|---|
 | 沒登入 | 401 | `auth.unauthenticated` | 有 |
-| 已登入，但沒有這個操作的權限，或缺少 CSRF token | 403 | `auth.forbidden` | 有。沒登入的寫入一律是上一列的 401，帶不帶 token 都一樣（smc-backend #69） |
+| 已登入，但沒有這個操作的權限，或缺少 CSRF token | 403 | `auth.forbidden` | 有。沒登入的寫入一律是上一列的 401，帶不帶 token 都一樣（smc-backend #69）。沒有權限時，平台不先檢查請求的內容：請求合不合契約，回應都是這一列（smc-backend #70） |
 | 請求不合契約 | 400 | `request.invalid` | 有 |
 | 請求的 JSON 裡，同一個物件的名稱出現兩次（API-40） | 400 | `request.invalid` | 有（smc-backend #68）；在那之前，後面的蓋掉前面的 |
 | 請求的 body 帶了契約沒列的欄位（API-45） | 400 | `request.unknown-field` | 有（smc-backend #62）；在那之前回的是 `request.invalid` |
 | 請求的 query 帶了契約沒列的參數（API-38） | 400 | `request.unknown-parameter` | 有（smc-backend #64）；在那之前是忽略 |
 | query 不照契約的寫法：只收一個值的參數帶了兩次、陣列裡有空的值、列舉的值不是契約寫的那個樣子、query 解不開（API-36、API-38） | 400 | `request.invalid` | 有（smc-backend #64）；在那之前，前三種照樣收下，解不開的會讓 query 的內容進到 log |
+| 參數裡有 NUL（`%00`），query 和表單都算；表單欄位的名稱有控制字元（API-38） | 400 | `request.invalid` | 有（smc-backend #71）；在那之前照樣收下，到了資料庫才被拒絕 |
+| 帶檔案的請求（multipart）拆不開 | 400 | `request.invalid` | 有（smc-backend #70）；在那之前是 500，而且任何路徑都一樣 |
 | 參數或 body 超出契約的 schema 寫的範圍：長度、大小、項數、列舉（API-32、API-43、API-47） | 400 | `request.invalid` | 有（smc-backend #63）；在那之前，參數超出範圍回的是 500 |
 | 資料庫因為值的寫法拒絕，而資源沒有先擋下（API-23） | 400 | `request.invalid` | 有（smc-backend #29、#38） |
 | 路徑的寫法被防火牆拒絕：有 `//` 或 `;`。有沒有登入都一樣 | 400 | `request.invalid` | 有（smc-backend #38） |
@@ -65,6 +67,8 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 
 **平台回不了的請求。** 請求壞到容器（Tomcat）讀不了時，容器不會把它交給應用程式，自己回 400：請求行或 header 不合 HTTP 的規格、兩個 `Content-Length` 互相矛盾、header 超過 8 KB、路徑解不開（`%zz`、編碼過的斜線）、根本不是 HTTP 的位元組。`CONNECT` 回 501，不支援的 HTTP 版本回 505。這些回應不是 problem，也沒有安全標頭，內容是一頁只有標題的 HTML：不帶伺服器的名稱和版本，不重複請求的內容，請求也不留在 log 裡。回 400 的那幾種，smc-backend #44 有測試盯著。正常的用戶端送不出這種請求。正式環境由 ingress 先擋下，回什麼在部署時定（`security/baseline.md` 待決的第 4 項）。
 
+**回答的先後。** 一個請求有好幾個地方不對時，平台照這個順序回第一個：容器讀不了的（上一段）；路徑被防火牆拒絕；大小（413、411）；沒登入（401）；寫入缺 CSRF token（403）；路徑、方法、格式（404、405、406、415）；沒有這個操作的權限（403）；請求不合契約（400）；最後才輪到資源自己的規則（422、409）。所以測 401 和 403 時不用準備合契約的請求；沒有權限的人看不出請求哪裡寫錯，但分得出路徑存不存在。順序來自平台各層的先後；大小先於登入、登入先於 CSRF token、權限先於請求的內容這三段，在真的伺服器上測過（smc-backend #44、#69、#70）。
+
 ## 列表：分頁、排序、篩選
 
 | 編號 | 規則 | 依據 | 檢查 |
@@ -77,7 +81,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | API-35 | 每一頁的回應都帶總筆數，最多數到 1 萬。`totalSize` 是符合篩選、而且在呼叫者資料範圍內（API-37）的筆數，0 到 10000 的整數；`isTotalSizeCapped` 是 `true` 表示實際超過 1 萬筆，這時 `totalSize` 是 10000。兩個都必填。後端數到 10,001 筆就停，不做沒有上限的計數（資料設計慣例 DC-47）。翻頁之間資料會變，筆數以最新拿到的那一頁為準。篩選面板上各選項旁邊的筆數是另一件事：另外定欄位，數字只能來自彙總表（DC-45） | Google AIP-158；資料設計慣例 DC-44、DC-45、DC-47 | `smc-list-envelope`；範圍外的資料不計入要有測試 |
 | API-36 | 篩選用 query 參數，名稱就是欄位名稱。query 的參數只有單一的值和值的陣列，不放物件。多個值就重複同一個參數（`zoneId=a&zoneId=b`）：契約把它寫成陣列，不寫 `style` 和 `explode`（OpenAPI 的預設就是重複）。一個值就是一筆，逗號是值的一部分，不會被拆開；空的值不收。範圍用 `createdAfter`、`createdBefore` 這種寫法；關鍵字用 `q` | Zalando 137、236；重複參數是 OpenAPI 對陣列參數的預設（`style: form`、`explode: true`） | `smc-query-parameter-flat`、`smc-query-array-repeated`；後端的測試（契約探針） |
 | API-37 | 資料範圍（zone）由後端依使用者套用，篩選參數只能在範圍內再縮小，不能放寬。`pageToken` 只記翻到哪裡：範圍和篩選一律以這次請求和登入的使用者為準，不從 token 取 | `AGENTS.md` 底線 3、4；ASVS 8.2.2 | 審查；範圍外的情況要有測試 |
-| API-38 | query 只收契約列出的參數。多帶了沒列的參數回 400 `request.unknown-parameter`，回應不帶那個參數的名稱：打錯名稱的篩選不會變成沒有篩選，畫面和後端的版本不同步也看得出來（API-63）。只收一個值的參數帶了兩次回 400 `request.invalid`，不取第一個，也不接起來。列舉只認契約寫的值，大小寫不同、前後多了空白都不算（API-43），路徑裡的列舉也一樣。單一值的參數帶了但沒有值（`kind=`）等於沒帶。這些由平台擋下，功能不用自己寫 | 2026-11-21 決定；Zalando 109；ASVS 15.3.7（同一個參數從好幾個地方來） | 後端的測試（契約探針、`RealServerTests`） |
+| API-38 | query 只收契約列出的參數。多帶了沒列的參數回 400 `request.unknown-parameter`，回應不帶那個參數的名稱：打錯名稱的篩選不會變成沒有篩選，畫面和後端的版本不同步也看得出來（API-63）。只收一個值的參數帶了兩次回 400 `request.invalid`，不取第一個，也不接起來。列舉只認契約寫的值，大小寫不同、前後多了空白都不算（API-43），路徑裡的列舉也一樣。單一值的參數帶了但沒有值（`kind=`）等於沒帶。參數裡有 NUL（`%00`）回 400 `request.invalid`；其他控制字元平台不擋，要擋就在契約寫 `pattern`：搜尋的關鍵字可能帶著貼進來的 tab（2026-11-22 決定）。這些由平台擋下，功能不用自己寫 | 2026-11-21 決定；Zalando 109；ASVS 15.3.7（同一個參數從好幾個地方來） | 後端的測試（契約探針、`RealServerTests`） |
 
 ## 資料格式
 
@@ -91,7 +95,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | API-45 | 請求的 body 只列出允許呼叫者設定的欄位，並寫 `additionalProperties: false`，裡面巢狀的物件也一樣；帶了沒列的欄位照 API-23 回 400，不默默丟掉。請求和回應不共用同一個 schema。這條管的是 SMC 自己定的格式；別人定的格式見 API-48 | ASVS 15.3.3；Zalando 109 | `smc-request-body-closed`、`smc-request-object-closed`；後端的測試 |
 | API-46 | 回應只帶用得到的欄位，schema 不寫 `additionalProperties: false`。用戶端要忽略沒見過的欄位，之後加欄位才不算破壞相容 | ASVS 15.3.1；Zalando 108、111 | 審查 |
 | API-47 | 請求裡長度不固定的欄位要寫上限：字串寫 `maxLength`，陣列寫 `maxItems`。整個請求另外有平台的上限：一般 2 MB，帶檔案（multipart）10 MB，超過回 413。欄位的上限要落在平台的上限裡面，超過欄位上限時才會照 API-23 回比較明確的 400 | OWASP API Security Top 10（2023）的 API4；ASVS 2.2.1、5.2.1 | 審查；後端的測試 |
-| API-48 | 別人定的格式整包收，不看裡面有哪些欄位、是什麼型別：第三方的 webhook、廠商匯出的資料、收集器轉送的原始紀錄。契約用共用的 schema `RawJson` 表示這一段（`type: object`、`x-smc-raw: true`，不列欄位，也不寫 `additionalProperties`：不寫就是都收，寫了後端的程式產生器會把它當成 map），用 `$ref` 引用；它可以是 body 裡的一個欄位，也可以是整個 body，回應要把原文送回去時也用它。不列欄位、什麼都收的物件只有這一種寫法：其他的物件要列出欄位，或寫成值有型別的 map。平台對這一段不做 API-23、API-40、API-45 的檢查，多出來的欄位和 `null` 都收（只有名稱重複照樣不收：重複的名稱本來就留不住，只會剩最後一個），後端拿到的是整棵 JSON，而且一定是物件：陣列、字串、數字和 `null` 是 400。原文照樣保存，轉成 SMC 的欄位在對應的程式裡做，每個來源有自己的測試。大小仍然受 API-47 的上限管。SMC 自己定的格式不能用它來躲檢查：畫面送的請求、收集器包在原始紀錄外面的那一層，都照 API-45 | 2026-11-21 決定；Zalando 109（不拒絕沒見過的欄位時，要寫明怎麼處理） | `smc-request-body-closed`、`smc-raw-json-name`、`smc-raw-json-shape`、`smc-raw-json-by-reference`、`smc-free-form-is-raw-json`；後端的測試（契約探針） |
+| API-48 | 別人定的格式整包收，不看裡面有哪些欄位、是什麼型別：第三方的 webhook、廠商匯出的資料、收集器轉送的原始紀錄。契約用共用的 schema `RawJson` 表示這一段（`type: object`、`x-smc-raw: true`，不列欄位，也不寫 `additionalProperties`：不寫就是都收，寫了後端的程式產生器會把它當成 map），用 `$ref` 引用；它可以是 body 裡的一個欄位，也可以是整個 body，回應要把原文送回去時也用它。不列欄位、什麼都收的物件只有這一種寫法：其他的物件要列出欄位，或寫成值有型別的 map。平台對這一段不做 API-23、API-40、API-45 的檢查，多出來的欄位和 `null` 都收（只有名稱重複照樣不收：重複的名稱本來就留不住，只會剩最後一個；2026-11-22 決定維持），後端拿到的是整棵 JSON，而且一定是物件：陣列、字串、數字和 `null` 是 400。原文照樣保存，轉成 SMC 的欄位在對應的程式裡做，每個來源有自己的測試。大小仍然受 API-47 的上限管。SMC 自己定的格式不能用它來躲檢查：畫面送的請求、收集器包在原始紀錄外面的那一層，都照 API-45 | 2026-11-21 決定；Zalando 109（不拒絕沒見過的欄位時，要寫明怎麼處理） | `smc-request-body-closed`、`smc-raw-json-name`、`smc-raw-json-shape`、`smc-raw-json-by-reference`、`smc-free-form-is-raw-json`；後端的測試（契約探針） |
 
 ## 並行修改與重試
 

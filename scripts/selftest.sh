@@ -262,6 +262,7 @@ if [[ -d "$D" ]]; then
     mcase '/^| 7\.2\.4 | /s/| 還沒 |/| 有 |/' "〈總覽〉的「有」" "改了現況、沒改總覽"
     mcase 's/7\.2\.4、//' "沒有列在〈缺口〉：7.2.4" "還沒做的一條不在缺口裡"
     mcase '/^| 7\.2\.4 | /s/SEC-12/SEC-999/' "引用了 SEC-999" "引用不存在的規則"
+    mcase '/^| 7\.2\.4 | /s/| 還沒 |/| 不做 |/' "決定不做的要寫是哪一天決定的" "寫了不做、沒有寫哪一天決定"
   fi
 
   # D-47: a commit touching harness files needs a person (SMC_ALLOW_HARNESS=1)

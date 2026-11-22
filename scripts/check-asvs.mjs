@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Keeps security/asvs-l3.md true to itself. Run from the root of smc-docs (scripts/check.sh does):
 //   - every requirement of tools/asvs/5.0.0.tsv has exactly one row, in the same order, at the same level
-//   - a row has an owner and one of the ten states
+//   - a row has an owner and one of the eleven states
+//   - a row that says "decided not to do" says on which day that was decided
 //   - the numbers under 〈總覽〉 are the numbers of the rows
 //   - a rule that is cited (SEC-, AUTHZ-, LOG-, T-, API-, DC-, ADR) exists where such rules are kept
 //   - what is not done yet is listed under 〈缺口〉, and nothing that is done or does not apply is listed there
@@ -9,7 +10,7 @@ import { readFileSync, readdirSync } from "node:fs";
 
 const MATRIX = "security/asvs-l3.md";
 const CANON = "tools/asvs/5.0.0.tsv";
-const STATES = ["有", "有，沒測", "部分", "審查", "每張票", "還沒", "沒有規則", "待確認", "外部", "不適用"];
+const STATES = ["有", "有，沒測", "部分", "審查", "每張票", "還沒", "沒有規則", "待確認", "外部", "不做", "不適用"];
 const OWNERS = new Set(["平台", "契約", "功能", "前端", "基礎設施", "身分提供者", "流程"]);
 const NOT_A_GAP = new Set(["有", "不適用"]);
 const ALWAYS_A_GAP = new Set(["還沒", "沒有規則"]);
@@ -61,13 +62,16 @@ for (const line of section("逐條對照").split("\n")) {
     say(`${row[0]}：這一列要有 7 格（編號、級、要求、誰負責、現況、依據、說明），現在是 ${row.length} 格`);
     continue;
   }
-  const [id, level, topic, owner, state] = row;
+  const [id, level, topic, owner, state, , note] = row;
   rows.push({ id, level, state });
   if (!levelOf.has(id)) say(`${id}：${CANON} 沒有這個編號`);
   else if (levelOf.get(id) !== level) say(`${id}：級別寫 ${level}，${CANON} 是 ${levelOf.get(id)}`);
   if (!topic) say(`${id}：「要求」是空的`);
   if (!STATES.includes(state)) say(`${id}：現況只能是 ${STATES.join("、")}，現在是「${state}」`);
   if (state === "不適用" ? owner !== "" : owner === "") say(`${id}：不適用的不寫「誰負責」，其他的都要寫`);
+  if (state === "不做" && !/\d{4}-\d{2}-\d{2} 決定不做/.test(note)) {
+    say(`${id}：決定不做的要寫是哪一天決定的，「說明」裡要有「<日期> 決定不做」，後面接理由`);
+  }
   for (const who of owner.split("、").filter(Boolean)) {
     if (!OWNERS.has(who)) say(`${id}：「誰負責」只能是 ${[...OWNERS].join("、")}，現在有「${who}」`);
   }
