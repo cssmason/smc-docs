@@ -3,6 +3,9 @@
 // the component pages of this repo, and checks that those files agree with each other. Run from the root of smc-docs:
 //   node scripts/book.mjs --check      only the checks; exit 1 when one fails (scripts/check.sh runs this)
 //   node scripts/book.mjs [--out F]    the checks, then the page (default build/smc-book.html)
+//   node scripts/book.mjs --artifact   the same page with the part that only works inside a Claude artifact
+// The page is also where a discussion is written down: every item takes a conclusion, the conclusions leave the
+// browser as a file of discussions/, and the next build shows them where they belong.
 // Node.js only, no packages: the page has to build on a machine that reaches no registry, and it loads nothing from
 // outside when it is opened.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from "node:fs";
@@ -33,6 +36,11 @@ const PAGE_SECTIONS = [
 ];
 const PAGE_STATES = ["草稿", "討論中", "可以轉規格", "已轉規格"];
 const BLOCKS = ["規格", "開發", "之後"];
+const DISCUSSIONS = "discussions";
+const VERDICTS = ["同意", "要改", "不做", "延後", "還要再問", "記下"];
+const ADD_KINDS = ["資料來源", "功能", "題目", "其他"];
+const ADD_ANYWHERE = "全部";
+const ARTIFACT = process.argv.includes("--artifact");
 
 const problems = [];
 const say = (text) => problems.push(text);
@@ -332,7 +340,28 @@ function readPage(file) {
   const decisions = (firstTable(sections.get("決定紀錄")) ?? { rows: [] }).rows.map((r) => ({
     id: r["編號"], date: r["日期"], question: r["題目"], decision: r["決定"], by: r["誰決定"], rejected: r["沒選的"],
   }));
-  return { file, title, head, code, sections, capabilities, questions, decisions, lead: (sections.get("") ?? []).filter((b) => b.type !== "table") };
+  const sourceTable = firstTable(sections.get("資料來源")) ?? { headers: [], rows: [] };
+  const sources = sourceTable.rows.map((r) => ({ id: r["編號"] ?? "", what: r["資料"] ?? "", row: r }));
+  const entities = [...sectionsAt(sections.get("資料模型") ?? [], 3).keys()].map((t) => (/`([^`]+)`/.exec(t) ?? [])[1]).filter(Boolean);
+  return {
+    file, title, head, code, sections, capabilities, questions, decisions, sources, sourceHeaders: sourceTable.headers, entities,
+    lead: (sections.get("") ?? []).filter((b) => b.type !== "table"),
+  };
+}
+
+// The records of discussions: what was concluded about which item, with whom and when, and where it went afterwards
+function readDiscussions() {
+  if (!existsSync(DISCUSSIONS)) return [];
+  const cell = (text) => String(text ?? "").replace(/<br\s*\/?>/g, "\n").trim();
+  return readdirSync(DISCUSSIONS).filter((n) => n.endsWith(".md") && n !== "README.md").sort().map((name) => {
+    const file = join(DISCUSSIONS, name);
+    const blocks = parseBlocks(read(file), file);
+    const sections = sectionsAt(blocks, 2);
+    const row = (r, n, first) => ({ n: n + 1, ...first, text: cell(r["內容"]), who: (r["和誰談"] ?? "").trim(), date: (r["日期"] ?? "").trim(), done: cell(r["處理"]) });
+    const notes = (firstTable(sections.get("結論")) ?? { rows: [] }).rows.map((r, n) => row(r, n, { target: (r["項目"] ?? "").replace(/`/g, "").trim(), verdict: (r["結論"] ?? "").trim() }));
+    const added = (firstTable(sections.get("新增的項目")) ?? { rows: [] }).rows.map((r, n) => row(r, n, { owner: (r["元件"] ?? "").replace(/`/g, "").trim(), kind: (r["種類"] ?? "").trim() }));
+    return { file, name: name.replace(/\.md$/, ""), title: blocks.find((b) => b.type === "heading" && b.level === 1)?.text ?? name, notes, added };
+  });
 }
 
 function readTokens() {
@@ -385,6 +414,8 @@ const architecture = readArchitecture();
 const adrs = readAdrs();
 const rules = readRules();
 const pages = readPages();
+const discussions = readDiscussions();
+const recordQuestions = new Map(); // the open questions of the project records, when a records folder is given
 
 const stageOf = new Map(roadmap.stages.map((s) => [s.id, s]));
 const milestoneOf = new Map(roadmap.milestones.map((m) => [m.id, m]));
@@ -563,6 +594,8 @@ function checkPages() {
       if (!milestoneOf.has(k.milestone)) say(`${p.file}：${k.id} 的里程碑「${k.milestone}」不存在`);
     }
     for (const f of c.features) if (!p.capabilities.some((k) => k.features.includes(f))) say(`${p.file}：涵蓋的 ${f} 沒有任何一件〈看得到和做得到的事〉`);
+    if (p.sources.length && !p.sourceHeaders.includes("編號")) say(`${p.file}：〈資料來源〉的表第一欄要是「編號」，${p.code}-S01 起`);
+    else for (const src of p.sources) own(src.id, "S");
     for (const q of p.questions) {
       own(q.id, "Q");
       if (!q.audience.length) say(`${p.file}：${q.id} 沒有寫找誰`);
@@ -585,7 +618,7 @@ function checkPages() {
 function checkReferences() {
   const files = [ROADMAP, MODULES, ARCHITECTURE, PAGE_RULES, ...pages.map((p) => p.file)];
   const known = new Set([...baseOf.keys(), ...issueOf.keys(), ...milestoneOf.keys()]);
-  for (const p of pages) for (const x of [...p.capabilities, ...p.questions, ...p.decisions]) known.add(x.id);
+  for (const p of pages) for (const x of [...p.capabilities, ...p.questions, ...p.decisions, ...p.sources]) known.add(x.id);
   for (const file of files) {
     const text = read(file).replace(/```[\s\S]*?```/g, "");
     for (const id of new Set(idsIn(text, /\b(?:AUTHZ|DC|SEC|API|LOG)-\d{1,3}\b/g))) if (!rules.has(id)) say(`${file}：引用了 ${id}，${RULE_HOMES[id.split("-")[0]]} 沒有這一條`);
@@ -593,9 +626,59 @@ function checkReferences() {
       if (!/smc-backend 的 $/.test(text.slice(0, text.indexOf(m)).slice(-14)) && !adrs.some((a) => a.number === m.slice(4))) say(`${file}：引用了 ${m}，${ADR_DIR} 沒有這一份`);
     }
     for (const id of new Set(featureIdsIn(text))) if (!features.has(id)) say(`${file}：引用了 ${id}，功能清單沒有`);
-    for (const id of new Set(idsIn(text, /\b(?:BASE-\d{2}|X-\d{2}|(?:MVP|P2|P3)-\d{1,2}|[A-Z]{3,8}-[CQD]\d{2})\b/g))) if (!known.has(id)) say(`${file}：引用了 ${id}，找不到它`);
-    for (const m of text.matchAll(/`((?:docs|security|domains|product|design|contracts|scripts|specs)\/[A-Za-z0-9_./<>-]+)`/g)) {
+    for (const id of new Set(idsIn(text, /\b(?:BASE-\d{2}|X-\d{2}|(?:MVP|P2|P3)-\d{1,2}|[A-Z]{3,8}-[CQDS]\d{2})\b/g))) if (!known.has(id)) say(`${file}：引用了 ${id}，找不到它`);
+    for (const m of text.matchAll(/`((?:docs|security|domains|product|design|contracts|scripts|specs|discussions)\/[A-Za-z0-9_./<>-]+)`/g)) {
       if (!/[<>]/.test(m[1]) && !existsSync(m[1])) say(`${file}：寫到 ${m[1]}，這個 repo 沒有這個檔案`);
+    }
+  }
+}
+
+// What a conclusion of a discussion can be about
+function talkTargets() {
+  const set = new Set([...milestoneOf.keys(), ...issueOf.keys(), ...baseOf.keys(), ...features.keys(), ...componentOf.keys()]);
+  for (const c of roadmap.components) for (const title of PAGE_SECTIONS) set.add(`${c.code}#${title}`);
+  for (const p of pages) {
+    for (const x of [...p.capabilities, ...p.questions, ...p.sources]) set.add(x.id);
+    for (const e of p.entities) set.add(e);
+  }
+  for (const r of architecture.selection) set.add(`選型#${r["題目"]}`);
+  return set;
+}
+
+function checkDiscussions() {
+  const valid = talkTargets();
+  const optionsOf = new Map();
+  for (const p of pages) for (const q of p.questions) optionsOf.set(q.id, q.options.length);
+  for (const x of roadmap.issues) optionsOf.set(x.id, Math.max(1, String(x.options).split(/(?=[①②③④⑤⑥⑦⑧⑨])/).filter((t) => t.trim()).length));
+  const decided = new Set(pages.flatMap((p) => p.decisions.map((d) => d.id)));
+  const seen = new Set();
+  const common = (where, r) => {
+    if (!r.who) say(`${where}：沒有寫和誰談`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) say(`${where}：日期要寫成 2026-11-22`);
+    for (const id of idsIn(r.done, /\b[A-Z]{3,8}-D\d{2}\b/g)) if (!decided.has(id)) say(`${where}：「處理」寫的 ${id} 不在任何元件頁的〈決定紀錄〉`);
+    const key = JSON.stringify([r.target ?? r.owner, r.verdict ?? r.kind, r.text, r.who, r.date]);
+    if (seen.has(key)) say(`${where}：和另一列一模一樣，是不是同一場討論匯出了兩次`);
+    seen.add(key);
+  };
+  for (const d of discussions) {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(d.name)) say(`${d.file}：檔名只用小寫英文、數字和連字號，例如 2026-11-25-network.md`);
+    if (!d.notes.length && !d.added.length) say(`${d.file}：沒有任何結論，也沒有新增的項目`);
+    for (const r of d.notes) {
+      const where = `${d.file}〈結論〉第 ${r.n} 列`;
+      if (!valid.has(r.target) && !recordQuestions.has(r.target)) say(`${where}：找不到「${r.target}」。可以寫里程碑、功能、地基和問題的編號，元件的代碼，元件頁裡的編號和資料表，「代碼#章節」和「選型#題目」`);
+      const pick = /^選 (\d+)$/.exec(r.verdict);
+      if (pick && !optionsOf.has(r.target)) say(`${where}：「${r.verdict}」只能用在有選項的題目`);
+      else if (pick && (Number(pick[1]) < 1 || Number(pick[1]) > optionsOf.get(r.target))) say(`${where}：${r.target} 沒有第 ${pick[1]} 個選項`);
+      else if (!pick && !VERDICTS.includes(r.verdict)) say(`${where}：結論「${r.verdict}」要是 ${VERDICTS.join("、")}，或「選 1」這種寫法`);
+      if (r.verdict === "記下" && !r.text) say(`${where}：寫「記下」卻沒有內容`);
+      common(where, r);
+    }
+    for (const a of d.added) {
+      const where = `${d.file}〈新增的項目〉第 ${a.n} 列`;
+      if (!componentOf.has(a.owner) && a.owner !== ADD_ANYWHERE) say(`${where}：元件「${a.owner}」不在路線圖的〈元件〉表（不屬於哪個元件就寫「${ADD_ANYWHERE}」）`);
+      if (!ADD_KINDS.includes(a.kind)) say(`${where}：種類「${a.kind}」要是 ${ADD_KINDS.join("、")}`);
+      if (!a.text) say(`${where}：沒有內容`);
+      common(where, a);
     }
   }
 }
@@ -604,6 +687,7 @@ checkFeaturesAndModules();
 checkRoadmap();
 checkPages();
 checkReferences();
+checkDiscussions();
 
 if (problems.length) {
   for (const p of [...new Set(problems)]) console.log(`✗ ${p}`);
@@ -611,7 +695,8 @@ if (problems.length) {
   process.exit(1);
 }
 const openQuestions = pages.flatMap((p) => p.questions).filter((q) => !q.decision);
-console.log(`✓ ${features.size} 個功能、${modules.size} 個模組、${roadmap.milestones.length} 個里程碑、${roadmap.components.length} 個元件（${pages.length} 頁寫了）、${openQuestions.length} 題還沒定`);
+const talked = discussions.reduce((n, d) => n + d.notes.length + d.added.length, 0);
+console.log(`✓ ${features.size} 個功能、${modules.size} 個模組、${roadmap.milestones.length} 個里程碑、${roadmap.components.length} 個元件（${pages.length} 頁寫了）、${openQuestions.length} 題還沒定${discussions.length ? `、${discussions.length} 份討論紀錄（${talked} 筆）` : ""}`);
 if (process.argv.includes("--check")) process.exit(0);
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -628,7 +713,7 @@ const mention = (target, owner) => {
 };
 
 const REF = new RegExp(
-  `\\b(?:(?:${AREAS.join("|")})-\\d{2}|(?:MVP|P2|P3)-\\d{1,2}|BASE-\\d{2}|X-\\d{2}|[A-Z]{3,8}-[CQD]\\d{2}|(?:AUTHZ|DC|SEC|API|LOG)-\\d{1,3}|ADR \\d{4})\\b`,
+  `\\b(?:(?:${AREAS.join("|")})-\\d{2}|(?:MVP|P2|P3)-\\d{1,2}|BASE-\\d{2}|X-\\d{2}|[A-Z]{3,8}-[CQDS]\\d{2}|(?:AUTHZ|DC|SEC|API|LOG)-\\d{1,3}|ADR \\d{4})\\b`,
   "g",
 );
 
@@ -650,6 +735,8 @@ function target(id) {
     if (k) return { href: `#k-${slug(id)}`, tip: `${id} ${bare(k.text).slice(0, 60)}` };
     const d = p.decisions.find((x) => x.id === id);
     if (d) return { href: `#d-${slug(id)}`, tip: `${id} ${bare(d.decision).slice(0, 60)}` };
+    const src = p.sources.find((x) => x.id === id);
+    if (src) return { href: `#s-${slug(id)}`, tip: `${id} ${bare(src.what).slice(0, 60)}` };
   }
   return null;
 }
@@ -748,6 +835,45 @@ const marksHtml = (text, owner) => {
   const parts = splitMarks(text);
   return parts ? `<ol class="marks">${parts.map((p) => `<li>${inline(p.replace(/^[①-⑨]\s*/, ""), owner)}</li>`).join("")}</ol>` : `<p>${inline(text, owner)}</p>`;
 };
+
+// ---- discussions ---------------------------------------------------------------------------------------------
+
+const talkOf = new Map(); // what was discussed -> the conclusions already in the repo
+const addedOf = new Map(); // a component -> what discussions added to it
+for (const d of discussions) {
+  for (const r of d.notes) talkOf.set(r.target, [...(talkOf.get(r.target) ?? []), { ...r, name: d.name }]);
+  for (const a of d.added) addedOf.set(a.owner, [...(addedOf.get(a.owner) ?? []), { ...a, name: d.name }]);
+}
+const textHtml = (text, owner) => inline(text, owner).replace(/\n/g, "<br>");
+const doneHtml = (r) => `<a class="talk-done" href="#rec-${slug(r.name)}">${r.done ? `寫回了：${esc(r.done.replace(/\n/g, " "))}` : "還沒寫回"}</a>`;
+const talkPlaces = new Map(); // an item -> the number of its editor on the page
+const sectionHint = new Map((firstTable(sectionsAt(parseBlocks(read(PAGE_RULES)), 2).get("章節")) ?? { rows: [] }).rows.map((r) => [r["章節"], r["寫什麼"]]));
+
+function priorHtml(id) {
+  const list = talkOf.get(id) ?? [];
+  if (!list.length) return "";
+  return `<ul class="talk-prior">${list.map((r) => `<li class="${r.done ? "done" : "open"}"><span class="talk-when">${esc(r.date)} · ${esc(r.who)}</span><b>${esc(r.verdict)}</b>${r.text ? `<span>${textHtml(r.text, id)}</span>` : ""}${doneHtml(r)}</li>`).join("")}</ul>`;
+}
+
+// Where the conclusion about one item is typed; what earlier discussions concluded stands above it
+function talk(id, label, { kind = "item" } = {}) {
+  const prior = priorHtml(id);
+  if (talkPlaces.has(id)) return `${prior}<p class="talk-else muted">這一項的結論填在<a href="#talk-${talkPlaces.get(id)}">前面那一處</a>。</p>`;
+  const n = talkPlaces.size + 1;
+  const name = esc(bare(label));
+  talkPlaces.set(id, n);
+  return `<div class="talk ${kind}${prior ? " has-prior" : ""}" id="talk-${n}" data-talk="${esc(id)}" data-label="${name}">${prior}<div class="talk-edit"><span class="talk-tag">結論</span><select class="talk-verdict" aria-label="${name}：結論">${["", ...VERDICTS].map((v) => `<option value="${v}">${v || "還沒談"}</option>`).join("")}</select><textarea class="talk-text" rows="1" placeholder="討論的結論" aria-label="${name}：內容"></textarea></div></div>`;
+}
+const talkRow = (id, label, span) => `<tr class="talk-row${talkOf.has(id) ? " has-prior" : ""}"><td colspan="${span}">${talk(id, label)}</td></tr>`;
+
+// What a discussion adds to a component: a data source, a thing it should do, a question, anything else
+function talkAdd(code) {
+  const list = addedOf.get(code) ?? [];
+  return `<div class="talk-add${list.length ? " has-prior" : ""}" data-owner="${esc(code)}"><h4>討論時新增的</h4>
+${list.length ? `<ul class="talk-prior">${list.map((a) => `<li class="${a.done ? "done" : "open"}"><span class="talk-when">${esc(a.date)} · ${esc(a.who)}</span><b>${esc(a.kind)}</b><span>${textHtml(a.text, code)}</span>${doneHtml(a)}</li>`).join("")}</ul>` : ""}
+<ul class="added-list plain"></ul>
+<div class="talk-edit"><select class="add-kind" aria-label="新增的種類">${ADD_KINDS.map((k) => `<option>${k}</option>`).join("")}</select><textarea class="add-text" rows="1" aria-label="新增的內容"></textarea><button type="button" class="add-go">加進這次的紀錄</button></div></div>`;
+}
 
 // ---- what the files add up to --------------------------------------------------------------------------------
 
@@ -932,8 +1058,9 @@ function overviewSection() {
 <h2>怎麼用這一份</h2>
 <ol class="steps">
 <li><b>看順序。</b><a href="#roadmap">路線圖</a>寫先做什麼；<a href="#dependencies">相依</a>寫誰等誰，以及順序撞在一起的地方。</li>
-<li><b>帶題目去討論。</b><a href="#questions">要決定的事</a>可以只留某一群人的題目。在頁面上點選、寫備註，再把結果複製出來。</li>
-<li><b>把決定寫回去。</b>複製出來的內容貼進那一頁的〈決定紀錄〉，commit 之後重新產生這一份。題目答完，元件頁就轉成規格。</li>
+<li><b>帶著這一頁去討論。</b>最上面那一列選日期、和誰談、只看哪個元件。<a href="#components">元件</a>的每一件事、每一種資料來源、每一張資料表，和<a href="#questions">要決定的事</a>的每一題，底下都有結論欄，談到哪裡填到哪裡；當場冒出來的資料來源、功能和題目也可以直接加。</li>
+<li><b>把結論留下來。</b>談完到<a href="#records">討論紀錄</a>把這一場存成一個檔案，放進 repo 的 <code>${DISCUSSIONS}/</code>。重新產生之後，結論出現在原本那一項底下，標著寫回設計了沒有。</li>
+<li><b>把結論寫回設計。</b>照結論改元件頁、路線圖和規則，再回紀錄填它去了哪裡。擋住規格的題目都定了，元件頁就轉成規格。</li>
 <li><b>要查為什麼。</b><a href="#architecture">架構</a>和<a href="#selection">選型</a>寫每一層選了什麼、沒選什麼、驗證到哪裡。</li>
 </ol>
 <h2>一條需求怎麼追到底</h2>
@@ -954,6 +1081,7 @@ function milestoneCard(m) {
 <div class="cols"><div><h4>出場條件</h4>${marksHtml(m.exit, m.id)}</div>
 <div><h4>功能</h4><div class="fchips">${m.features.map((f) => featureChip(f, m.id)).join("")}</div>
 <h4>元件</h4><ul class="plain">${comps.map((c) => `<li><a href="#c-${slug(c.code)}">${esc(c.name)}</a> <span class="muted">${c.features.join("、")}</span>${pageOf.has(c.code) ? chip(pageOf.get(c.code).head["狀態"], "state-chip") : chip("還沒寫", "none")}</li>`).join("")}</ul></div></div>
+${talk(m.id, `${m.id} ${m.name}`)}
 <footer>${bases.length ? `<span>要先備好的地基：${bases.map((b) => inline(b, m.id)).join("、")}</span>` : ""}${issues.length ? `<span>要先決定：${issues.map((x) => inline(x.id, m.id)).join("、")}</span>` : ""}${openQ.length ? `<span>元件頁還有 <a href="#questions">${openQ.length} 題</a>沒定</span>` : ""}</footer>
 </article>`;
 }
@@ -974,10 +1102,10 @@ ${mvp.map(milestoneCard).join("\n")}
 <h2 id="later-p3">P3 的批次</h2>
 <div class="scroll"><table><thead><tr><th>編號</th><th>名稱</th><th>做完看得到什麼</th><th>功能</th></tr></thead><tbody>${laterRows("P3")}</tbody></table></div>
 <h2 id="bases">地基</h2>${blocksHtml((s.get("地基") ?? []).filter((b) => b.type !== "table"), "roadmap")}
-<div class="scroll"><table><thead><tr><th>編號</th><th>項目</th><th>誰在等</th><th>現況</th><th>還沒定的</th></tr></thead><tbody>${roadmap.bases.map((b) => `<tr id="b-${slug(b.id)}"><td><b>${b.id}</b></td><td>${esc(b.name)}</td><td>${inline(b.waiting, b.id)}</td><td>${inline(b.state, b.id)}</td><td>${inline(b.open, b.id)}</td></tr>`).join("")}</tbody></table></div>
+<div class="scroll"><table><thead><tr><th>編號</th><th>項目</th><th>誰在等</th><th>現況</th><th>還沒定的</th></tr></thead><tbody>${roadmap.bases.map((b) => `<tr id="b-${slug(b.id)}"><td><b>${b.id}</b></td><td>${esc(b.name)}</td><td>${inline(b.waiting, b.id)}</td><td>${inline(b.state, b.id)}</td><td>${inline(b.open, b.id)}</td></tr>${talkRow(b.id, `${b.id} ${b.name}`, 5)}`).join("")}</tbody></table></div>
 <h2 id="issues">排順序時發現的問題</h2>${blocksHtml((s.get("排順序時發現的問題") ?? []).filter((b) => b.type !== "table"), "roadmap")}
 ${roadmap.issues.map((x) => `<article class="card issue" id="x-${slug(x.id)}"><header><span class="msid">${x.id}</span><h3>${inline(x.title, x.id)}</h3>${stateDot(x.state)}</header>
-<div class="cols"><div><h4>可以怎麼辦</h4>${marksHtml(x.options, x.id)}</div><div><h4>建議</h4><p>${inline(x.advice, x.id)}</p><h4>涉及</h4><p>${inline(x.about, x.id)}</p></div></div></article>`).join("\n")}
+<div class="cols"><div><h4>可以怎麼辦</h4>${marksHtml(x.options, x.id)}</div><div><h4>建議</h4><p>${inline(x.advice, x.id)}</p><h4>涉及</h4><p>${inline(x.about, x.id)}</p></div></div>${x.state === "待定" ? `${priorHtml(x.id)}<p class="talk-else muted">這一題的結論填在<a href="#x-ask-${slug(x.id)}">要決定的事</a>。</p>` : talk(x.id, `${x.id} ${x.title}`)}</article>`).join("\n")}
 <h2 id="before-mvp-1">開始 MVP-1 之前</h2>${blocksHtml(s.get("開始 MVP-1 之前"), "roadmap")}
 </section>`;
 }
@@ -1045,7 +1173,7 @@ function selectionSection() {
 <div><dt>為什麼</dt><dd>${inline(r["為什麼"], "selection")}</dd></div>
 <div><dt>驗證到哪裡</dt><dd>${r["驗證到哪裡"] ? inline(r["驗證到哪裡"], "selection") : '<span class="muted">沒有紀錄</span>'}</dd></div>
 ${r["什麼時候重新看"] ? `<div><dt>什麼時候重新看</dt><dd>${inline(r["什麼時候重新看"], "selection")}</dd></div>` : ""}
-<div><dt>依據</dt><dd>${inline(r["依據"], "selection")}</dd></div></dl></article>`;
+<div><dt>依據</dt><dd>${inline(r["依據"], "selection")}</dd></div></dl>${talk(`選型#${r["題目"]}`, `選型：${r["題目"]}`)}</article>`;
   return `<section id="selection"><h1>選型</h1>
 ${blocksHtml((s.get("選型") ?? []).filter((b) => b.type !== "table"), "selection")}
 <div class="scroll"><table class="compact"><thead><tr><th>題目</th><th>選了什麼</th><th>沒選的</th><th>狀態</th></tr></thead><tbody>${architecture.selection.map((r) => `<tr><td><b>${esc(r["題目"])}</b></td><td>${inline(r["選了什麼"], "selection")}</td><td>${inline(r["沒選的"], "selection")}</td><td>${stateDot(r["狀態"])}</td></tr>`).join("")}</tbody></table></div>
@@ -1106,28 +1234,35 @@ function pageArticle(p) {
   const entities = [...sectionsAt(section("資料模型"), 3)];
   const word = (p.head["關鍵字"] ?? "").trim();
   const mentioned = word ? [...features.values()].filter((f) => !c.features.includes(f.id) && (f.sub.includes(word) || f.name.includes(word))) : [];
-  return `<article class="page" id="c-${slug(p.code)}">
+  const about = (title) => talk(`${p.code}#${title}`, `${p.title}：${title}`, { kind: "section" });
+  const plain = (title) => `<h3>${title}</h3>${blocksHtml(section(title), p.code)}${about(title)}`;
+  return `<article class="page" id="c-${slug(p.code)}" data-code="${esc(p.code)}">
 <header class="page-head"><p class="eyebrow">元件頁 · <code>${esc(p.file)}</code></p><h2>${esc(p.title)}</h2>
 <dl class="version"><div><dt>代碼</dt><dd><code>${esc(p.code)}</code></dd></div><div><dt>模組</dt><dd><a href="#mod-${c.module}"><code>${c.module}</code></a></dd></div><div><dt>里程碑</dt><dd>${inline(p.head["里程碑"], p.code)}</dd></div><div><dt>涵蓋的功能</dt><dd>${inline(p.head["涵蓋的功能"], p.code)}</dd></div><div><dt>狀態</dt><dd>${stateDot(p.head["狀態"])}</dd></div><div><dt>規格</dt><dd>${p.head["規格"] ? inline(p.head["規格"], p.code) : '<span class="muted">還沒有</span>'}</dd></div></dl>
 <p class="gate ${blocking.length ? "warn" : "ok"}">${blocking.length ? `還有 ${blocking.length} 題擋住規格：${blocking.map((q) => inline(q.id, p.code)).join("、")}` : "擋住規格的題目都定了，可以轉成規格"}</p></header>
 ${blocksHtml(p.lead, p.code)}
-<h3>誰用、用它決定什麼</h3>${blocksHtml(section("誰用、用它決定什麼"), p.code)}
+${plain("誰用、用它決定什麼")}
 <h3>看得到和做得到的事</h3>
-<div class="scroll"><table><thead><tr><th>編號</th><th>事情</th><th>誰</th><th>功能</th><th>里程碑</th></tr></thead><tbody>${p.capabilities.map((k) => `<tr id="k-${slug(k.id)}"><td><b>${k.id}</b></td><td>${inline(k.text, k.id)}</td><td>${esc(k.who)}</td><td>${k.features.map((f) => inline(f, k.id)).join("、")}</td><td>${inline(k.milestone, k.id)}</td></tr>`).join("")}</tbody></table></div>
+<div class="scroll"><table><thead><tr><th>編號</th><th>事情</th><th>誰</th><th>功能</th><th>里程碑</th></tr></thead><tbody>${p.capabilities.map((k) => `<tr id="k-${slug(k.id)}"><td><b>${k.id}</b></td><td>${inline(k.text, k.id)}</td><td>${esc(k.who)}</td><td>${k.features.map((f) => inline(f, k.id)).join("、")}</td><td>${inline(k.milestone, k.id)}</td></tr>${talkRow(k.id, `${k.id} ${k.text}`, 5)}`).join("")}</tbody></table></div>${about("看得到和做得到的事")}
 <h3>資料模型</h3>${blocksHtml(entities[0]?.[1] ?? [], p.code)}
-<div class="grid2">${entities.slice(1).map(([title, body]) => `<div class="entity"><h4>${inline(title, p.code)}</h4>${blocksHtml(body, p.code)}</div>`).join("")}</div>
-<h3>資料來源</h3>${blocksHtml(section("資料來源"), p.code)}
-<h3>需要與提供</h3>${blocksHtml(section("需要與提供"), p.code)}
+<div class="grid2">${entities.slice(1).map(([title, body]) => {
+    const name = (/`([^`]+)`/.exec(title) ?? [])[1];
+    return `<div class="entity"><h4>${inline(title, p.code)}</h4>${blocksHtml(body, p.code)}${name ? talk(name, title) : ""}</div>`;
+  }).join("")}</div>${about("資料模型")}
+<h3>資料來源</h3>${blocksHtml(section("資料來源").filter((b) => b.type !== "table"), p.code)}
+<div class="scroll"><table><thead><tr>${p.sourceHeaders.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${p.sources.map((src) => `<tr id="s-${slug(src.id)}">${p.sourceHeaders.map((h, k) => (k === 0 ? `<td class="nw"><b>${esc(src.row[h])}</b></td>` : `<td>${inline(src.row[h], src.id)}</td>`)).join("")}</tr>${talkRow(src.id, `${src.id} ${src.what}`, p.sourceHeaders.length)}`).join("")}</tbody></table></div>${about("資料來源")}
+<h3>需要與提供</h3>${blocksHtml(section("需要與提供"), p.code)}${about("需要與提供")}
 ${mentioned.length ? `<p class="note">功能清單裡寫到「${esc(word)}」的其他功能有 ${mentioned.length} 個，它們都會用到這個元件：</p><div class="fchips">${mentioned.map((f) => featureChip(f.id, p.code)).join("")}</div>` : ""}
-<h3>權限與資料範圍</h3>${blocksHtml(section("權限與資料範圍"), p.code)}
-<h3>用詞</h3>${blocksHtml(section("用詞"), p.code)}
-<h3>已經定的事</h3>${blocksHtml(section("已經定的事"), p.code)}
+${plain("權限與資料範圍")}
+${plain("用詞")}
+${plain("已經定的事")}
 <h3>要決定的事</h3>
-<p>${open.length} 題還沒定。點選和記錄在<a href="#questions">要決定的事</a>那一節。</p>
+<p>${open.length} 題還沒定。每一題的選項和結論欄在<a href="#questions">要決定的事</a>那一節。</p>
 <div class="scroll"><table><thead><tr><th>編號</th><th>題目</th><th>找誰</th><th>擋住</th><th>建議</th><th>決定</th></tr></thead><tbody>${p.questions.map((q) => `<tr><td><a href="#q-${slug(q.id)}"><b>${q.id}</b></a></td><td>${codeOnly(q.title)}</td><td>${esc(q.audience.join("、"))}</td><td>${chip(q.blocks, q.blocks.startsWith("規格") ? "warn" : "none")}</td><td>${inline(q.advice.split("。")[0], q.id)}</td><td>${q.decision ? inline(q.decision, q.id) : '<span class="muted">還沒</span>'}</td></tr>`).join("")}</tbody></table></div>
-<h3>不做的事</h3>${blocksHtml(section("不做的事"), p.code)}
+${plain("不做的事")}
 <h3>決定紀錄</h3>
-${p.decisions.length ? `<div class="scroll"><table><thead><tr><th>編號</th><th>日期</th><th>題目</th><th>決定</th><th>誰決定</th><th>沒選的</th></tr></thead><tbody>${p.decisions.map((d) => `<tr id="d-${slug(d.id)}"><td><b>${d.id}</b></td><td>${esc(d.date)}</td><td>${inline(d.question, d.id)}</td><td>${inline(d.decision, d.id)}</td><td>${esc(d.by)}</td><td>${inline(d.rejected, d.id)}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">還沒有。討論之後，把〈要決定的事〉複製出來的結果貼進元件頁的這一節。</p>'}
+${p.decisions.length ? `<div class="scroll"><table><thead><tr><th>編號</th><th>日期</th><th>題目</th><th>決定</th><th>誰決定</th><th>沒選的</th></tr></thead><tbody>${p.decisions.map((d) => `<tr id="d-${slug(d.id)}"><td><b>${d.id}</b></td><td>${esc(d.date)}</td><td>${inline(d.question, d.id)}</td><td>${inline(d.decision, d.id)}</td><td>${esc(d.by)}</td><td>${inline(d.rejected, d.id)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">還沒有。討論的結論先存成 <code>${DISCUSSIONS}/</code> 的紀錄；寫回這一頁時，在這裡加一列。</p>`}
+${talkAdd(p.code)}
 </article>`;
 }
 
@@ -1137,17 +1272,22 @@ function stubArticle(c) {
   const waiting = [...new Set(c.features.flatMap((f) => waiters.get(f) ?? []))].filter((f) => !own.has(f)).sort();
   const bases = [...new Set(c.features.flatMap((f) => (needsOf.get(f)?.needs ?? []).filter((n) => n.startsWith("BASE-"))))].sort();
   const issues = roadmap.issues.filter((x) => c.features.some((f) => x.about.includes(f)));
-  return `<article class="page stub" id="c-${slug(c.code)}">
+  const sheet = PAGE_SECTIONS.filter((t) => !["要決定的事", "決定紀錄", "用詞", "已經定的事"].includes(t));
+  return `<article class="page stub" id="c-${slug(c.code)}" data-code="${esc(c.code)}">
 <header class="page-head"><p class="eyebrow">元件 · 元件頁還沒寫</p><h2>${esc(c.name)}</h2>
 <dl class="version"><div><dt>代碼</dt><dd><code>${esc(c.code)}</code></dd></div><div><dt>模組</dt><dd><a href="#mod-${c.module}"><code>${c.module}</code></a></dd></div><div><dt>里程碑</dt><dd>${inline(c.milestone, c.code)}</dd></div><div><dt>涵蓋的功能</dt><dd>${inline(c.featuresText, c.code)}</dd></div></dl>
 <p class="gate none">這一頁還沒寫。下面是功能清單和路線圖已經知道的事，寫的時候從這裡開始，章節照 <code>${PAGE_RULES}</code>。</p></header>
 <div class="scroll"><table><thead><tr><th>功能</th><th>子功能</th><th>要先有</th><th>理由</th></tr></thead><tbody>${c.features.map((f) => {
     const p = needsOf.get(f);
-    return `<tr><td>${inline(f, c.code)} ${esc(features.get(f).name)}</td><td>${inline(features.get(f).sub, null)}</td><td>${p?.needs.length ? p.needs.map((n) => inline(n, c.code)).join("、") : '<span class="muted">不等別人</span>'}</td><td>${inline(p?.why ?? "", c.code)}</td></tr>`;
+    return `<tr><td>${inline(f, c.code)} ${esc(features.get(f).name)}</td><td>${inline(features.get(f).sub, null)}</td><td>${p?.needs.length ? p.needs.map((n) => inline(n, c.code)).join("、") : '<span class="muted">不等別人</span>'}</td><td>${inline(p?.why ?? "", c.code)}</td></tr>${talkRow(f, `${f} ${features.get(f).name}`, 4)}`;
   }).join("")}</tbody></table></div>
 <dl class="stubfacts"><div><dt>誰在等它</dt><dd>${waiting.length ? waiting.map((f) => featureChip(f, c.code)).join("") : '<span class="muted">MVP 裡沒有功能直接等它</span>'}</dd></div>
 ${bases.length ? `<div><dt>要先備好的地基</dt><dd>${bases.map((b) => `${inline(b, c.code)} ${esc(baseOf.get(b).name)}`).join("、")}</dd></div>` : ""}
 ${issues.length ? `<div><dt>要先決定</dt><dd class="lines">${issues.map((x) => `<div>${inline(x.id, c.code)} <span>${codeOnly(x.title)}</span></div>`).join("")}</dd></div>` : ""}</dl>
+<div class="sheets"><h3>討論用的表</h3>
+<p class="note">這一頁還沒寫，所以討論時照元件頁的章節記：每一節寫談出來的結論，沒談到的留空。匯出之後就是寫這一頁的材料。</p>
+${sheet.map((t) => `<div class="sheet"><h4>${t}</h4><p class="muted">${inline(sectionHint.get(t) ?? "", null)}</p>${talk(`${c.code}#${t}`, `${c.name}：${t}`, { kind: "section" })}</div>`).join("\n")}</div>
+${talkAdd(c.code)}
 </article>`;
 }
 
@@ -1164,7 +1304,6 @@ ${roadmap.components.map((c) => (pageOf.has(c.code) ? pageArticle(pageOf.get(c.c
 }
 
 function questionsSection() {
-  const nextDecision = Object.fromEntries(pages.map((p) => [p.code, p.decisions.length + 1]));
   const items = [
     ...allQuestions.map((q) => ({ id: q.id, kind: "q", page: q.page, title: q.title, audience: q.audience, blocks: q.blocks, source: q.source, options: q.options, advice: q.advice, decision: q.decision })),
     ...roadmap.issues.filter((x) => x.state === "待定").map((x) => ({ id: x.id, kind: "x", page: "", title: x.title, audience: ["排路線圖的人"], blocks: "路線圖", source: `涉及 ${x.about}`, options: (splitMarks(x.options) ?? [x.options]).map((o) => o.replace(/^[①-⑨]\s*/, "")), advice: x.advice, decision: "" })),
@@ -1172,32 +1311,60 @@ function questionsSection() {
   const groups = [...new Set(items.flatMap((i) => i.audience))];
   const count = (a) => items.filter((i) => i.audience.includes(a) && !i.decision).length;
   return `<section id="questions"><h1>要決定的事</h1>
-<p class="lead">${items.filter((i) => !i.decision).length} 題還沒定：元件頁的 ${openQuestions.length} 題，路線圖的 ${roadmap.issues.filter((x) => x.state === "待定").length} 題。和一群人討論時，只留他們的題目。</p>
+<p class="lead">${items.filter((i) => !i.decision).length} 題還沒定：元件頁的 ${openQuestions.length} 題，路線圖的 ${roadmap.issues.filter((x) => x.state === "待定").length} 題。和一群人討論時，只留他們的題目；點選項、寫下結論，再到<a href="#records">討論紀錄</a>匯出。</p>
 <div class="filters" id="question-filters"><span class="filter-label">找誰</span>
 <button type="button" class="pill on" data-audience="">全部 <b>${items.filter((i) => !i.decision).length}</b></button>
 ${groups.map((g) => `<button type="button" class="pill" data-audience="${esc(g)}">${esc(g)} <b>${count(g)}</b></button>`).join("")}
 <label class="check"><input type="checkbox" id="qf-blocking"> 只看擋住規格的</label></div>
 <div id="question-list">
-${items.map((q) => `<article class="card question" id="${q.kind}-${q.kind === "q" ? slug(q.id) : `ask-${slug(q.id)}`}" data-id="${q.id}" data-page="${q.page}" data-title="${esc(q.title)}" data-audience="${esc(q.audience.join("|"))}" data-blocking="${q.blocks.startsWith("規格") ? "1" : ""}">
+${items.map((q) => {
+    const name = esc(bare(`${q.id} ${q.title}`));
+    return `<article class="card question" id="${q.kind}-${q.kind === "q" ? slug(q.id) : `ask-${slug(q.id)}`}" data-talk="${q.id}" data-label="${name}" data-id="${q.id}" data-page="${q.page}" data-audience="${esc(q.audience.join("|"))}" data-blocking="${q.blocks.startsWith("規格") ? "1" : ""}">
 <header><span class="msid">${q.kind === "x" ? `<a href="#x-${slug(q.id)}">${q.id}</a>` : q.id}</span><h3>${codeOnly(q.title)}</h3>${chip(q.blocks ? `擋住：${q.blocks}` : "", q.blocks.startsWith("規格") ? "warn" : "none")}</header>
 <p class="meta">找誰：${esc(q.audience.join("、"))}${q.source ? `　·　來源：${inline(q.source, q.id)}` : ""}</p>
-${q.decision ? `<p class="decided">已經定了：${inline(q.decision, q.id)}</p>` : ""}
+${q.decision ? `<p class="decided">已經定了：${inline(q.decision, q.id)}</p>` : ""}${priorHtml(q.id)}
 <fieldset><legend>選項</legend>
-${q.options.length ? q.options.map((o, i) => `<label class="option"><input type="radio" name="opt-${q.id}" value="${i + 1}" id="opt-${slug(q.id)}-${i + 1}"><span><b>${i + 1}</b>${inline(o, q.id)}</span></label>`).join("") : '<p class="muted">這一題要的是數字或事實，寫在備註。</p>'}
+${q.options.length ? q.options.map((o, i) => `<label class="option"><input type="radio" class="talk-option" name="opt-${q.id}" value="${i + 1}" id="opt-${slug(q.id)}-${i + 1}"><span><b>${i + 1}</b>${inline(o, q.id)}</span></label>`).join("") : '<p class="muted">這一題要的是數字或事實，寫在下面。</p>'}
 </fieldset>
 <p class="advice"><b>建議</b>${inline(q.advice, q.id)}</p>
-<label class="notes" for="note-${slug(q.id)}">備註或另外的答案</label><textarea id="note-${slug(q.id)}" rows="2" data-note="${q.id}"></textarea>
-</article>`).join("\n")}
+<div class="talk-edit"><span class="talk-tag">結論</span><select class="talk-verdict" aria-label="${name}：沒有選的時候"><option value="">${q.options.length ? "照上面點的" : "還沒談"}</option><option>延後</option><option>還要再問</option><option>記下</option></select><textarea class="talk-text" id="note-${slug(q.id)}" rows="2" placeholder="備註或另外的答案" aria-label="${name}：備註"></textarea></div>
+</article>`;
+  }).join("\n")}
 </div>
-<div class="export card" id="export-panel">
-<h2>把這次討論的結果複製出來</h2>
-<p>有點選或寫了備註的題目才會列出來。元件頁的題目產生〈決定紀錄〉的列，貼進那一頁；路線圖的題目另外列在下面。</p>
-<div class="filters"><label for="ex-date">日期</label><input id="ex-date" type="date"><label for="ex-who">誰決定</label><input id="ex-who" type="text" placeholder="角色或團隊">
-<button type="button" class="primary" id="ex-make">產生討論紀錄</button><button type="button" id="ex-copy">複製</button><button type="button" id="ex-clear">清掉這一頁的點選</button><span class="count" id="ex-status"></span></div>
-<textarea id="ex-out" rows="10" readonly aria-label="討論紀錄"></textarea>
-<p class="note">點選和備註只存在這個瀏覽器裡，不會送到任何地方。換一台電腦或清掉瀏覽器的資料就沒有了，所以討論完就複製出來。</p>
-</div>
-<script type="application/json" id="next-decision">${JSON.stringify(nextDecision)}</script>
+</section>`;
+}
+
+// What discussions concluded: the draft of this browser, and the records already in the repo
+function recordsSection() {
+  const place = (id) => (talkPlaces.has(id) ? `#talk-${talkPlaces.get(id)}` : allQuestions.some((q) => q.id === id) ? `#q-${slug(id)}` : issueOf.has(id) ? `#x-ask-${slug(id)}` : recordQuestions.has(id) ? `#o-${slug(id)}` : "");
+  const item = (id) => (place(id) ? `<a href="${place(id)}"><code>${esc(id)}</code></a>` : `<code>${esc(id)}</code>`);
+  const notes = discussions.flatMap((d) => d.notes.map((r) => ({ ...r, name: d.name })));
+  const added = discussions.flatMap((d) => d.added.map((a) => ({ ...a, name: d.name })));
+  const open = [...notes, ...added].filter((r) => !r.done);
+  const row = (r) => `<tr><td class="nw">${r.target ? item(r.target) : `<code>${esc(r.owner)}</code> ${esc(r.kind)}`}</td><td class="nw"><b>${esc(r.verdict ?? "新增")}</b></td><td>${textHtml(r.text, null)}</td><td>${esc(r.who)}</td><td class="nw">${esc(r.date)}</td><td>${r.done ? textHtml(r.done, null) : '<span class="state warn"><i></i>還沒寫回</span>'}</td></tr>`;
+  const table = (rows) => `<div class="scroll"><table><thead><tr><th>項目</th><th>結論</th><th>內容</th><th>和誰談</th><th>日期</th><th>處理</th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></div>`;
+  return `<section id="records"><h1>討論紀錄</h1>
+<p class="lead">每一項底下的結論欄，討論時直接填。填的內容先留在這個瀏覽器；談完把它存成一份討論紀錄放進 repo，下次產生這一頁時，結論就出現在原本那一項底下。</p>
+<h2 id="draft">這次的討論</h2>
+<div class="filters" id="rec-tools"><label for="rec-tag">檔名代稱</label><input id="rec-tag" type="text" size="12" placeholder="network" aria-describedby="rec-where">
+<button type="button" class="primary" id="rec-copy">複製</button><button type="button" id="rec-save" hidden>存成檔案</button>
+<label class="filebtn">匯入檔案<input type="file" id="rec-file" accept=".md,.txt,text/markdown,text/plain"></label><button type="button" id="rec-paste">貼上匯入</button>
+<button type="button" id="rec-clear">清掉這次填的</button><span class="count" id="rec-status" role="status"></span></div>
+<p class="note" id="rec-where"></p>
+<ol id="rec-list" class="rec-list"></ol>
+<textarea id="rec-out" rows="12" readonly aria-label="這次討論的紀錄"></textarea>
+<textarea id="rec-in" rows="6" hidden aria-label="要匯入的討論紀錄" placeholder="把一份討論紀錄的內容貼在這裡，再按一次「貼上匯入」"></textarea>
+<ul class="rec-notes">
+<li>一場討論存成一個檔案：<code>${DISCUSSIONS}/日期-代稱.md</code>。格式在 <code>${DISCUSSIONS}/README.md</code>，這裡產生的就是那個格式。</li>
+<li>存好、放進 repo 之後按「清掉這次填的」，下一場從空的開始，同一筆結論才不會匯出兩次。</li>
+<li>${ARTIFACT ? "這一份放在 Claude 的頁面上：草稿另外存在這個頁面自己的資料庫，只有擁有者讀得到，換一台裝置打開還在，Claude 也讀得到。" : "草稿只存在這個瀏覽器，不會送到任何地方；換一台電腦或清掉瀏覽器的資料就沒有了，所以談完就存檔。"}</li>
+<li>公司的實際資料（系統名稱、主機、位址、人名）只填在公司電腦上產生的那一份。</li>
+</ul>
+<h2 id="rec-repo">已經進 repo 的紀錄</h2>
+${discussions.length ? `<p>${discussions.length} 份紀錄，${notes.length} 筆結論、${added.length} 筆新增的項目；其中 ${open.length} 筆還沒寫回設計。</p>
+<div class="scroll"><table><thead><tr><th>檔案</th><th>標題</th><th>結論</th><th>新增</th><th>還沒寫回</th></tr></thead><tbody>${discussions.map((d) => `<tr id="rec-${slug(d.name)}"><td class="nw"><code>${esc(d.file)}</code></td><td>${esc(d.title)}</td><td>${d.notes.length}</td><td>${d.added.length}</td><td>${[...d.notes, ...d.added].filter((r) => !r.done).length}</td></tr>`).join("")}</tbody></table></div>
+<h3>還沒寫回設計的</h3>${open.length ? table(open) : '<p class="muted">都寫回了。</p>'}
+<details class="adr"><summary>全部的結論</summary><div class="adr-body">${table([...notes, ...added])}</div></details>` : `<p class="muted">還沒有。第一場討論存進 <code>${DISCUSSIONS}/</code> 之後，這裡會列出每一場，以及哪些結論還沒寫回元件頁、路線圖或規則。</p>`}
 </section>`;
 }
 
@@ -1393,11 +1560,6 @@ function script() {
 (function () {
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var KEY = "smc-book-answers";
-  var store = {
-    read: function () { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } },
-    write: function (v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* the page works without it */ } }
-  };
 
   // the list of sections: mark the one being read
   var links = $$("nav.side a[href^='#']");
@@ -1453,7 +1615,7 @@ function script() {
   $("#ix-text").addEventListener("input", filterIndex);
   filterIndex();
 
-  // questions: whose they are, what was picked, what to copy out
+  // questions: whose they are
   var cards = $$("#question-list .question");
   var audience = "";
   function filterQuestions() {
@@ -1472,71 +1634,6 @@ function script() {
   });
   $("#qf-blocking").addEventListener("change", filterQuestions);
 
-  var saved = store.read();
-  cards.forEach(function (c) {
-    var id = c.dataset.id, mine = saved[id] || {};
-    $$("input[type=radio]", c).forEach(function (r) { r.checked = String(mine.pick || "") === r.value; r.addEventListener("change", remember); });
-    var note = $("textarea", c);
-    note.value = mine.note || "";
-    note.addEventListener("input", remember);
-    mark(c);
-  });
-  function answer(c) {
-    var picked = $("input[type=radio]:checked", c);
-    return { pick: picked ? picked.value : "", note: $("textarea", c).value.trim() };
-  }
-  function mark(c) { var a = answer(c); c.classList.toggle("answered", Boolean(a.pick || a.note)); }
-  function remember() {
-    var all = {};
-    cards.forEach(function (c) { var a = answer(c); if (a.pick || a.note) all[c.dataset.id] = a; mark(c); });
-    store.write(all);
-  }
-  var today = new Date();
-  $("#ex-date").value = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
-  function cell(s) { return String(s).replace(/\\|/g, "／").replace(/\\s+/g, " ").trim(); }
-  function optionText(c, n) { var el = $("input[value='" + n + "']", c); return el ? cell(el.parentNode.textContent.replace(/^\\s*\\d+/, "")) : ""; }
-  $("#ex-make").addEventListener("click", function () {
-    var next = JSON.parse($("#next-decision").textContent);
-    var date = $("#ex-date").value, who = $("#ex-who").value.trim() || "（請填）";
-    var byPage = {}, issues = [];
-    cards.forEach(function (c) {
-      var a = answer(c);
-      if (!a.pick && !a.note) return;
-      var id = c.dataset.id, title = c.dataset.title;
-      var options = $$("input[type=radio]", c).map(function (r) { return r.value; });
-      var chosen = a.pick ? a.pick + "。" + optionText(c, a.pick) : "";
-      var decision = [chosen, a.note].filter(Boolean).join("；備註：");
-      var rejected = options.filter(function (n) { return n !== a.pick; }).map(function (n) { return n + "。" + optionText(c, n); }).join("；");
-      if (c.dataset.page) {
-        var page = c.dataset.page, n = next[page]++;
-        (byPage[page] = byPage[page] || []).push("| " + page + "-D" + String(n).padStart(2, "0") + " | " + date + " | " + id + " " + cell(title) + " | " + cell(decision) + " | " + cell(who) + " | " + (a.pick ? cell(rejected) : "") + " |");
-      } else {
-        issues.push("- " + id + " " + cell(title) + "：" + cell(decision) + "（" + date + "，" + cell(who) + "）");
-      }
-    });
-    var out = [];
-    Object.keys(byPage).forEach(function (page) {
-      out.push("### " + page + "：貼進元件頁的〈決定紀錄〉，並把每一題的「決定」填上", "", "| 編號 | 日期 | 題目 | 決定 | 誰決定 | 沒選的 |", "|---|---|---|---|---|---|");
-      out = out.concat(byPage[page], [""]);
-    });
-    if (issues.length) out = out.concat(["### 路線圖的問題：改 product/roadmap.md〈排順序時發現的問題〉的狀態和建議", ""], issues, [""]);
-    $("#ex-out").value = out.length ? out.join("\\n") : "";
-    $("#ex-status").textContent = out.length ? "產生了，可以複製" : "還沒有點選任何一題";
-  });
-  $("#ex-copy").addEventListener("click", function () {
-    var box = $("#ex-out");
-    if (!box.value) { $("#ex-status").textContent = "先按「產生討論紀錄」"; return; }
-    box.select();
-    var done = function () { $("#ex-status").textContent = "複製了"; };
-    var manual = function () { $("#ex-status").textContent = "這個瀏覽器不讓網頁複製，請在框裡按 Ctrl 或 ⌘ 加 C"; };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(done, manual); else manual();
-  });
-  $("#ex-clear").addEventListener("click", function () {
-    cards.forEach(function (c) { $$("input[type=radio]", c).forEach(function (r) { r.checked = false; }); $("textarea", c).value = ""; mark(c); });
-    store.write({});
-    $("#ex-out").value = "";
-    $("#ex-status").textContent = "清掉了";
-  });
 })();
 `;
 }
@@ -1544,13 +1641,17 @@ function script() {
 function page() {
   // the sections are built first, in reading order, so that the index at the end knows every mention
   const parts = [overviewSection(), roadmapSection(), dependenciesSection(), architectureSection(), selectionSection(), featuresSection(), modulesSection(), componentsSection(), questionsSection()];
+  parts.push(recordsSection());
   parts.push(indexSection());
+  const who = [...new Set([...audiences, "排路線圖的人", "開發"])];
+  const meta = { commit: version.commit, dir: DISCUSSIONS, artifact: ARTIFACT, anywhere: ADD_ANYWHERE, hints: { 資料來源: "哪一種資料／從哪裡來／誰負責／多久更新／缺了或過期了怎麼辦", 功能: "誰要看到什麼、做得到什麼", 題目: "要問誰、問什麼、有哪些選項", 其他: "其他要記下來的結論" } };
   const nav = [
     ["", [["overview", "總覽", ""]]],
     ["先做什麼", [["roadmap", "路線圖", `${mvp.length} 個里程碑`], ["dependencies", "相依", `${lateEdges.length} 條往回等`]]],
     ["怎麼做", [["architecture", "架構", ""], ["selection", "選型", `${architecture.selection.length} 項`]]],
     ["做什麼", [["features", "功能", String(features.size)], ["modules", "模組", String(modules.size)], ["components", "元件", `${pages.length} / ${roadmap.components.length}`]]],
-    ["討論", [["questions", "要決定的事", String(openQuestions.length + roadmap.issues.filter((x) => x.state === "待定").length)], ["index", "編號索引", ""]]],
+    ["討論", [["questions", "要決定的事", String(openQuestions.length + roadmap.issues.filter((x) => x.state === "待定").length)], ["records", "討論紀錄", discussions.length ? `${discussions.length} 份` : ""]]],
+    ["查", [["index", "編號索引", ""]]],
   ];
   return `<!DOCTYPE html>
 <html lang="zh-Hant">
@@ -1558,18 +1659,27 @@ function page() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SMC 路線圖與設計</title>
-<style>${css()}</style>
+<style>${css()}${read("scripts/book-talk.css")}</style>
 </head>
-<body>
+<body class="talking">
 <div class="app">
 <nav class="side" aria-label="章節"><div class="brand">SMC 路線圖與設計</div><div class="sub">${esc(version.commit)}${version.dirty ? "＋" : ""} · ${esc(version.date)}</div>
 ${nav.map(([group, items]) => `${group ? `<div class="group">${group}</div>` : ""}${items.map(([id, label, n]) => `<a href="#${id}">${label}${n ? `<b>${esc(n)}</b>` : ""}</a>`).join("")}`).join("")}
 </nav>
 <main>
+<div class="talkbar" id="talkbar" role="region" aria-label="這次的討論">
+<label class="check"><input type="checkbox" id="talk-on" checked> 討論模式</label>
+<label>日期<input type="date" id="talk-date"></label>
+<label>和誰談<input type="text" id="talk-who" list="talk-who-list" size="14" placeholder="例如：網路管理團隊"></label><datalist id="talk-who-list">${who.map((w) => `<option value="${esc(w)}">`).join("")}</datalist>
+<label>只看<select id="talk-focus"><option value="">全部元件</option>${roadmap.components.map((c) => `<option value="${esc(c.code)}">${esc(c.name)}</option>`).join("")}</select></label>
+<a class="talk-count" id="talk-count" href="#draft">這次還沒填</a><span class="count" id="talk-sync" role="status"></span>
+</div>
 ${parts.join("\n")}
 </main>
 </div>
+<script type="application/json" id="talk-meta">${JSON.stringify(meta).replace(/</g, "\\u003c")}</script>
 <script>${script()}</script>
+<script>${read("scripts/book-talk.js")}</script>${ARTIFACT ? `\n<script>${read("scripts/book-artifact.js")}</script>` : ""}
 </body>
 </html>
 `;

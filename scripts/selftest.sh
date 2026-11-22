@@ -281,6 +281,18 @@ if [[ -d "$D" ]]; then
     bcase domains/core/zones.md 's/AUTHZ-12/AUTHZ-99/' "引用了 AUTHZ-99" "的元件頁引用不存在的規則"
     bcase domains/core/zones.md '/^## 不做的事$/d' "章節要照" "的元件頁少一個章節"
     bcase domains/core/zones.md 's/^| 狀態 | 草稿 |$/| 狀態 | 可以轉規格 |/' "卻還有擋住規格的題目沒定" "的元件頁題目沒定就說可以轉規格"
+
+    # What a discussion concluded is kept in discussions/ and shown under the item it is about, so a record has to
+    # point at something that exists
+    rcase() {  # rcase <row of the 結論 table> <text in the refusal> <what the case is>
+      mkdir -p "$D/discussions"
+      printf '# 討論紀錄\n\n## 結論\n\n| 項目 | 結論 | 內容 | 和誰談 | 日期 | 處理 |\n|---|---|---|---|---|---|\n%s\n' "$1" > "$D/discussions/2026-01-01-selftest.md"; git -C "$D" add -A
+      if blocked "$D" "$2"; then ok "smc-docs：討論紀錄${3}被擋下"; else bad "smc-docs：討論紀錄${3}沒有被擋下"; fi
+      reset_clone "$D"
+    }
+    rcase '| ZONE-C99 | 同意 |  | 網路管理團隊 | 2026-01-01 |  |' "找不到「ZONE-C99」" "寫到不存在的項目"
+    rcase '| ZONE-Q05 | 選 7 |  | 網路管理團隊 | 2026-01-01 |  |' "沒有第 7 個選項" "選了不存在的選項"
+    rcase '| MVP-1 | 同意 |  | 網路管理團隊 | 2026-01-01 | ZONE-D99 |' "不在任何元件頁的〈決定紀錄〉" "的處理寫到不存在的決定"
   fi
 
   # D-47: a commit touching harness files needs a person (SMC_ALLOW_HARNESS=1)
