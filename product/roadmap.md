@@ -63,7 +63,7 @@ MVP 的 33 個功能分成 15 個元件，一個元件寫一頁（寫法在 `dom
 
 | 元件 | 代碼 | 模組 | 里程碑 | 功能 | 元件頁 |
 |---|---|---|---|---|---|
-| 登入、角色與權限 | ACCESS | core | MVP-1 | PLT-05（角色與權限那一半） | |
+| 登入、角色與權限 | ACCESS | core | MVP-1 | PLT-05（角色與權限那一半） | `domains/core/access.md` |
 | 網路區域樹與資料範圍 | ZONE | core | MVP-1 | AST-04、PLT-05（資料範圍那一半） | `domains/core/zones.md` |
 | 平台稽核 | AUDIT | core | MVP-1 | PLT-08 | |
 | 資料模型與事件 | MODEL | core | MVP-2 | PLT-01、PLT-03 | |
