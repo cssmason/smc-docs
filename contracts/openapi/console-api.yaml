@@ -1,4 +1,4 @@
-# Console API of SMC. On this branch it only holds the warm-up feature FEAT-0000,
+# Console API of SMC. On this branch it only holds the experiment feature FEAT-0001,
 # which is never merged into main.
 openapi: 3.1.0
 info:
@@ -11,10 +11,10 @@ tags:
   - name: workflow
     description: Tasks, SLA, dispatch and notifications
 paths:
-  /api/v1/notes:
+  /api/v1/network-segments:
     post:
-      operationId: createNote
-      description: Creates a note owned by the caller.
+      operationId: createNetworkSegment
+      description: Registers a network segment. Segments never overlap.
       tags: [workflow]
       x-smc-permission: workflow:write
       requestBody:
@@ -22,70 +22,93 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/NewNote"
+              $ref: "#/components/schemas/NewNetworkSegment"
       responses:
         "201":
-          description: The note that was created
+          description: The network segment that was registered
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Note"
+                $ref: "#/components/schemas/NetworkSegment"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/NetworkSegmentOverlap"
         "422":
-          $ref: "#/components/responses/Invalid"
-  /api/v1/notes/{noteId}:
+          $ref: "#/components/responses/NetworkSegmentInvalid"
+  /api/v1/network-segments/by-address/{address}:
     get:
-      operationId: getNote
-      description: Returns one of the caller's own notes.
+      operationId: findNetworkSegmentByAddress
+      description: Returns the network segment that contains an IP address.
       tags: [workflow]
       x-smc-permission: workflow:read
       parameters:
-        - name: noteId
+        - name: address
           in: path
           required: true
+          description: >-
+            An IPv4 or IPv6 address without a mask, for example 192.0.2.77. Anything else is
+            refused with 422 and the code network-segment.address-invalid.
           schema:
             type: string
-            format: uuid
       responses:
         "200":
-          description: The note
+          description: The network segment that contains the address
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Note"
+                $ref: "#/components/schemas/NetworkSegment"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          $ref: "#/components/responses/NotFound"
+          $ref: "#/components/responses/NetworkSegmentNotFound"
+        "422":
+          $ref: "#/components/responses/NetworkSegmentInvalid"
 components:
   schemas:
-    NewNote:
+    NewNetworkSegment:
       type: object
       additionalProperties: false
-      required: [body]
+      required: [cidr, name]
       properties:
-        body:
+        cidr:
           type: string
           description: >-
-            Text of the note, 1 to 200 characters and not blank. It is stored as sent.
-            Anything else is refused with 422 and the code note.body-invalid.
-    Note:
+            The network in CIDR notation with every bit beyond the mask at zero, for example
+            192.0.2.0/24. Anything else is refused with 422 and the code network-segment.cidr-invalid.
+        name:
+          type: string
+          description: >-
+            Name of the segment, 1 to 100 characters and not blank. It is stored as sent.
+            Anything else is refused with 422 and the code network-segment.name-invalid.
+        attributes:
+          type: object
+          description: Free attributes of the segment, such as its purpose. An empty object when left out.
+          additionalProperties:
+            type: string
+    NetworkSegment:
       type: object
-      required: [id, body, createdBy, createdAt]
+      required: [id, cidr, name, attributes, createdBy, createdAt]
       properties:
         id:
           type: string
           format: uuid
-        body:
+        cidr:
           type: string
+          description: The network as PostgreSQL writes it, for example 192.0.2.0/24.
+        name:
+          type: string
+        attributes:
+          type: object
+          additionalProperties:
+            type: string
         createdBy:
           type: string
-          description: Identifier of the user who created the note.
+          description: Identifier of the user who registered the segment.
         createdAt:
           type: string
           format: date-time
@@ -115,14 +138,22 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
-    NotFound:
-      description: No such note among the caller's own notes (code note.not-found)
+    NetworkSegmentOverlap:
+      description: The segment overlaps one that is already registered (code network-segment.overlap)
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
-    Invalid:
-      description: The content breaks a rule of the resource (code note.body-invalid)
+    NetworkSegmentNotFound:
+      description: No registered segment contains the address (code network-segment.not-found)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NetworkSegmentInvalid:
+      description: >-
+        The content breaks a rule of the resource (codes network-segment.cidr-invalid,
+        network-segment.name-invalid, network-segment.address-invalid)
       content:
         application/problem+json:
           schema:
