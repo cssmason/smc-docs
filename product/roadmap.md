@@ -73,7 +73,7 @@ MVP 的 33 個功能分成 15 個元件，一個元件寫一頁（寫法在 `dom
 | 儀表板 | DASH | report | MVP-3 | RPT-01 | `domains/report/dashboard.md` |
 | 控制項與框架 | CONTROL | compliance | MVP-4 | GRC-01、GRC-02、GRC-05 | `domains/compliance/controls.md` |
 | 規則評估 | EVAL | compliance | MVP-4 | GRC-03、GRC-04 | `domains/compliance/evaluation.md` |
-| 區域矩陣與違規 | MATRIX | connectivity | MVP-5 | NET-01、NET-02 | |
+| 區域矩陣與違規 | MATRIX | connectivity | MVP-5 | NET-01、NET-02 | `domains/connectivity/zone-matrix.md` |
 | 降噪規則 | MUTE | exception | MVP-6 | EXC-01 | |
 | 例外申請與簽核 | EXCEPT | exception | MVP-6 | EXC-02、EXC-03、EXC-04、EXC-05、EXC-07、EXC-08 | |
 | 弱點發現 | FINDING | vuln | MVP-7 | EXP-01、EXP-02 | |
