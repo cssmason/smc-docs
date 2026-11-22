@@ -1,0 +1,9 @@
+{
+  "name": "smc-docs-spectral",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pins Spectral and its whole dependency tree for scripts/check.sh. To change the version: edit it here, then run `npm install --package-lock-only --ignore-scripts` in this folder and commit both files.",
+  "dependencies": {
+    "@stoplight/spectral-cli": "6.17.0"
+  }
+}
