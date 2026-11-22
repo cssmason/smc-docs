@@ -750,7 +750,8 @@ if (process.argv.includes("--check")) process.exit(0);
 // The page
 // ---------------------------------------------------------------------------------------------------------------
 
-const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// U+FFFD can stand in a quoted error message; written as a reference, no reader takes the page for a broken file
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\uFFFD/g, "&#xFFFD;");
 const slug = (id) => id.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const mentions = new Map(); // what is mentioned -> who mentions it
 const mention = (target, owner) => {
