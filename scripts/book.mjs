@@ -250,6 +250,7 @@ function readArchitecture() {
     sections,
     layers: tableOf(sections, "分層", ARCHITECTURE, ["層", "元件", "做什麼", "用什麼做", "狀態", "依據"]).rows,
     boundaries: tableOf(sections, "邊界", ARCHITECTURE, ["邊界", "通過的東西", "擋下什麼", "依據"]).rows,
+    flow: tableOf(sections, "一筆外部資料走的路", ARCHITECTURE, ["步驟", "發生什麼", "留下什麼", "依據"]).rows,
     security: tableOf(sections, "安全的幾層", ARCHITECTURE, ["層", "做什麼", "現況", "依據"]).rows,
     selection: tableOf(sections, "選型", ARCHITECTURE, ["題目", "選了什麼", "沒選的", "為什麼", "驗證到哪裡", "什麼時候重新看", "狀態", "依據"]).rows,
   };
@@ -944,7 +945,7 @@ function milestoneCard(m) {
 <p class="outcome">${inline(m.outcome, m.id)}</p>
 <div class="cols"><div><h4>出場條件</h4>${marksHtml(m.exit, m.id)}</div>
 <div><h4>功能</h4><div class="fchips">${m.features.map((f) => featureChip(f, m.id)).join("")}</div>
-<h4>元件</h4><ul class="plain">${comps.map((c) => `<li>${pageOf.has(c.code) ? `<a href="#c-${slug(c.code)}">${esc(c.name)}</a>` : esc(c.name)} <span class="muted">${c.features.join("、")}</span>${pageOf.has(c.code) ? chip(pageOf.get(c.code).head["狀態"], "state-chip") : chip("還沒寫", "none")}</li>`).join("")}</ul></div></div>
+<h4>元件</h4><ul class="plain">${comps.map((c) => `<li><a href="#c-${slug(c.code)}">${esc(c.name)}</a> <span class="muted">${c.features.join("、")}</span>${pageOf.has(c.code) ? chip(pageOf.get(c.code).head["狀態"], "state-chip") : chip("還沒寫", "none")}</li>`).join("")}</ul></div></div>
 <footer>${bases.length ? `<span>要先備好的地基：${bases.map((b) => inline(b, m.id)).join("、")}</span>` : ""}${issues.length ? `<span>要先決定：${issues.map((x) => inline(x.id, m.id)).join("、")}</span>` : ""}${openQ.length ? `<span>元件頁還有 <a href="#questions">${openQ.length} 題</a>沒定</span>` : ""}</footer>
 </article>`;
 }
@@ -1018,6 +1019,10 @@ ${blocksHtml(intro, "architecture")}
 ${layerDiagram()}
 <h2>邊界</h2>${blocksHtml((s.get("邊界") ?? []).filter((b) => b.type !== "table"), "architecture")}
 ${tableHtml({ headers: ["邊界", "通過的東西", "擋下什麼", "依據"], rows: architecture.boundaries }, "architecture")}
+<h2 id="data-path">一筆外部資料走的路</h2>${blocksHtml((s.get("一筆外部資料走的路") ?? []).filter((b) => b.type !== "table").slice(0, 1), "architecture")}
+<figure><div class="flow">${architecture.flow.map((r, i) => `<div class="step"><span class="msid">${i + 1}</span><b>${esc(r["步驟"])}</b><p>${inline(r["發生什麼"], "architecture")}</p><h4>留下什麼</h4><p>${inline(r["留下什麼"], "architecture")}</p><p class="note">${inline(r["依據"], "architecture")}</p></div>`).join('<i aria-hidden="true">→</i>')}</div>
+<figcaption>由左到右是一筆資料從來源到畫面的六步。每一步下半寫它留下的紀錄：靠這些，一個值可以一路查回來源。</figcaption></figure>
+${blocksHtml((s.get("一筆外部資料走的路") ?? []).filter((b) => b.type !== "table").slice(1), "architecture")}
 <h2 id="security-layers">安全的幾層</h2>${blocksHtml((s.get("安全的幾層") ?? []).filter((b) => b.type !== "table"), "architecture")}
 <div class="scroll"><table><thead><tr><th>層</th><th>做什麼</th><th>現況</th><th>依據</th></tr></thead><tbody>${architecture.security.map((r) => `<tr><td><b>${esc(r["層"])}</b></td><td>${inline(r["做什麼"], "architecture")}</td><td>${inline(r["現況"], "architecture")}</td><td>${inline(r["依據"], "architecture")}</td></tr>`).join("")}</tbody></table></div>
 ${asvs.length ? `<h3>ASVS 5.0 的 ${total} 條現在做到哪裡</h3><div class="stack" role="img" aria-label="ASVS 的現況">${asvs.map((r, i) => `<span class="seg g${i}" style="flex:${r.count}" title="${esc(r.name)}：${r.count} 條"><b>${r.count}</b></span>`).join("")}</div><ul class="legend">${asvs.map((r, i) => `<li><i class="g${i}"></i>${esc(r.name)} <b>${r.count}</b></li>`).join("")}</ul><p class="note">數字取自 <code>${ASVS}</code>〈總覽〉。這是照文件和程式做的自評，不是稽核。</p>` : ""}
@@ -1061,7 +1066,7 @@ ${blocksHtml((featuresIntro ?? []).filter((b) => b.type !== "heading").slice(0, 
 ${[...features.values()].map((f) => {
     const ms = featureMilestone.get(f.id);
     const comps = compOf(f.id);
-    return `<tr id="f-${slug(f.id)}" data-phase="${f.phase}" data-ms="${ms}" data-module="${f.module}" data-area="${f.area}"><td><b>${f.id}</b></td><td>${esc(f.name)}</td><td>${inline(f.sub, null)}</td><td><a href="#mod-${f.module}"><code>${f.module}</code></a></td><td><a class="chip ${stageClassOfMilestone(ms)}" href="#m-${slug(ms)}">${ms}</a></td><td>${comps.map((c) => (pageOf.has(c.code) ? `<a href="#c-${slug(c.code)}">${esc(c.name)}</a>` : esc(c.name))).join("、")}</td><td>${f.reuse.map((r) => (features.has(r) ? inline(r, f.id) : esc(r))).join("、")}</td><td>${inline(f.note, null)}</td></tr>`;
+    return `<tr id="f-${slug(f.id)}" data-phase="${f.phase}" data-ms="${ms}" data-module="${f.module}" data-area="${f.area}"><td><b>${f.id}</b></td><td>${esc(f.name)}</td><td>${inline(f.sub, null)}</td><td><a href="#mod-${f.module}"><code>${f.module}</code></a></td><td><a class="chip ${stageClassOfMilestone(ms)}" href="#m-${slug(ms)}">${ms}</a></td><td>${comps.map((c) => `<a href="#c-${slug(c.code)}">${esc(c.name)}</a>`).join("、")}</td><td>${f.reuse.map((r) => (features.has(r) ? inline(r, f.id) : esc(r))).join("、")}</td><td>${inline(f.note, null)}</td></tr>`;
   }).join("\n")}
 </tbody></table></div></section>`;
 }
@@ -1078,7 +1083,7 @@ ${blocksHtml((modulesIntro ?? []).filter((b) => b.type !== "heading"), "modules"
 <p class="counts">${m.areas.length ? PHASES.map((p, i) => `<span><b>${counts[i]}</b> ${p}</span>`).join("") : '<span class="muted">功能還沒拆</span>'}</p>
 <dl><div><dt>需要</dt><dd>${m.needs.length ? m.needs.map((n) => (n.name === "全部" ? "全部（只讀）" : `<a href="#mod-${n.name}"><code>${n.name}</code></a>${n.decided ? "（已定）" : ""}`)).join("、") : '<span class="muted">—</span>'}</dd></div>
 <div><dt>被誰需要</dt><dd>${neededBy.get(name).length ? neededBy.get(name).map((n) => `<a href="#mod-${n}"><code>${n}</code></a>`).join("、") : '<span class="muted">—</span>'}</dd></div>
-${comps.length ? `<div><dt>MVP 的元件</dt><dd>${comps.map((c) => (pageOf.has(c.code) ? `<a href="#c-${slug(c.code)}">${esc(c.name)}</a>` : esc(c.name))).join("、")}</dd></div>` : ""}</dl>
+${comps.length ? `<div><dt>MVP 的元件</dt><dd>${comps.map((c) => `<a href="#c-${slug(c.code)}">${esc(c.name)}</a>`).join("、")}</dd></div>` : ""}</dl>
 ${m.note ? `<p class="note">${inline(m.note, name)}</p>` : ""}</article>`;
   }).join("\n")}</div>
 ${modulesUsage.length ? `<h2>這張表怎麼用</h2>${blocksHtml(modulesUsage, "modules")}` : ""}
@@ -1118,15 +1123,35 @@ ${p.decisions.length ? `<div class="scroll"><table><thead><tr><th>編號</th><th
 </article>`;
 }
 
+// A component whose page is not written yet: what the feature list and the roadmap already say about it
+function stubArticle(c) {
+  const own = new Set(c.features);
+  const waiting = [...new Set(c.features.flatMap((f) => waiters.get(f) ?? []))].filter((f) => !own.has(f)).sort();
+  const bases = [...new Set(c.features.flatMap((f) => (needsOf.get(f)?.needs ?? []).filter((n) => n.startsWith("BASE-"))))].sort();
+  const issues = roadmap.issues.filter((x) => c.features.some((f) => x.about.includes(f)));
+  return `<article class="page stub" id="c-${slug(c.code)}">
+<header class="page-head"><p class="eyebrow">元件 · 元件頁還沒寫</p><h2>${esc(c.name)}</h2>
+<dl class="version"><div><dt>代碼</dt><dd><code>${esc(c.code)}</code></dd></div><div><dt>模組</dt><dd><a href="#mod-${c.module}"><code>${c.module}</code></a></dd></div><div><dt>里程碑</dt><dd>${inline(c.milestone, c.code)}</dd></div><div><dt>涵蓋的功能</dt><dd>${inline(c.featuresText, c.code)}</dd></div></dl>
+<p class="gate none">這一頁還沒寫。下面是功能清單和路線圖已經知道的事，寫的時候從這裡開始，章節照 <code>${PAGE_RULES}</code>。</p></header>
+<div class="scroll"><table><thead><tr><th>功能</th><th>子功能</th><th>要先有</th><th>理由</th></tr></thead><tbody>${c.features.map((f) => {
+    const p = needsOf.get(f);
+    return `<tr><td>${inline(f, c.code)} ${esc(features.get(f).name)}</td><td>${inline(features.get(f).sub, null)}</td><td>${p?.needs.length ? p.needs.map((n) => inline(n, c.code)).join("、") : '<span class="muted">不等別人</span>'}</td><td>${inline(p?.why ?? "", c.code)}</td></tr>`;
+  }).join("")}</tbody></table></div>
+<dl class="stubfacts"><div><dt>誰在等它</dt><dd>${waiting.length ? waiting.map((f) => featureChip(f, c.code)).join("") : '<span class="muted">MVP 裡沒有功能直接等它</span>'}</dd></div>
+${bases.length ? `<div><dt>要先備好的地基</dt><dd>${bases.map((b) => `${inline(b, c.code)} ${esc(baseOf.get(b).name)}`).join("、")}</dd></div>` : ""}
+${issues.length ? `<div><dt>要先決定</dt><dd class="lines">${issues.map((x) => `<div>${inline(x.id, c.code)} ${esc(x.title)}</div>`).join("")}</dd></div>` : ""}</dl>
+</article>`;
+}
+
 function componentsSection() {
   return `<section id="components"><h1>元件</h1>
 ${blocksHtml((roadmap.sections.get("元件") ?? []).filter((b) => b.type !== "table"), "components")}
 <div class="scroll"><table><thead><tr><th>元件</th><th>代碼</th><th>模組</th><th>里程碑</th><th>功能</th><th>元件頁</th></tr></thead><tbody>${roadmap.components.map((c) => {
     const p = pageOf.get(c.code);
-    return `<tr><td>${p ? `<a href="#c-${slug(c.code)}"><b>${esc(c.name)}</b></a>` : `<b>${esc(c.name)}</b>`}</td><td><code>${c.code}</code></td><td><a href="#mod-${c.module}"><code>${c.module}</code></a></td><td>${inline(c.milestone, c.code)}</td><td>${inline(c.featuresText, c.code)}</td><td>${p ? `${stateDot(p.head["狀態"])}，${p.questions.filter((q) => !q.decision).length} 題沒定` : '<span class="muted">還沒寫</span>'}</td></tr>`;
+    return `<tr><td><a href="#c-${slug(c.code)}"><b>${esc(c.name)}</b></a></td><td><code>${c.code}</code></td><td><a href="#mod-${c.module}"><code>${c.module}</code></a></td><td>${inline(c.milestone, c.code)}</td><td>${inline(c.featuresText, c.code)}</td><td>${p ? `${stateDot(p.head["狀態"])}，${p.questions.filter((q) => !q.decision).length} 題沒定` : '<span class="muted">還沒寫</span>'}</td></tr>`;
   }).join("")}</tbody></table></div>
 <p class="note">每一頁的章節固定，寫法在 <code>${PAGE_RULES}</code>。</p>
-${pages.map(pageArticle).join("\n")}
+${roadmap.components.map((c) => (pageOf.has(c.code) ? pageArticle(pageOf.get(c.code)) : stubArticle(c))).join("\n")}
 </section>`;
 }
 
@@ -1313,6 +1338,8 @@ tr.late td{background:color-mix(in srgb,var(--status-warn) 7%,transparent)}.late
 .unit{background:var(--surface-panel);border:1px solid var(--line);border-radius:var(--radius-md);padding:8px 10px;font-size:13px;line-height:20px}.unit p{margin:2px 0}.unit .tech{font-family:var(--mono);font-size:12px;color:var(--text-secondary)}
 .boundary{margin-left:94px;border-left:2px solid var(--accent);background:var(--accent-soft);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:5px 10px;font-size:13px;line-height:20px;display:flex;flex-wrap:wrap;gap:4px 12px}
 .boundary-name{font-weight:600;white-space:nowrap}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}.flow>i{font-style:normal;color:var(--text-muted);align-self:center}
+.step{flex:1 1 168px;max-width:260px;background:var(--surface-panel);border:1px solid var(--line);border-radius:var(--radius-md);padding:8px 10px;font-size:13px;line-height:20px;display:flex;flex-direction:column;gap:2px}.step b{font-weight:600}.step p{margin:0}.step h4{margin:6px 0 0}.step .note{margin-top:auto;padding-top:6px}
 .stack{display:flex;height:26px;border-radius:var(--radius-sm);overflow:hidden;margin:6px 0;max-width:820px}.seg{display:flex;align-items:center;justify-content:center;min-width:22px}.seg b{font:600 12px var(--sans);color:var(--text-primary)}
 .g0{background:var(--status-ok-soft)}.g1{background:color-mix(in srgb,var(--chart-1) 30%,transparent)}.g2{background:var(--severity-medium-soft)}.g3{background:color-mix(in srgb,var(--chart-4) 28%,transparent)}.g4{background:var(--surface-skeleton)}.g5{background:var(--surface-raised)}
 .legend{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;max-width:none}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
@@ -1330,7 +1357,8 @@ button.primary{background:var(--accent-fill);border-color:var(--accent-fill);col
 .pill{border-radius:var(--radius-full);font-size:13px}.pill b{color:var(--text-muted);font-weight:600;margin-left:2px}.pill.on{background:var(--surface-selected);border-color:var(--accent);font-weight:600}
 .check{display:inline-flex;gap:6px;align-items:center;color:var(--text-secondary)!important}.count{color:var(--text-muted);font-size:13px}
 .page{border-top:2px solid var(--line-strong);margin-top:28px;padding-top:20px}.page-head h2{margin-top:0}
-.gate{border-radius:var(--radius-md);padding:8px 12px;max-width:none}.gate.warn{background:var(--severity-medium-soft)}.gate.ok{background:var(--status-ok-soft)}
+.gate{border-radius:var(--radius-md);padding:8px 12px;max-width:none}.gate.warn{background:var(--severity-medium-soft)}.gate.ok{background:var(--status-ok-soft)}.gate.none{background:var(--surface-raised);color:var(--text-secondary)}
+.stubfacts{display:grid;gap:8px;margin:0}.stubfacts div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px}.stubfacts dt{color:var(--text-muted);font-size:13px}.stubfacts dd{margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stubfacts dd.lines{display:block}
 .entity{background:var(--surface-panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:10px 14px}.entity h4{font:600 14px/22px var(--sans);color:var(--text-primary);margin:0 0 6px}.entity table{border:0}.entity ul{font-size:13px;line-height:20px;margin-bottom:0}
 .tree{background:var(--surface-panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:12px 16px}
 .tree ul{list-style:none;margin:0;padding-left:22px;max-width:none}.tree>ul{padding-left:0}.tree li{position:relative;padding:3px 0}
