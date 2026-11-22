@@ -637,19 +637,19 @@ function target(id) {
   if (features.has(id)) return { href: `#f-${slug(id)}`, tip: `${id} ${features.get(id).name}` };
   if (milestoneOf.has(id)) return { href: `#m-${slug(id)}`, tip: `${id} ${milestoneOf.get(id).name}` };
   if (baseOf.has(id)) return { href: `#b-${slug(id)}`, tip: `${id} ${baseOf.get(id).name}` };
-  if (issueOf.has(id)) return { href: `#x-${slug(id)}`, tip: `${id} ${issueOf.get(id).title}` };
-  if (rules.has(id)) return { href: `#r-${slug(id)}`, tip: `${id}：${rules.get(id).text.replace(/`/g, "").slice(0, 110)}` };
+  if (issueOf.has(id)) return { href: `#x-${slug(id)}`, tip: `${id} ${bare(issueOf.get(id).title)}` };
+  if (rules.has(id)) return { href: `#r-${slug(id)}`, tip: `${id}：${bare(rules.get(id).text).slice(0, 110)}` };
   if (/^ADR \d{4}$/.test(id)) {
     const adr = adrs.find((a) => a.number === id.slice(4));
     return adr ? { href: `#adr-${adr.number}`, tip: `${id} ${adr.title}` } : null;
   }
   for (const p of pages) {
     const q = p.questions.find((x) => x.id === id);
-    if (q) return { href: `#q-${slug(id)}`, tip: `${id} ${q.title}` };
+    if (q) return { href: `#q-${slug(id)}`, tip: `${id} ${bare(q.title)}` };
     const k = p.capabilities.find((x) => x.id === id);
-    if (k) return { href: `#k-${slug(id)}`, tip: `${id} ${k.text.slice(0, 60)}` };
+    if (k) return { href: `#k-${slug(id)}`, tip: `${id} ${bare(k.text).slice(0, 60)}` };
     const d = p.decisions.find((x) => x.id === id);
-    if (d) return { href: `#d-${slug(id)}`, tip: `${id} ${d.decision.slice(0, 60)}` };
+    if (d) return { href: `#d-${slug(id)}`, tip: `${id} ${bare(d.decision).slice(0, 60)}` };
   }
   return null;
 }
@@ -663,6 +663,14 @@ function refs(html, owner) {
     return `<a class="ref" href="${t.href}" title="${esc(t.tip)}">${id}</a>`;
   });
 }
+
+// a title or a name: code spans are set as code, nothing becomes a link
+function codeOnly(text) {
+  return String(text ?? "").split(/(`[^`]*`)/).map((part) => (part.length >= 2 && part.startsWith("`") && part.endsWith("`") ? `<code>${esc(part.slice(1, -1))}</code>` : esc(part))).join("");
+}
+
+// the same text for a tooltip, where markup cannot be shown
+const bare = (text) => String(text ?? "").replace(/`/g, "");
 
 function inline(text, owner) {
   return String(text ?? "").split(/(`[^`]*`)/).map((part) => {
@@ -882,7 +890,7 @@ function moduleMatrix() {
     }
     html += "</tr>";
   }
-  html += `<tr class="sum"><th>被幾個模組需要</th>${cols.map((c) => `<td>${neededBy.get(c).length || ""}</td>`).join("")}</tr></tbody></table></div>`;
+  html += `<tr class="sum"><th>被幾個模組需要（不算 report）</th>${cols.map((c) => `<td>${neededBy.get(c).length || ""}</td>`).join("")}</tr></tbody></table></div>`;
   return `<figure>${html}<figcaption>一列看這個模組需要誰，一欄看誰需要它。● 是寫進建置的相依，只有一個；○ 是功能拆解時整理的資料流向，還沒確認；· 是 report 只讀的來源。模組排成「需要的在左邊」，所以記號都落在對角線的左下：沒有繞圈的相依。</figcaption></figure>`;
 }
 
@@ -904,7 +912,7 @@ function layerDiagram() {
       html += `<div class="boundary"><span class="boundary-name">${esc(b["邊界"])}</span><span>${inline(b["通過的東西"], "architecture")}</span></div>`;
     }
   }
-  return `<figure>${html}</div><figcaption>由上到下是一個請求走的路。夾在兩層之間的橫條是那個邊界唯一通過的東西。</figcaption></figure>`;
+  return `<figure class="tall">${html}</div><figcaption>由上到下是一個請求走的路。夾在兩層之間的橫條是那個邊界唯一通過的東西。</figcaption></figure>`;
 }
 
 // ---- sections ------------------------------------------------------------------------------------------------
@@ -1116,7 +1124,7 @@ ${mentioned.length ? `<p class="note">功能清單裡寫到「${esc(word)}」的
 <h3>已經定的事</h3>${blocksHtml(section("已經定的事"), p.code)}
 <h3>要決定的事</h3>
 <p>${open.length} 題還沒定。點選和記錄在<a href="#questions">要決定的事</a>那一節。</p>
-<div class="scroll"><table><thead><tr><th>編號</th><th>題目</th><th>找誰</th><th>擋住</th><th>建議</th><th>決定</th></tr></thead><tbody>${p.questions.map((q) => `<tr><td><a href="#q-${slug(q.id)}"><b>${q.id}</b></a></td><td>${esc(q.title)}</td><td>${esc(q.audience.join("、"))}</td><td>${chip(q.blocks, q.blocks.startsWith("規格") ? "warn" : "none")}</td><td>${inline(q.advice.split("。")[0], q.id)}</td><td>${q.decision ? inline(q.decision, q.id) : '<span class="muted">還沒</span>'}</td></tr>`).join("")}</tbody></table></div>
+<div class="scroll"><table><thead><tr><th>編號</th><th>題目</th><th>找誰</th><th>擋住</th><th>建議</th><th>決定</th></tr></thead><tbody>${p.questions.map((q) => `<tr><td><a href="#q-${slug(q.id)}"><b>${q.id}</b></a></td><td>${codeOnly(q.title)}</td><td>${esc(q.audience.join("、"))}</td><td>${chip(q.blocks, q.blocks.startsWith("規格") ? "warn" : "none")}</td><td>${inline(q.advice.split("。")[0], q.id)}</td><td>${q.decision ? inline(q.decision, q.id) : '<span class="muted">還沒</span>'}</td></tr>`).join("")}</tbody></table></div>
 <h3>不做的事</h3>${blocksHtml(section("不做的事"), p.code)}
 <h3>決定紀錄</h3>
 ${p.decisions.length ? `<div class="scroll"><table><thead><tr><th>編號</th><th>日期</th><th>題目</th><th>決定</th><th>誰決定</th><th>沒選的</th></tr></thead><tbody>${p.decisions.map((d) => `<tr id="d-${slug(d.id)}"><td><b>${d.id}</b></td><td>${esc(d.date)}</td><td>${inline(d.question, d.id)}</td><td>${inline(d.decision, d.id)}</td><td>${esc(d.by)}</td><td>${inline(d.rejected, d.id)}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">還沒有。討論之後，把〈要決定的事〉複製出來的結果貼進元件頁的這一節。</p>'}
@@ -1139,7 +1147,7 @@ function stubArticle(c) {
   }).join("")}</tbody></table></div>
 <dl class="stubfacts"><div><dt>誰在等它</dt><dd>${waiting.length ? waiting.map((f) => featureChip(f, c.code)).join("") : '<span class="muted">MVP 裡沒有功能直接等它</span>'}</dd></div>
 ${bases.length ? `<div><dt>要先備好的地基</dt><dd>${bases.map((b) => `${inline(b, c.code)} ${esc(baseOf.get(b).name)}`).join("、")}</dd></div>` : ""}
-${issues.length ? `<div><dt>要先決定</dt><dd class="lines">${issues.map((x) => `<div>${inline(x.id, c.code)} ${esc(x.title)}</div>`).join("")}</dd></div>` : ""}</dl>
+${issues.length ? `<div><dt>要先決定</dt><dd class="lines">${issues.map((x) => `<div>${inline(x.id, c.code)} <span>${codeOnly(x.title)}</span></div>`).join("")}</dd></div>` : ""}</dl>
 </article>`;
 }
 
@@ -1171,7 +1179,7 @@ ${groups.map((g) => `<button type="button" class="pill" data-audience="${esc(g)}
 <label class="check"><input type="checkbox" id="qf-blocking"> 只看擋住規格的</label></div>
 <div id="question-list">
 ${items.map((q) => `<article class="card question" id="${q.kind}-${q.kind === "q" ? slug(q.id) : `ask-${slug(q.id)}`}" data-id="${q.id}" data-page="${q.page}" data-title="${esc(q.title)}" data-audience="${esc(q.audience.join("|"))}" data-blocking="${q.blocks.startsWith("規格") ? "1" : ""}">
-<header><span class="msid">${q.kind === "x" ? `<a href="#x-${slug(q.id)}">${q.id}</a>` : q.id}</span><h3>${esc(q.title)}</h3>${chip(q.blocks ? `擋住：${q.blocks}` : "", q.blocks.startsWith("規格") ? "warn" : "none")}</header>
+<header><span class="msid">${q.kind === "x" ? `<a href="#x-${slug(q.id)}">${q.id}</a>` : q.id}</span><h3>${codeOnly(q.title)}</h3>${chip(q.blocks ? `擋住：${q.blocks}` : "", q.blocks.startsWith("規格") ? "warn" : "none")}</header>
 <p class="meta">找誰：${esc(q.audience.join("、"))}${q.source ? `　·　來源：${inline(q.source, q.id)}` : ""}</p>
 ${q.decision ? `<p class="decided">已經定了：${inline(q.decision, q.id)}</p>` : ""}
 <fieldset><legend>選項</legend>
@@ -1232,7 +1240,7 @@ function indexSection() {
 <p class="lead">這一份裡每一個編號、它是什麼、誰提到它。要知道改一個東西會動到誰，從這裡查。</p>
 <div class="filters"><label for="ix-text">找</label><input id="ix-text" type="search" placeholder="編號或名稱"><span class="count" id="ix-count"></span></div>
 <div class="scroll"><table id="index-table"><thead><tr><th>編號</th><th>種類</th><th>名稱</th><th>誰提到它</th></tr></thead><tbody>
-${rows.map((r) => `<tr><td><a href="${r.href}"><b>${r.id}</b></a></td><td>${r.kind}</td><td>${esc(r.name)}</td><td>${who(r.id)}</td></tr>`).join("\n")}
+${rows.map((r) => `<tr><td><a href="${r.href}"><b>${r.id}</b></a></td><td>${r.kind}</td><td>${codeOnly(r.name)}</td><td>${who(r.id)}</td></tr>`).join("\n")}
 </tbody></table></div>
 <h2 id="rules">引用到的規則</h2>
 <p>這一份引用了 ${usedRules.length} 條既有的規則。原文在各自的檔案，這裡照登，方便討論時查。</p>
@@ -1375,7 +1383,8 @@ button.primary{background:var(--accent-fill);border-color:var(--accent-fill);col
 .question.answered{border-color:var(--accent)}.export h2{margin-top:0}
 [hidden]{display:none!important}
 @media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}nav.side{position:static;height:auto;display:flex;flex-wrap:wrap;gap:2px 4px;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line)}nav.side .group,nav.side .sub{display:none}nav.side .brand{width:100%}main{padding:20px 16px 60px}.layer{grid-template-columns:minmax(0,1fr)}.layer-name{text-align:left;padding-top:4px}.boundary{margin-left:0}.bar{grid-template-columns:minmax(0,1fr) 80px 52px}.bar-who{grid-column:1/-1}}
-@media print{nav.side,.filters,.export,#question-filters{display:none!important}.app{display:block}main{padding:0;max-width:none}body{background:#fff}section{break-before:page;border:0}section#overview{break-before:auto}.card,table,figure,.entity{break-inside:avoid}details.adr>div{display:block}a{color:inherit}svg{min-width:0}}
+@page{margin:12mm}
+@media print{nav.side,.filters,.export,#question-filters{display:none!important}.app{display:block}main{padding:0;max-width:none}body{background:#fff}section{break-before:page;border:0;padding-bottom:0;margin-bottom:0}section#overview{break-before:auto}.card,figure,.entity,tr,.bar,.layer,.boundary{break-inside:avoid}figure.tall{break-inside:auto}.boundary{break-before:avoid}thead{display:table-header-group}h2,h3,h4,h5{break-after:avoid}.scroll{overflow:visible}table.features{font-size:11.5px;line-height:17px}table.features th,table.features td{padding:5px 6px;min-width:0!important}details.adr>div{display:block}a{color:inherit}svg{min-width:0}}
 `;
 }
 
@@ -1571,4 +1580,4 @@ const out = outIndex > 0 ? process.argv[outIndex + 1] : "build/smc-book.html";
 mkdirSync(dirname(out), { recursive: true });
 const html = page();
 writeFileSync(out, html);
-console.log(`寫好了 ${out}（${Math.round(html.length / 1024)} KB）。用瀏覽器直接打開，不用連網。`);
+console.log(`寫好了 ${out}（${Math.round(Buffer.byteLength(html) / 1024)} KB）。用瀏覽器直接打開，不用連網。`);
