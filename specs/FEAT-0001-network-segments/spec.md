@@ -39,7 +39,7 @@
 - **稽核。** `SPEC-GAP(FEAT-0001)`：和 FEAT-0000 相同，平台的稽核表還沒有，實驗不寫稽核。
 - **錯誤。** 照 `contracts/conventions.md`：`application/problem+json`，帶穩定的 `code`。用到七個：`network-segment.cidr-invalid`（422）、`network-segment.name-invalid`（422）、`network-segment.address-invalid`（422）、`network-segment.overlap`（409）、`network-segment.not-found`（404）、`auth.unauthenticated`（401）、`auth.forbidden`（403）。
 - **內容的規則由功能檢查。** 契約沒有寫 `cidr` 和 `name` 的格式與長度，框架不會先擋下；這些規則由 `workflow` 模組檢查，不合就回對應的 422。`cidr` 和 `name` 都不合時回 `network-segment.cidr-invalid`。
-- **不在驗收範圍的輸入。** 請求缺少 `cidr` 或 `name`、`attributes` 不是物件或它的值不是字串、帶了契約沒列的欄位、JSON 格式錯誤，這幾種情況由平台回 400 `request.invalid`（`contracts/conventions.md` 的 API-23），不用另外處理，也不用寫測試。
+- **不在驗收範圍的輸入。** 請求缺少 `cidr` 或 `name`、`attributes` 不是物件或它的值不是字串、帶了契約沒列的欄位、JSON 格式錯誤，這幾種情況由平台回 400（`contracts/conventions.md` 的 API-23：帶了契約沒列的欄位是 `request.unknown-field`，其餘是 `request.invalid`），不用另外處理，也不用寫測試。
 - **畫面。** 沒有畫面。這個功能只做後端，用 API 測試驗收。
 
 ## Testing Decisions
