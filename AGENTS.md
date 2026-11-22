@@ -29,7 +29,7 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 - `security/`：安全基線、授權（權限與資料範圍）、稽核紀錄與 log。寫 spec 的權限、實作任何操作之前先讀 `security/authorization.md`。
 - `design/`：設計 token、元件規範和設計稿。
 - `discussions/`：和使用者討論的結論，一場一個檔案。格式在 `discussions/README.md`；放進去之後不改，只補最後一欄「處理」。
-- `scripts/book.mjs`：把路線圖、架構、功能清單和元件頁排成一個 HTML（`build/smc-book.html`，不進 repo），和使用者討論時開它，結論直接填在上面，再存成 `discussions/` 的紀錄。
+- `scripts/book.mjs`：把路線圖、架構、功能清單和元件頁排成一個 HTML（`build/smc-book.html`，不進 repo），和使用者討論時開它，結論直接填在上面，再存成 `discussions/` 的紀錄。smc-docs 所有的規則和文件也都排在裡面；專案另外有紀錄的資料夾（決定、待決、進度）時，加 `--records <資料夾>` 一起排進去。
 
 ## 底線
 

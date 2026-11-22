@@ -353,6 +353,33 @@
     listeners.forEach(function (f) { try { f(); } catch (err) { /* see above */ } });
   });
 
+  // ---- long tables with a search box -------------------------------------------------------------------------
+  var filters = $$("input[data-rows]").map(function (input) {
+    var scope = $(input.dataset.rows), shown = input.parentNode.querySelector(".count");
+    var rows = scope ? $$("tbody tr", scope) : [];
+    var box = scope && scope.closest ? scope.closest("details") : null;
+    function run() {
+      var text = input.value.trim().toLowerCase(), n = 0;
+      rows.forEach(function (tr) { var ok = !text || tr.textContent.toLowerCase().indexOf(text) >= 0; tr.hidden = !ok; if (ok) n += 1; });
+      if (shown) shown.textContent = n + " / " + rows.length + " 列";
+      if (box && text) box.open = true;
+    }
+    input.addEventListener("input", run);
+    run();
+    return { input: input, scope: scope, run: run };
+  });
+  // a link to a row that a search hides, or that sits in a closed box, shows it
+  function reveal() {
+    var el = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    if (!el) return;
+    var hidden = el.hidden;
+    filters.forEach(function (f) { if (hidden && f.scope && f.scope.contains(el)) { f.input.value = ""; f.run(); } });
+    for (var box = el.closest ? el.closest("details") : null; box; box = box.parentNode && box.parentNode.closest ? box.parentNode.closest("details") : null) box.open = true;
+    if (hidden || el.tagName === "TR") el.scrollIntoView();
+  }
+  window.addEventListener("hashchange", reveal);
+  reveal();
+
   function offerSave(fn) {
     savers.push(fn);
     $("#rec-save").hidden = false;

@@ -7,7 +7,11 @@
 .talk-count{margin-left:auto;font-weight:600;white-space:nowrap}
 section h1,article.page,.question,.card.ms,.card.issue,.card.choice,details.adr{scroll-margin-top:52px}
 
-.talk{margin:8px 0 2px}
+.talk{margin:8px 0 2px;min-width:0}
+.talk-edit{min-width:0}
+.talk-verdict,.add-kind{max-width:100%}
+main a,main code{overflow-wrap:anywhere}
+.adr-body pre{overflow-x:auto;max-width:100%}
 .talk.section{margin:10px 0 18px}
 .talk-edit{display:flex;gap:8px;align-items:flex-start}
 .talk-tag{flex:none;padding-top:5px;font-size:12px;line-height:18px;color:var(--text-muted)}
@@ -50,9 +54,16 @@ tr.talk-row .talk{margin:0}
 #rec-out,#rec-in{display:block;width:100%;box-sizing:border-box;margin:8px 0;font-family:var(--mono);font-size:12px;line-height:18px;padding:8px 10px;border:1px solid var(--line-control);border-radius:var(--radius-md);background:var(--surface-panel);color:var(--text-primary)}
 .rec-notes{margin:8px 0 0;padding-left:20px;font-size:13px;line-height:22px;color:var(--text-secondary);max-width:92ch}
 
+.question h3.long{font-size:14px;line-height:22px;font-weight:500}
+table.records td{font-size:13px;line-height:20px;vertical-align:top}
+details.doc>summary{align-items:baseline;flex-wrap:wrap}details.doc>summary .msid{white-space:normal;overflow-wrap:anywhere}details.doc .adr-body{max-width:none}
+tr:target>td{background:var(--surface-selected)}
+
 /* reading only: the fields go away, what was concluded before stays */
 body:not(.talking) .talk-edit,body:not(.talking) .talk-else,body:not(.talking) .sheets,body:not(.talking) .talk:not(.has-prior),body:not(.talking) tr.talk-row:not(.has-prior),body:not(.talking) .talk-add:not(.has-prior){display:none}
 body:not(.talking) .talk-add{border-top:0;padding-top:0}
 
-@media (max-width:900px){.talkbar{margin:-20px -16px 16px;padding:8px 16px}.talk-count{margin-left:0}.talk-edit{flex-wrap:wrap}.talk-prior li{display:block}.talk-done{margin-left:0}}
+@media (max-width:900px){.talkbar{position:static;margin:-20px -16px 16px;padding:8px 16px}.talk-count{margin-left:0}.talk-edit{flex-wrap:wrap}.talk-prior li{display:block}.talk-done{margin-left:0}}
+/* printing with one component chosen in the bar gives the sheet for that meeting: the component and its questions */
+@media print{body[data-focus]:not([data-focus=""]) main>section:not(#components):not(#questions),body[data-focus]:not([data-focus=""]) #components>:not(article),body[data-focus]:not([data-focus=""]) #questions>:not(#question-list):not(h1){display:none!important}body[data-focus]:not([data-focus=""]) #questions{break-before:auto}}
 @media print{.talkbar,#rec-tools,#rec-in,.add-go,.add-drop,.talk-else{display:none!important}.talk,.talk-add,.sheet{break-inside:avoid}.talk-text,.add-text{min-height:44px;border-style:solid}body:not(.talking) .talk-text{min-height:0}}
