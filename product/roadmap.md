@@ -76,8 +76,8 @@ MVP 的 33 個功能分成 15 個元件，一個元件寫一頁（寫法在 `dom
 | 區域矩陣與違規 | MATRIX | connectivity | MVP-5 | NET-01、NET-02 | `domains/connectivity/zone-matrix.md` |
 | 降噪規則 | MUTE | exception | MVP-6 | EXC-01 | `domains/exception/mute-rules.md` |
 | 例外申請與簽核 | EXCEPT | exception | MVP-6 | EXC-02、EXC-03、EXC-04、EXC-05、EXC-07、EXC-08 | `domains/exception/exceptions.md` |
-| 弱點發現 | FINDING | vuln | MVP-7 | EXP-01、EXP-02 | |
-| 分數與解釋 | SCORE | scoring | MVP-7 | SCR-01、SCR-02、SCR-04 | |
+| 弱點發現 | FINDING | vuln | MVP-7 | EXP-01、EXP-02 | `domains/vuln/findings.md` |
+| 分數與解釋 | SCORE | scoring | MVP-7 | SCR-01、SCR-02、SCR-04 | `domains/scoring/scores.md` |
 
 ## 地基
 
