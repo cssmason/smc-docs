@@ -4,7 +4,7 @@
 
 | 模組 | 職責 |
 |---|---|
-| `core` | 資產與身分解析、負責人、zone、crown jewels、權限與稽核 |
+| `core` | 資產與身分解析、負責人、zone、crown jewels、權限與稽核、資料來源與匯入批次的登錄 |
 | `workflow` | 任務、SLA、ITSM 派送、通知 |
 | `exception` | 資安例外 |
 | `connectivity` | 網路連通性 |
