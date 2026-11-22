@@ -69,7 +69,7 @@ MVP 的 33 個功能分成 15 個元件，一個元件寫一頁（寫法在 `dom
 | 資料模型與事件 | MODEL | core | MVP-2 | PLT-01、PLT-03 | `domains/core/model.md` |
 | 資料來源與匯入 | SOURCE | core | MVP-2 | PLT-02 | `domains/core/sources.md` |
 | 資產清冊 | ASSET | core | MVP-2 | AST-01、AST-02、AST-03、AST-05 | `domains/core/assets.md` |
-| 任務、指派與期限 | TASK | workflow | MVP-3 | REM-01、REM-02、REM-03 | |
+| 任務、指派與期限 | TASK | workflow | MVP-3 | REM-01、REM-02、REM-03 | `domains/workflow/tasks.md` |
 | 儀表板 | DASH | report | MVP-3 | RPT-01 | |
 | 控制項與框架 | CONTROL | compliance | MVP-4 | GRC-01、GRC-02、GRC-05 | |
 | 規則評估 | EVAL | compliance | MVP-4 | GRC-03、GRC-04 | |
