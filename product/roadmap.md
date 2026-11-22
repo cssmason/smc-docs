@@ -159,7 +159,7 @@ P2、P3 的功能要先有什麼，看 `product/features.md` 的「沿用」欄�
 | X-08 | 登入不在功能清單裡 | BASE-01、PLT-05、PLT-08 | ① 列成地基，排在 MVP-1 最前面 ② 在功能清單補一個功能編號 | 這一版照 ①。要不要補編號由你決定 | 待定 |
 | X-09 | 匯入的整批原始資料和例外的附件要放物件儲存，開發環境還沒有 | PLT-02、EXC-02、BASE-05 | ① MVP-2 之前把物件儲存加進開發環境 ② MVP 先不存整批原始資料、不收附件 | ①。DC-112 要求整批原始資料另存；越晚加，要回頭補的功能越多 | 待定 |
 | X-10 | `scoring` 需要 `ctem` 是唯一寫進建置的相依，但 `ctem` 在 MVP 沒有功能 | SCR-01、SCR-02、EXP-03 | MVP 的分數只用發現、關鍵度和是否對外；`ctem` 的訊號到 P2 才進分數 | 不用改決定，寫在分數的元件頁 | 提醒 |
-| X-11 | 黃金規則的評估該放 `compliance` 還是 `connectivity` | GRC-03、NET-02 | `domains/README.md` 寫 golden rule 屬於 `compliance`；並排實驗的樣本曾把網段比對放在 `connectivity` | 寫 MVP-4 的元件頁時對齊：規則和評估在 `compliance`，`connectivity` 只管區域矩陣和設備規則的比對 | 待定 |
+| X-11 | 黃金規則的評估該放 `compliance` 還是 `connectivity` | GRC-03、NET-02 | `domains/README.md` 寫 golden rule 屬於 `compliance`；並排實驗原本規劃的樣本（後來沒有做）把黃金規則的網段比對放在 `connectivity` | 寫 MVP-4 的元件頁時對齊：規則和評估在 `compliance`，`connectivity` 只管區域矩陣和設備規則的比對 | 待定 |
 | X-12 | 情資更新和雲端盤點要連到外面，對外連線的規則還沒寫 | EXP-02、AST-01、BASE-09 | 第一個要對外連線的功能之前先定規則 | 排在 MVP-2 之前 | 待定 |
 
 ## 開始 MVP-1 之前
