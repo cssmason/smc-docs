@@ -81,6 +81,11 @@ lint=$(awk '/smc-tag-is-module:/{f=1} f&&/values:/{print; exit}' .spectral.yaml 
 echo "== ASVS 對照表（security/asvs-l3.md）"
 node scripts/check-asvs.mjs || fail=1
 
+# The roadmap, the feature list, the modules and the component pages cite each other by number: a number that is
+# gone, planned twice or out of order is caught here, not in a meeting
+echo "== 路線圖與元件頁（product/、domains/、docs/architecture.md）"
+node scripts/book.mjs --check || fail=1
+
 echo "== 保留位址"
 leaks=$(git grep -nIoE --untracked '([0-9]{1,3}\.){3}[0-9]{1,3}' -- . ':!node_modules' ':!.agents' \
   | grep -vE ':(192\.0\.2|198\.51\.100|203\.0\.113)\.[0-9]{1,3}$' \

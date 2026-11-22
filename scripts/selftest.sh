@@ -265,6 +265,24 @@ if [[ -d "$D" ]]; then
     mcase '/^| 7\.2\.4 | /s/| 還沒 |/| 不做 |/' "決定不做的要寫是哪一天決定的" "寫了不做、沒有寫哪一天決定"
   fi
 
+  # The roadmap and the component pages are what the next specs are written from, so they have to agree with the
+  # feature list and with each other: every feature planned once, in an order its prerequisites allow or with the
+  # conflict written down, and a page that only cites what exists
+  if [[ -f "$D/product/roadmap.md" ]]; then
+    bcase() {  # bcase <file> <sed expression> <text in the refusal> <what the case is>
+      sed -i.bak "$2" "$D/$1" && rm -f "$D/$1.bak"; git -C "$D" add -A
+      if blocked "$D" "$3"; then ok "smc-docs：路線圖${4}被擋下"; else bad "smc-docs：路線圖${4}沒有被擋下"; fi
+      reset_clone "$D"
+    }
+    bcase product/roadmap.md '/^| MVP-1 | /s/AST-04、//' "AST-04 網段區域模型 沒有排進任何里程碑" "少排一個功能"
+    bcase product/features.md '/^| AST-04 | /s/| MVP |/| P2 |/' "AST-04 的分期是 P2，卻排在 MVP-1" "的分期和功能清單不一樣"
+    bcase product/roadmap.md '/^| X-06 | /d' "要有一列同時寫到這兩個" "有功能要等後面的里程碑、卻沒有寫成問題"
+    bcase domains/modules.md '/^| `core` | /s/| 有骨架 | |/| 有骨架 | scoring |/' "模組的相依繞了一圈" "的模組相依繞一圈"
+    bcase domains/core/zones.md 's/AUTHZ-12/AUTHZ-99/' "引用了 AUTHZ-99" "的元件頁引用不存在的規則"
+    bcase domains/core/zones.md '/^## 不做的事$/d' "章節要照" "的元件頁少一個章節"
+    bcase domains/core/zones.md 's/^| 狀態 | 草稿 |$/| 狀態 | 可以轉規格 |/' "卻還有擋住規格的題目沒定" "的元件頁題目沒定就說可以轉規格"
+  fi
+
   # D-47: a commit touching harness files needs a person (SMC_ALLOW_HARNESS=1)
   h=$(git -C "$D" rev-parse HEAD); echo "# selftest" >> "$D/.spectral.yaml"; git -C "$D" add -A
   if blocked "$D" "harness"; then ok "smc-docs：改到 harness 檔案的 commit 被擋下"; else bad "smc-docs：改到 harness 檔案的 commit 沒有被擋下"; fi

@@ -19,13 +19,16 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 ## smc-docs 地圖
 
 - `GLOSSARY.md`：術語表，中文術語對照英文命名。程式、API、測試和畫面都用它的詞。
+- `product/`：功能清單（`features.md`，功能的編號、模組和分期以它為準）和路線圖（`roadmap.md`：里程碑、誰等誰、排順序時發現的問題）。
+- `docs/architecture.md`：架構總覽與選型。每一項的決定在它引用的 ADR。
 - `docs/adr/`：決策。
 - `docs/data-design.md`：資料設計慣例（schema 與帳號、命名、型別、搜尋、migration）。寫 migration 或資料存取之前先讀。外部資料怎麼記來源也在這裡；外部標準（OCSF 等）的欄位對照在 `docs/standards-map.md`。
 - `specs/FEAT-xxxx-<slug>/`：`spec.md` 和實作票 `issues/NN-<slug>.md`。
 - `contracts/openapi/`：API 契約。撰寫規則在 `contracts/AGENTS.md`。
-- `domains/`：模組清單、依賴方向、領域事件，以及各模組的實體、狀態機和不變條件。
+- `domains/`：模組清單、依賴方向（`modules.md`）、領域事件，以及各模組的實體、狀態機和不變條件。一個元件在寫規格之前的設計是元件頁 `domains/<模組>/<元件>.md`，寫法在 `domains/component-page.md`。
 - `security/`：安全基線、授權（權限與資料範圍）、稽核紀錄與 log。寫 spec 的權限、實作任何操作之前先讀 `security/authorization.md`。
 - `design/`：設計 token、元件規範和設計稿。
+- `scripts/book.mjs`：把路線圖、架構、功能清單和元件頁排成一個 HTML（`build/smc-book.html`，不進 repo），和使用者討論時開它。
 
 ## 底線
 
@@ -69,6 +72,7 @@ SMC（Security Management Console）是主動式資安管理平台。Console 給
 使用 mattpocock/skills。下面寫的是 Claude Code 的叫法 `/<名稱>`，OpenCode 是 `@<名稱>`。
 
 - **smc-docs：** 在同一個 session 依序 `/grill-with-docs` → `/to-spec` → `/to-tickets`，再開 PR 讓人審查。
+  - 路線圖裡的元件先寫元件頁，和使用者談完、擋住規格的題目都定了，才 `/to-spec`；規格的使用者故事寫明它實現元件頁的哪幾件事。
   - `/to-spec` 時，在同一個 session 把 spec 用到的契約（`contracts/openapi/`）、`GLOSSARY.md` 詞條、ADR 和 `security/` 一起寫好，`scripts/check.sh` 通過後才 `/to-tickets`。spec、這些文件和票放在同一個 PR。
 - **code repo：** 一張票開一個新 session，先確認用的是實作的模型（見〈兩種工具〉），再 `/implement FEAT-xxxx/NN`，只做本 repo 的部分。backend 和 frontend 可以同時進行；同一個 repo 要同時做兩張票時，用 worktree 隔開。
 - 換到另一個 repo 繼續時，用 `/handoff` 交接。流程不順時用 `/retro`，把改進寫成檢查工具優先，其次才是文件。
