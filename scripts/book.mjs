@@ -815,26 +815,41 @@ function refs(html, owner) {
     const t = target(id);
     if (!t) return id;
     mention(id, owner);
-    return `<a class="ref" href="${t.href}" title="${esc(t.tip)}">${id}</a>`;
+    return `<a class="ref" href="${t.href}" title="${esc(bare(t.tip))}">${id}</a>`;
   });
 }
 
 // a title or a name: code spans are set as code, nothing becomes a link
+// A title: code is drawn as code, the marks of bold are dropped (a title is not set in bold a second time)
 function codeOnly(text) {
-  return String(text ?? "").split(/(`[^`]*`)/).map((part) => (part.length >= 2 && part.startsWith("`") && part.endsWith("`") ? `<code>${esc(part.slice(1, -1))}</code>` : esc(part))).join("");
+  return String(text ?? "").split(/(`[^`]*`)/).map((part) => (part.length >= 2 && part.startsWith("`") && part.endsWith("`") ? `<code>${esc(part.slice(1, -1))}</code>` : esc(part.replace(/\*\*/g, "")))).join("");
 }
 
 // the same text for a tooltip, where markup cannot be shown
-const bare = (text) => String(text ?? "").replace(/`/g, "");
+const bare = (text) => String(text ?? "").replace(/`|\*\*/g, "");
 
+// A bold span may hold code: **`core.zone`** is one span. So bold is found first, in the whole text, and what is
+// inside and around it is drawn by plain(). A pair of ** that stands inside a code span is left alone
 function inline(text, owner) {
-  return String(text ?? "").split(/(`[^`]*`)/).map((part) => {
+  const source = String(text ?? "");
+  let html = "";
+  let last = 0;
+  for (const found of source.matchAll(/\*\*((?:`[^`]*`|[^*`])+)\*\*/g)) {
+    const before = source.slice(last, found.index);
+    if ((source.slice(0, found.index).split("`").length - 1) % 2 === 1) continue; // inside a code span
+    html += `${plain(before, owner)}<strong>${plain(found[1], owner)}</strong>`;
+    last = found.index + found[0].length;
+  }
+  return html + plain(source.slice(last), owner);
+}
+
+function plain(text, owner) {
+  return text.split(/(`[^`]*`)/).map((part) => {
     if (part.length >= 2 && part.startsWith("`") && part.endsWith("`")) {
       const code = `<code>${esc(part.slice(1, -1))}</code>`;
       return filePlace.has(part.slice(1, -1)) ? `<a href="${filePlace.get(part.slice(1, -1))}">${code}</a>` : code;
     }
     let html = esc(part);
-    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     html = html.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>');
     html = html.replace(/(^|[\s（(：])(https:\/\/[A-Za-z0-9._~:/?#@!$&'*+,;=%-]+)/g, '$1<a href="$2">$2</a>');
     return refs(html, owner);
@@ -1531,7 +1546,7 @@ function indexSection() {
   const places = { roadmap: "路線圖", dependencies: "相依", architecture: "架構", selection: "選型", components: "元件", modules: "模組", decisions: "決定", progress: "進度", tuning: "調教紀錄" };
   const link = (o) => {
     const t = target(o);
-    if (t) return `<a class="ref" href="${t.href}" title="${esc(t.tip)}">${o}</a>`;
+    if (t) return `<a class="ref" href="${t.href}" title="${esc(bare(t.tip))}">${o}</a>`;
     if (places[o]) return `<a href="#${o}">${places[o]}</a>`;
     if (filePlace.has(o)) return `<a href="${filePlace.get(o)}"><code>${esc(o)}</code></a>`;
     if (modules.has(o)) return `<a href="#mod-${o}"><code>${o}</code></a>`;
