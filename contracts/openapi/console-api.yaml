@@ -1,0 +1,891 @@
+openapi: 3.1.0
+info:
+  title: SMC Console API
+  version: 0.1.0
+  description: >-
+    The API of the Console, one contract for the deployment unit. A tag is a module. Written to
+    contracts/conventions.md; the error codes the platform answers by itself are listed there and are not repeated
+    on every operation.
+servers:
+  - url: /
+tags:
+  - name: core
+    description: Shared kernel. Zones, network segments and who may see which zones.
+paths:
+  /api/v1/zones:
+    get:
+      operationId: listZones
+      description: >-
+        Lists the zones the caller may see, one page at a time, newest first. A caller sees the zones of their data
+        scope and, by name only, the zones above them. A caller who also holds core:admin sees every zone.
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: status
+          in: query
+          required: false
+          description: Only zones in this status.
+          schema:
+            $ref: "#/components/schemas/ZoneStatus"
+        - name: environment
+          in: query
+          required: false
+          description: Only zones of these environments. Given once for each environment.
+          schema:
+            type: array
+            maxItems: 3
+            items:
+              $ref: "#/components/schemas/ZoneEnvironment"
+      responses:
+        "200":
+          description: One page of zones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createZone
+      description: >-
+        Creates a zone, at the top of the tree or under another zone. Codes zone.code-taken and zone.parent-retired
+        answer 409; zone.parent-not-found, zone.exposure-differs-from-parent, zone.too-deep and
+        zone.cloud-provider-not-allowed answer 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewZone"
+      responses:
+        "201":
+          description: The zone that was created
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/zones/{zoneId}:
+    get:
+      operationId: getZone
+      description: >-
+        Returns one zone. A zone outside the caller's data scope answers like a zone that does not exist
+        (code zone.not-found), unless it is above a zone in scope, in which case only its name is returned.
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/ZoneId"
+      responses:
+        "200":
+          description: The zone
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateZone
+      description: >-
+        Renames a zone or changes its environment. The code, the parent and the exposure of a zone do not change
+        here. Leaving the cloud environment clears the cloud provider. Code zone.cloud-provider-not-allowed
+        answers 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/ZoneId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/ZonePatch"
+      responses:
+        "200":
+          description: The zone after the change
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/zones/{zoneId}/retirement:
+    post:
+      operationId: retireZone
+      description: >-
+        Retires a zone: it keeps its data and stays visible, and takes no new zones or segments. Retiring a retired
+        zone changes nothing. Code zone.has-active-children answers 409.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/ZoneId"
+      responses:
+        "200":
+          description: The zone, retired
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/zones/{zoneId}/reactivation:
+    post:
+      operationId: reactivateZone
+      description: >-
+        Puts a retired zone back in use. Reactivating an active zone changes nothing. Code zone.parent-retired
+        answers 409.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/ZoneId"
+      responses:
+        "200":
+          description: The zone, active
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/zones/{zoneId}/segments:
+    get:
+      operationId: listZoneSegments
+      description: >-
+        Lists the network segments of a zone, one page at a time, newest first. A zone outside the caller's data
+        scope answers 404 (code zone.not-found), also when only its name is visible to the caller.
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/ZoneId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of segments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneSegmentList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: createZoneSegment
+      description: >-
+        Adds a network segment to a zone. Without an address space the segment goes to the default one. A segment
+        may lie inside a segment of another zone; an address then belongs to the smallest segment around it.
+        Codes zone.retired and zone-segment.cidr-taken answer 409; zone-segment.cidr-invalid and
+        zone-segment.address-space-not-found answer 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/ZoneId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewZoneSegment"
+      responses:
+        "201":
+          description: The segment that was added
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneSegment"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/zones/{zoneId}/segments/{segmentId}:
+    delete:
+      operationId: deleteZoneSegment
+      description: Removes a network segment from a zone (code zone-segment.not-found when it is not there).
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/ZoneId"
+        - name: segmentId
+          in: path
+          required: true
+          description: Identifier of the segment.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: Removed
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/address-lookups:
+    post:
+      operationId: resolveAddress
+      description: >-
+        Tells which zone an address belongs to: the zone of the smallest segment around it. Nothing is stored. The
+        address travels in the body, not in the query. No segment around the address, and a zone outside the
+        caller's data scope, answer the same 404 (code address-lookup.not-found); address-lookup.address-invalid
+        and address-lookup.address-space-not-found answer 422.
+      tags: [core]
+      x-smc-permission: core:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressLookupRequest"
+      responses:
+        "200":
+          description: The zone and the segment the address belongs to
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressLookup"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/address-spaces:
+    get:
+      operationId: listAddressSpaces
+      description: >-
+        Lists the address spaces, one page at a time, newest first. Address spaces are not under any zone: every
+        caller with the permission sees all of them.
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of address spaces
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressSpaceList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createAddressSpace
+      description: Creates an address space. Code address-space.code-taken answers 409.
+      tags: [core]
+      x-smc-permission: core:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewAddressSpace"
+      responses:
+        "201":
+          description: The address space that was created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressSpace"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/zone-scope-grants:
+    get:
+      operationId: listZoneScopeGrants
+      description: >-
+        Lists who was given which zones, one page at a time, newest first. With zoneId, the grants on that zone and
+        on the zones above it: everyone who sees the zone. With subjectRef, the grants of that user.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: zoneId
+          in: query
+          required: false
+          description: Only grants that let their subject see this zone.
+          schema:
+            type: string
+            format: uuid
+        - name: subjectRef
+          in: query
+          required: false
+          description: Only grants of this subject, by the name the subject signs in with.
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "200":
+          description: One page of grants
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneScopeGrantList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createZoneScopeGrant
+      description: >-
+        Gives a subject a zone and every zone under it. Nobody changes their own data scope: code
+        zone-scope-grant.own-scope answers 403. Code zone-scope-grant.exists answers 409 and
+        zone-scope-grant.zone-not-found answers 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewZoneScopeGrant"
+      responses:
+        "201":
+          description: The grant that was created
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneScopeGrant"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/zone-scope-grants/{grantId}:
+    delete:
+      operationId: deleteZoneScopeGrant
+      description: >-
+        Takes a grant back. It holds from the subject's next request. Nobody changes their own data scope: code
+        zone-scope-grant.own-scope answers 403. Code zone-scope-grant.not-found answers 404.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - name: grantId
+          in: path
+          required: true
+          description: Identifier of the grant.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: Taken back
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+components:
+  parameters:
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: How many items a page holds at most.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    PageToken:
+      name: pageToken
+      in: query
+      required: false
+      description: Where the page starts, as the page before it said.
+      schema:
+        type: string
+        maxLength: 200
+    ZoneId:
+      name: zoneId
+      in: path
+      required: true
+      description: Identifier of the zone.
+      schema:
+        type: string
+        format: uuid
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: >-
+        The ETag the caller last saw of the resource. Without it the answer is 428, with another version 412
+        (contracts/conventions.md API-50); the platform answers both.
+      schema:
+        type: string
+        maxLength: 50
+  headers:
+    ETag:
+      description: The version of the resource, to send back as If-Match.
+      schema:
+        type: string
+  schemas:
+    ZoneStatus:
+      type: string
+      enum: [active, retired]
+    ZoneExposure:
+      type: string
+      enum: [internet-facing, intranet]
+    ZoneEnvironment:
+      type: string
+      enum: [on-premises, cloud, ot]
+    NewZone:
+      type: object
+      additionalProperties: false
+      required: [code, name, exposure, environment]
+      properties:
+        code:
+          description: Short name that never changes afterwards. Lower-case letters, digits and hyphens.
+          type: string
+          minLength: 1
+          maxLength: 63
+          pattern: "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        parentId:
+          description: The zone this one sits under. Left out for a zone at the top of the tree.
+          type: string
+          format: uuid
+        exposure:
+          description: Reachable from the internet or not. A zone under another one has the exposure of its parent.
+          $ref: "#/components/schemas/ZoneExposure"
+        environment:
+          $ref: "#/components/schemas/ZoneEnvironment"
+        cloudProvider:
+          description: Which cloud, in the words of the organisation. Only for a zone of the cloud environment.
+          type: string
+          minLength: 1
+          maxLength: 50
+    ZonePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        environment:
+          $ref: "#/components/schemas/ZoneEnvironment"
+        cloudProvider:
+          type: string
+          minLength: 1
+          maxLength: 50
+    Zone:
+      description: >-
+        A zone. For a zone the caller sees by name only (above a zone in scope), id, name, parentId and isInScope
+        are the only properties present.
+      type: object
+      required: [id, name, isInScope]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        parentId:
+          type: string
+          format: uuid
+        exposure:
+          type: string
+          x-extensible-enum: [internet-facing, intranet]
+        environment:
+          type: string
+          x-extensible-enum: [on-premises, cloud, ot]
+        cloudProvider:
+          type: string
+        status:
+          type: string
+          x-extensible-enum: [active, retired]
+        segmentCount:
+          description: How many network segments the zone has.
+          type: integer
+          minimum: 0
+        isInScope:
+          description: Whether the zone is in the data scope of the caller.
+          type: boolean
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ZoneList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Zone"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ZoneReference:
+      description: Enough of a zone to show it where another resource points at it.
+      type: object
+      required: [id, code, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+    NewZoneSegment:
+      type: object
+      additionalProperties: false
+      required: [cidr]
+      properties:
+        cidr:
+          description: The network in CIDR notation, IPv4 or IPv6, with no host bits set.
+          type: string
+          minLength: 1
+          maxLength: 43
+        addressSpaceId:
+          description: The address space the network lies in. Left out for the default one.
+          type: string
+          format: uuid
+        note:
+          type: string
+          maxLength: 500
+    ZoneSegment:
+      type: object
+      required: [id, zoneId, addressSpaceId, cidr, version, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        addressSpaceId:
+          type: string
+          format: uuid
+        cidr:
+          type: string
+        note:
+          type: string
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    ZoneSegmentList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneSegment"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    AddressLookupRequest:
+      type: object
+      additionalProperties: false
+      required: [address]
+      properties:
+        address:
+          description: One IPv4 or IPv6 address.
+          type: string
+          minLength: 1
+          maxLength: 45
+        addressSpaceId:
+          description: The address space to look in. Left out for the default one.
+          type: string
+          format: uuid
+    AddressLookup:
+      type: object
+      required: [address, addressSpaceId, zone, segment]
+      properties:
+        address:
+          type: string
+        addressSpaceId:
+          type: string
+          format: uuid
+        zone:
+          $ref: "#/components/schemas/ZoneReference"
+        segment:
+          $ref: "#/components/schemas/ZoneSegment"
+    NewAddressSpace:
+      type: object
+      additionalProperties: false
+      required: [code, name]
+      properties:
+        code:
+          description: Short name that never changes afterwards. Lower-case letters, digits and hyphens.
+          type: string
+          minLength: 1
+          maxLength: 63
+          pattern: "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+    AddressSpace:
+      type: object
+      required: [id, code, name, isDefault]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        isDefault:
+          description: Whether segments and lookups that name no address space use this one.
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    AddressSpaceList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AddressSpace"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ZoneScopeSubjectKind:
+      type: string
+      enum: [user]
+    NewZoneScopeGrant:
+      type: object
+      additionalProperties: false
+      required: [subjectKind, subjectRef, zoneId]
+      properties:
+        subjectKind:
+          $ref: "#/components/schemas/ZoneScopeSubjectKind"
+        subjectRef:
+          description: The name the subject signs in with.
+          type: string
+          minLength: 1
+          maxLength: 200
+        zoneId:
+          type: string
+          format: uuid
+    ZoneScopeGrant:
+      type: object
+      required: [id, subjectKind, subjectRef, zone, grantedBy, version, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subjectKind:
+          type: string
+          x-extensible-enum: [user]
+        subjectRef:
+          type: string
+        zone:
+          $ref: "#/components/schemas/ZoneReference"
+        grantedBy:
+          description: Who gave it, as the platform knew them at the time.
+          type: string
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    ZoneScopeGrantList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneScopeGrant"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    Problem:
+      type: object
+      required: [title, status, code]
+      properties:
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+          description: Stable identifier of the error, see contracts/conventions.md.
+        detail:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            required: [pointer, code]
+            properties:
+              pointer:
+                type: string
+              code:
+                type: string
+  responses:
+    Unauthenticated:
+      description: Not signed in (code auth.unauthenticated)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: >-
+        Signed in without the permission of the operation (code auth.forbidden), or a rule of the operation says
+        this caller may not do it (the code names the rule)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: Not there, or outside the data scope of the caller; the two answer alike
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: The request does not fit the state the resource is in; the code names the reason
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unprocessable:
+      description: The request breaks a rule of the resource; the code names the rule
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    PreconditionFailed:
+      description: If-Match names another version than the resource has now (code request.precondition-failed)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    PreconditionRequired:
+      description: The request came without If-Match (code request.precondition-required)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
