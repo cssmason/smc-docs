@@ -1418,6 +1418,49 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateAsset
+      description: >-
+        Sets values by hand. A value set here wins over what the sources say until somebody takes it back with
+        revertAssetAttribute; the next import does not change it. Host names, identifiers and addresses can only
+        be set on an asset no source reports. Codes asset.merged, asset.field-not-editable and
+        asset.identifier-taken answer 409; asset.address-invalid, asset.address-space-not-found and
+        asset.outside-scope answer 422.
+      tags: [core]
+      x-smc-permission: core:write
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/AssetPatch"
+      responses:
+        "200":
+          description: The asset after the change
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
   /api/v1/assets/{assetId}/source-records:
     get:
       operationId: listAssetSourceRecords
@@ -1664,6 +1707,302 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/assets:
+    post:
+      operationId: createAsset
+      description: >-
+        Adds an asset by hand, for a device no source knows. What is given is kept as a record of the built-in
+        source manual. The asset must fall into the data scope of the caller: its first address decides the
+        zone. Code asset.identifier-taken answers 409; asset.address-invalid, asset.address-space-not-found and
+        asset.outside-scope answer 422.
+      tags: [core]
+      x-smc-permission: core:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewAsset"
+      responses:
+        "201":
+          description: The asset that was added
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/assets/{assetId}/manual-values/{attribute}:
+    delete:
+      operationId: revertAssetAttribute
+      description: >-
+        Takes back the value set by hand for one attribute: the asset shows what the sources say again, or
+        nothing when no source says anything. Code asset-manual-value.not-found answers 404 when nothing was set
+        by hand for it; asset.merged answers 409.
+      tags: [core]
+      x-smc-permission: core:write
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+        - name: attribute
+          in: path
+          required: true
+          description: The attribute to take the hand-set value from.
+          schema:
+            $ref: "#/components/schemas/AssetAttribute"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The value set by hand is gone
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/assets/{assetId}/retirement:
+    post:
+      operationId: retireAsset
+      description: >-
+        Retires an asset that is no longer there. Its records stay; it is no longer counted. An asset a source
+        reported within the days that make an asset missing cannot be retired: the next import would bring it
+        back (code asset.still-reported, 409). Retiring a retired asset changes nothing. Code asset.merged
+        answers 409.
+      tags: [core]
+      x-smc-permission: core:write
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetRetirement"
+      responses:
+        "200":
+          description: The asset, retired
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/assets/{assetId}/reactivation:
+    post:
+      operationId: reactivateAsset
+      description: >-
+        Brings back an asset that was added by hand and retired. An asset with records from other sources comes
+        back by itself when a source reports it again; asking for it here answers 409 (code asset.has-sources).
+        Reactivating an active asset changes nothing. Code asset.merged answers 409.
+      tags: [core]
+      x-smc-permission: core:write
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+      responses:
+        "200":
+          description: The asset, active again
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/assets/{assetId}/splits:
+    post:
+      operationId: splitAsset
+      description: >-
+        Takes source records out of an asset that was merged wrongly. The records named no longer count as this
+        asset, now and after every later import; they are grouped again by the usual rules and the answer tells
+        where each of them ended up. Code asset.merged answers 409; asset-split.record-not-linked,
+        asset-split.manual-record and asset-split.nothing-left answer 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetSplit"
+      responses:
+        "200":
+          description: The assets the records belong to after the split
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetSplitResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/asset-merges:
+    post:
+      operationId: mergeAssets
+      description: >-
+        Merges two assets the rules did not merge. The one that was created first keeps its identifier; the
+        other one stays as a record that points to it. Later imports keep them together. Both assets must be in
+        the data scope of the caller: otherwise the answer is 404 (code asset.not-found) and nothing changes.
+        Code asset.merged answers 409; asset-merge.same-asset answers 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetMerge"
+      responses:
+        "200":
+          description: The asset that stays
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/asset-merge-candidates:
+    get:
+      operationId: listAssetMergeCandidates
+      description: >-
+        Lists pairs of assets that may be the same device but were not merged: what they share is too weak to
+        merge on, or their identifiers contradict each other. Only pairs with both assets in the data scope of
+        the caller. Reading the list is recorded.
+      tags: [core]
+      x-smc-permission: core:admin
+      x-smc-read-audit:
+        targetKind: asset
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: reason
+          in: query
+          required: false
+          description: Only pairs listed for one of these reasons. Given once for each reason.
+          schema:
+            type: array
+            maxItems: 6
+            items:
+              $ref: "#/components/schemas/AssetMergeCandidateReason"
+      responses:
+        "200":
+          description: One page of pairs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetMergeCandidateList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/asset-merge-candidates/{candidateId}/dismissal:
+    post:
+      operationId: dismissAssetMergeCandidate
+      description: >-
+        Says the two assets of a pair are not the same device. The pair leaves the list and the two are kept
+        apart from then on, also when a later import finds a reason to merge them. Code
+        asset-merge-candidate.not-found answers 404, also for a pair with an asset outside the data scope of the
+        caller.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/AssetMergeCandidateId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetMergeCandidateDismissal"
+      responses:
+        "204":
+          description: The pair is dismissed
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/asset-identifier-issues:
+    get:
+      operationId: listAssetIdentifierIssues
+      description: >-
+        Lists the identifier values the merge does not rely on, most records first: placeholder values, values
+        that too many records of one source carry, and values carried by records that contradict each other.
+        Every caller with the permission sees all of them. Reading the list is recorded.
+      tags: [core]
+      x-smc-permission: core:admin
+      x-smc-read-audit:
+        targetKind: asset
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: dataSourceId
+          in: query
+          required: false
+          description: Only values carried by records of this source.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of identifier values
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetIdentifierIssueList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   parameters:
     OccurredAfter:
@@ -1762,6 +2101,14 @@ components:
       in: path
       required: true
       description: Identifier of the asset.
+      schema:
+        type: string
+        format: uuid
+    AssetMergeCandidateId:
+      name: candidateId
+      in: path
+      required: true
+      description: Identifier of the pair of assets.
       schema:
         type: string
         format: uuid
@@ -3842,6 +4189,299 @@ components:
             $ref: "#/components/schemas/AssetAttributePrecedence"
         lifecycle:
           $ref: "#/components/schemas/AssetLifecycleSetting"
+    AssetAttribute:
+      description: >-
+        An attribute of an asset a person may set by hand. os stands for family, name and version together,
+        hardware for manufacturer and model together: each of the two comes from one source as a whole.
+      type: string
+      enum: [name, asset-type, os, hardware, owner-unit]
+    AssetMergeCandidateReason:
+      type: string
+      enum:
+        - shared-mac
+        - shared-fqdn
+        - shared-hostname
+        - shared-address
+        - conflicting-identifiers
+        - doubtful-identifier
+    NewAsset:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        assetType:
+          $ref: "#/components/schemas/AssetType"
+        osFamily:
+          $ref: "#/components/schemas/OsFamily"
+        osName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        osVersion:
+          type: string
+          minLength: 1
+          maxLength: 100
+        manufacturer:
+          type: string
+          minLength: 1
+          maxLength: 100
+        model:
+          type: string
+          minLength: 1
+          maxLength: 100
+        ownerUnit:
+          type: string
+          minLength: 1
+          maxLength: 100
+        hostname:
+          type: string
+          minLength: 1
+          maxLength: 255
+        fqdn:
+          type: string
+          minLength: 1
+          maxLength: 255
+        serial:
+          type: string
+          minLength: 1
+          maxLength: 100
+        addresses:
+          description: The addresses of the device. The first one decides the zone.
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            minLength: 2
+            maxLength: 45
+        macs:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            minLength: 12
+            maxLength: 17
+        addressSpaceId:
+          description: The address space the addresses lie in. Left out for the default one.
+          type: string
+          format: uuid
+    AssetPatch:
+      description: >-
+        The values to set by hand. Setting one property of the operating system or of the hardware sets the whole
+        group by hand: the properties left out keep the values the asset shows now. hostname, fqdn, serial,
+        addresses, macs and addressSpaceId are only taken for an asset no source reports.
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        assetType:
+          $ref: "#/components/schemas/AssetType"
+        osFamily:
+          $ref: "#/components/schemas/OsFamily"
+        osName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        osVersion:
+          type: string
+          minLength: 1
+          maxLength: 100
+        manufacturer:
+          type: string
+          minLength: 1
+          maxLength: 100
+        model:
+          type: string
+          minLength: 1
+          maxLength: 100
+        ownerUnit:
+          type: string
+          minLength: 1
+          maxLength: 100
+        hostname:
+          type: string
+          minLength: 1
+          maxLength: 255
+        fqdn:
+          type: string
+          minLength: 1
+          maxLength: 255
+        serial:
+          type: string
+          minLength: 1
+          maxLength: 100
+        addresses:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            minLength: 2
+            maxLength: 45
+        macs:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            minLength: 12
+            maxLength: 17
+        addressSpaceId:
+          type: string
+          format: uuid
+    AssetRetirement:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    AssetMerge:
+      type: object
+      additionalProperties: false
+      required: [assetIds, reason]
+      properties:
+        assetIds:
+          description: The two assets that are the same device.
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: string
+            format: uuid
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    AssetSplit:
+      type: object
+      additionalProperties: false
+      required: [sourceRecordIds, reason]
+      properties:
+        sourceRecordIds:
+          description: The source records that do not belong to the asset, as listAssetSourceRecords gives them.
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    AssetSplitResult:
+      type: object
+      required: [assets]
+      properties:
+        assets:
+          description: >-
+            The asset the records were taken out of, and the assets the records belong to now. An asset outside
+            the data scope of the caller is not among them.
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetSummary"
+    AssetMergeCandidate:
+      type: object
+      required: [id, assets, reasons, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        assets:
+          description: The two assets that may be the same device.
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            $ref: "#/components/schemas/AssetSummary"
+        reasons:
+          type: array
+          items:
+            type: string
+            x-extensible-enum:
+              - shared-mac
+              - shared-fqdn
+              - shared-hostname
+              - shared-address
+              - conflicting-identifiers
+              - doubtful-identifier
+        createdAt:
+          type: string
+          format: date-time
+    AssetMergeCandidateList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetMergeCandidate"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    AssetMergeCandidateDismissal:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    AssetIdentifierIssue:
+      description: An identifier value the merge does not rely on. It has no identifier of its own.
+      type: object
+      required: [kind, value, reason, recordCount]
+      properties:
+        kind:
+          type: string
+          x-extensible-enum: [cloud-resource-id, agent-id, serial, hardware-uuid, machine-uuid, mac, fqdn, hostname]
+        value:
+          type: string
+        reason:
+          description: >-
+            placeholder for a value that stands for no value, repeated-in-source for a value more records of one
+            source carry than a device can have, contradicting for a value carried by records whose other
+            identifiers say they are different devices.
+          type: string
+          x-extensible-enum: [placeholder, repeated-in-source, contradicting]
+        dataSource:
+          $ref: "#/components/schemas/DataSourceReference"
+        recordCount:
+          description: How many records that are still reported carry the value.
+          type: integer
+          minimum: 1
+    AssetIdentifierIssueList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetIdentifierIssue"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)

@@ -13,6 +13,7 @@
 | `smc.core.asset-created` | `asset` | 多了一台資產：來源第一次說到它，或有人手動新增 | `zoneId`、`assetType`、`lifecycle` | FEAT-0007（草稿） |
 | `smc.core.asset-changed` | `asset` | 名稱、類型、作業系統、廠牌型號或負責單位變了 | `zoneId`、`assetType`、`osFamily`。名稱不在裡面，要用就讀 `core.pub_asset` | FEAT-0007（草稿） |
 | `smc.core.asset-zone-changed` | `asset` | 換了區域：位址變了、網段變了，或有人指定 | `zoneId`、`previousZoneId` | FEAT-0007（草稿） |
+| `smc.core.asset-lifecycle-changed` | `asset` | 變成可能已不存在、退場，或又回來了 | `zoneId`、`lifecycle`、`previousLifecycle` | FEAT-0008（草稿） |
 | `smc.core.asset-merged` | `asset` | 這一台併進了另一台。存著它的識別碼的模組要換成 `mergedIntoId` | `zoneId`、`mergedIntoId` | FEAT-0007（草稿） |
 
 還沒有的事件：區域和資料範圍的變更、使用者和角色的對應的變更。等第一個要訂閱的元件再加（MODEL-Q09）：沒有人訂閱的事件只是多一份要維護的東西。
