@@ -20,7 +20,8 @@ paths:
       operationId: listZones
       description: >-
         Lists the zones the caller may see, one page at a time, newest first. A caller sees the zones of their data
-        scope and, by name only, the zones above them. A caller who also holds core:admin sees every zone.
+        scope and, by name only, the zones above them. A caller who also holds core:admin sees every zone, and has
+        the built-in zone unzoned in their data scope.
       tags: [core]
       x-smc-permission: core:read
       parameters:
@@ -55,9 +56,9 @@ paths:
     post:
       operationId: createZone
       description: >-
-        Creates a zone, at the top of the tree or under another zone. Codes zone.code-taken and zone.parent-retired
-        answer 409; zone.parent-not-found, zone.exposure-differs-from-parent, zone.too-deep and
-        zone.cloud-provider-not-allowed answer 422.
+        Creates a zone, at the top of the tree or under another zone. Codes zone.code-taken, zone.parent-retired
+        and zone.built-in (a zone under the built-in zone) answer 409; zone.parent-not-found,
+        zone.exposure-differs-from-parent, zone.too-deep and zone.cloud-provider-not-allowed answer 422.
       tags: [core]
       x-smc-permission: core:admin
       requestBody:
@@ -114,8 +115,8 @@ paths:
       operationId: updateZone
       description: >-
         Renames a zone or changes its environment. The code, the parent and the exposure of a zone do not change
-        here. Leaving the cloud environment clears the cloud provider. Code zone.cloud-provider-not-allowed
-        answers 422.
+        here. Leaving the cloud environment clears the cloud provider. Code zone.built-in answers 409 for the
+        built-in zone; zone.cloud-provider-not-allowed answers 422.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -143,6 +144,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "412":
           $ref: "#/components/responses/PreconditionFailed"
         "422":
@@ -154,7 +157,7 @@ paths:
       operationId: retireZone
       description: >-
         Retires a zone: it keeps its data and stays visible, and takes no new zones or segments. Retiring a retired
-        zone changes nothing. Code zone.has-active-children answers 409.
+        zone changes nothing. Codes zone.has-active-children and zone.built-in answer 409.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -239,7 +242,7 @@ paths:
       description: >-
         Adds a network segment to a zone. Without an address space the segment goes to the default one. A segment
         may lie inside a segment of another zone; an address then belongs to the smallest segment around it.
-        Codes zone.retired and zone-segment.cidr-taken answer 409; zone-segment.cidr-invalid and
+        Codes zone.retired, zone.built-in and zone-segment.cidr-taken answer 409; zone-segment.cidr-invalid and
         zone-segment.address-space-not-found answer 422.
       tags: [core]
       x-smc-permission: core:admin
@@ -1046,7 +1049,8 @@ paths:
       description: >-
         Registers a data source. Data is only taken from a source that is registered and enabled. Code
         data-source.code-taken answers 409; data-source.connector-not-found,
-        data-source.delivery-not-supported and data-source.mapping-invalid answer 422.
+        data-source.delivery-not-supported, data-source.mapping-invalid and
+        data-source.address-space-not-found answer 422.
       tags: [core]
       x-smc-permission: core:admin
       requestBody:
@@ -1102,8 +1106,8 @@ paths:
       description: >-
         Changes a data source: its name, who answers for it, the interval it is expected to keep, the mapping of
         columns, its guard, and whether it takes data. Code, kind, connector and delivery stay as registered.
-        Code data-source.not-found answers 404, data-source.built-in answers 409 and
-        data-source.mapping-invalid answers 422.
+        Code data-source.not-found answers 404 and data-source.built-in answers 409;
+        data-source.mapping-invalid and data-source.address-space-not-found answer 422.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -1339,6 +1343,327 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+  /api/v1/asset-searches:
+    post:
+      operationId: listAssets
+      description: >-
+        GET with body payload - no resources created. Lists the assets in the data scope of the caller that match
+        the request, one page at a time. What to look for travels in the body, never in the query: host names,
+        addresses and serial numbers must not end up in logs (contracts/conventions.md API-71). An empty object
+        lists every asset that is active or missing. Reading the list is recorded; the body of the request is
+        not. Codes asset-search.address-invalid and asset-search.address-space-not-found answer 422.
+      tags: [core]
+      x-smc-permission: core:read
+      x-smc-read-audit:
+        targetKind: asset
+        ids: /items/*/id
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: sort
+          in: query
+          required: false
+          description: The order of the list. By name when left out.
+          schema:
+            $ref: "#/components/schemas/AssetSort"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetSearch"
+      responses:
+        "200":
+          description: One page of assets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/assets/{assetId}:
+    get:
+      operationId: getAsset
+      description: >-
+        Gives one asset: its values, which source each of them comes from, its addresses and its identifiers. An
+        asset that was merged into another one answers with lifecycle merged and mergedIntoId. An asset outside
+        the data scope of the caller answers 404 like one that does not exist (code asset.not-found). Reading it
+        is recorded.
+      tags: [core]
+      x-smc-permission: core:read
+      x-smc-read-audit:
+        targetKind: asset
+        ids: /id
+        zone: /zoneId
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+      responses:
+        "200":
+          description: The asset
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/assets/{assetId}/source-records:
+    get:
+      operationId: listAssetSourceRecords
+      description: >-
+        Lists what each source says about one asset: one item for every source record linked to it, with the
+        values the record was mapped to, when it was last received and how it was matched to the asset. The
+        record that holds the values set by hand is among them. Reading the list is recorded.
+      tags: [core]
+      x-smc-permission: core:read
+      x-smc-read-audit:
+        targetKind: asset
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of source records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetSourceRecordList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/assets/{assetId}/zone-assignment:
+    put:
+      operationId: assignAssetZone
+      description: >-
+        Puts an asset into a zone by hand, whatever its addresses say. The asset stays there until the
+        assignment is cleared. The asset must be in the data scope of the caller; the zone may be any zone.
+        Codes asset.merged and asset-zone-assignment.zone-retired answer 409;
+        asset-zone-assignment.zone-not-found and asset-zone-assignment.zone-built-in answer 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetZoneAssignment"
+      responses:
+        "200":
+          description: The asset in its new zone
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+    delete:
+      operationId: clearAssetZoneAssignment
+      description: >-
+        Clears the zone given by hand: the asset goes back to the zone its first address falls into. Code
+        asset-zone-assignment.not-found answers 404 when the zone was not given by hand; asset.merged answers
+        409.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The assignment is gone
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/asset-classification-rules:
+    get:
+      operationId: listAssetClassificationRules
+      description: >-
+        Lists the rules that turn what sources call a type or an operating system into the codes of SMC, the
+        built-in ones included. Rules are not under any zone.
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: attribute
+          in: query
+          required: false
+          description: Only rules for this attribute.
+          schema:
+            $ref: "#/components/schemas/AssetClassifiedAttribute"
+        - name: dataSourceId
+          in: query
+          required: false
+          description: Only rules made for this source.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetClassificationRuleList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createAssetClassificationRule
+      description: >-
+        Adds a rule. The assets it concerns are worked out again in the background. Code
+        asset-classification-rule.exists answers 409; asset-classification-rule.target-mismatch and
+        asset-classification-rule.data-source-not-found answer 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewAssetClassificationRule"
+      responses:
+        "201":
+          description: The rule that was added
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetClassificationRule"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/asset-classification-rules/{ruleId}:
+    delete:
+      operationId: deleteAssetClassificationRule
+      description: >-
+        Removes a rule. The assets it concerned are worked out again in the background. Code
+        asset-classification-rule.not-found answers 404; a built-in rule cannot be removed (code
+        asset-classification-rule.built-in, 409).
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/AssetClassificationRuleId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The rule is gone
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/unclassified-asset-values:
+    get:
+      operationId: listUnclassifiedAssetValues
+      description: >-
+        Lists what sources call a type or an operating system and no rule turns into a code of SMC, most records
+        first. Every caller with the permission sees all of them.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: attribute
+          in: query
+          required: false
+          description: Only values of this attribute.
+          schema:
+            $ref: "#/components/schemas/AssetClassifiedAttribute"
+        - name: dataSourceId
+          in: query
+          required: false
+          description: Only values from this source.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of values
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnclassifiedAssetValueList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/asset-merge-settings:
+    get:
+      operationId: getAssetMergeSettings
+      description: >-
+        Gives the rules the merge works by: how far each kind of identifier is trusted, which kind of source is
+        heard first for each attribute, and after how many days an asset nobody reports counts as missing and
+        as retired. They are read only here; they change with a release.
+      tags: [core]
+      x-smc-permission: core:read
+      responses:
+        "200":
+          description: The rules in force
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetMergeSettings"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   parameters:
     OccurredAfter:
@@ -1429,6 +1754,22 @@ components:
       in: path
       required: true
       description: Identifier of the zone.
+      schema:
+        type: string
+        format: uuid
+    AssetId:
+      name: assetId
+      in: path
+      required: true
+      description: Identifier of the asset.
+      schema:
+        type: string
+        format: uuid
+    AssetClassificationRuleId:
+      name: ruleId
+      in: path
+      required: true
+      description: Identifier of the rule.
       schema:
         type: string
         format: uuid
@@ -1534,6 +1875,11 @@ components:
           minimum: 0
         isInScope:
           description: Whether the zone is in the data scope of the caller.
+          type: boolean
+        isBuiltIn:
+          description: >-
+            True for the zone unzoned, which holds the assets whose address lies in no segment. It has no exposure
+            and no environment, takes no segments and no zones under it, and cannot be changed or retired.
           type: boolean
         version:
           type: integer
@@ -2468,6 +2814,12 @@ components:
           additionalProperties:
             type: string
             maxLength: 200
+        addressSpaceId:
+          description: >-
+            The address space the addresses this source reports lie in. Left out for the default one. It matters
+            when the same private network exists in more than one environment.
+          type: string
+          format: uuid
         guard:
           $ref: "#/components/schemas/DataSourceGuard"
     DataSourcePatch:
@@ -2496,6 +2848,10 @@ components:
           additionalProperties:
             type: string
             maxLength: 200
+        addressSpaceId:
+          description: Null puts the source back into the default address space.
+          type: [string, "null"]
+          format: uuid
         guard:
           $ref: "#/components/schemas/DataSourceGuard"
         isEnabled:
@@ -2551,6 +2907,10 @@ components:
           type: object
           additionalProperties:
             type: string
+        addressSpaceId:
+          description: The address space the addresses this source reports lie in.
+          type: string
+          format: uuid
         guard:
           $ref: "#/components/schemas/DataSourceGuard"
         isEnabled:
@@ -2761,6 +3121,727 @@ components:
           maximum: 10000
         isTotalSizeCapped:
           type: boolean
+    AssetType:
+      description: >-
+        What kind of device an asset is. The codes follow the device types of OCSF 1.9.0 (docs/standards-map.md);
+        other is for a device none of them fits.
+      type: string
+      enum:
+        - server
+        - desktop
+        - laptop
+        - tablet
+        - mobile
+        - virtual-machine
+        - iot
+        - firewall
+        - switch
+        - hub
+        - router
+        - ids
+        - ips
+        - load-balancer
+        - other
+    OsFamily:
+      description: The family of an operating system. The codes follow the operating system types of OCSF 1.9.0.
+      type: string
+      enum:
+        - windows
+        - windows-mobile
+        - linux
+        - android
+        - macos
+        - ios
+        - ipados
+        - solaris
+        - aix
+        - hp-ux
+        - other
+    AssetLifecycle:
+      type: string
+      enum: [active, missing, retired, merged]
+    AssetSort:
+      type: string
+      enum: [name, "-name", lastSeenAt, "-lastSeenAt", firstSeenAt, "-firstSeenAt"]
+    AssetClassifiedAttribute:
+      type: string
+      enum: [asset-type, os-family]
+    AssetClassificationMatch:
+      type: string
+      enum: [equals, contains]
+    AssetSearch:
+      description: What to look for. Every property narrows the list; an asset must meet all of those given.
+      type: object
+      additionalProperties: false
+      properties:
+        q:
+          description: >-
+            Only assets whose name, host name, full domain name, serial number or address contains this text.
+            Width and case are ignored, as in every keyword filter of a list.
+          type: string
+          minLength: 1
+          maxLength: 100
+        address:
+          description: >-
+            An address, or a network in CIDR notation. Only assets that have this address, or an address inside
+            this network.
+          type: string
+          minLength: 2
+          maxLength: 50
+        addressSpaceId:
+          description: The address space the address is looked up in. Every address space when left out.
+          type: string
+          format: uuid
+        zoneIds:
+          description: Only assets of these zones. Zones under them are not included unless named too.
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: string
+            format: uuid
+        assetTypes:
+          type: array
+          minItems: 1
+          maxItems: 15
+          items:
+            $ref: "#/components/schemas/AssetType"
+        osFamilies:
+          type: array
+          minItems: 1
+          maxItems: 11
+          items:
+            $ref: "#/components/schemas/OsFamily"
+        lifecycles:
+          description: Only assets in these states. Active and missing ones when left out.
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/AssetLifecycle"
+        dataSourceIds:
+          description: Only assets that one of these sources still reports.
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+        hasSourceKinds:
+          description: Only assets that a source of each of these kinds still reports.
+          type: array
+          minItems: 1
+          maxItems: 9
+          items:
+            $ref: "#/components/schemas/DataSourceKind"
+        lacksSourceKinds:
+          description: Only assets that no source of any of these kinds reports.
+          type: array
+          minItems: 1
+          maxItems: 9
+          items:
+            $ref: "#/components/schemas/DataSourceKind"
+        isSingleSource:
+          description: True for assets only one source reports, false for assets more than one source reports.
+          type: boolean
+    AssetSummary:
+      type: object
+      required: [id, name, zoneId, lifecycle, sourceKinds, sourceCount, hasStaleSource, firstSeenAt, lastSeenAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          description: >-
+            The name shown for the asset: the name a source gives, else its host name, its serial number or its
+            first address.
+          type: string
+        assetType:
+          description: Left out when no source gives a type a rule turns into a code.
+          type: string
+          x-extensible-enum:
+            - server
+            - desktop
+            - laptop
+            - tablet
+            - mobile
+            - virtual-machine
+            - iot
+            - firewall
+            - switch
+            - hub
+            - router
+            - ids
+            - ips
+            - load-balancer
+            - other
+        osFamily:
+          type: string
+          x-extensible-enum:
+            - windows
+            - windows-mobile
+            - linux
+            - android
+            - macos
+            - ios
+            - ipados
+            - solaris
+            - aix
+            - hp-ux
+            - other
+        zoneId:
+          description: >-
+            The zone the asset belongs to. The built-in zone unzoned when its first address lies in no segment.
+          type: string
+          format: uuid
+        primaryAddress:
+          description: The first address of the asset, the one that decides its zone.
+          type: string
+        lifecycle:
+          type: string
+          x-extensible-enum: [active, missing, retired, merged]
+        sourceKinds:
+          description: The kinds of the sources that still report the asset.
+          type: array
+          items:
+            type: string
+        sourceCount:
+          description: How many sources still report the asset. The built-in source manual is not counted.
+          type: integer
+          minimum: 0
+        hasStaleSource:
+          description: True when a source that reports the asset is stale.
+          type: boolean
+        firstSeenAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          description: When a source last reported the asset; for an asset added by hand, when it was last changed.
+          type: string
+          format: date-time
+    AssetList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetSummary"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    AssetAddress:
+      type: object
+      required: [address, addressSpaceId, isPrimary, firstSeenAt, lastSeenAt, dataSourceIds]
+      properties:
+        address:
+          type: string
+        addressSpaceId:
+          type: string
+          format: uuid
+        isPrimary:
+          description: True for the address that decides the zone of the asset.
+          type: boolean
+        zoneId:
+          description: >-
+            The zone of the smallest segment around the address. Left out when no segment holds the address, and
+            when that zone is outside the data scope of the caller.
+          type: string
+          format: uuid
+        mac:
+          description: The MAC address of the interface, when a source gives the two together.
+          type: string
+        firstSeenAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: string
+          format: date-time
+        dataSourceIds:
+          description: The sources that report this address.
+          type: array
+          items:
+            type: string
+            format: uuid
+    AssetIdentifier:
+      type: object
+      required: [kind, value, isUsedForMatching, dataSourceIds]
+      properties:
+        kind:
+          type: string
+          x-extensible-enum: [cloud-resource-id, agent-id, serial, hardware-uuid, machine-uuid, mac, fqdn, hostname]
+        value:
+          description: The value as it is compared, trimmed and in one case; a MAC address in one notation.
+          type: string
+        isUsedForMatching:
+          description: >-
+            False for a value the merge does not rely on: a weak kind, a placeholder, a value too many records of
+            one source carry, or a value carried by records that contradict each other.
+          type: boolean
+        dataSourceIds:
+          description: The sources that report this value.
+          type: array
+          items:
+            type: string
+            format: uuid
+    AssetAttributeSource:
+      description: Where the value of one attribute comes from.
+      type: object
+      required: [attribute, dataSourceId, isManual, lastSeenAt, isStale, hasOtherValues]
+      properties:
+        attribute:
+          type: string
+          x-extensible-enum: [name, asset-type, os, hardware, owner-unit, primary-address]
+        dataSourceId:
+          type: string
+          format: uuid
+        sourceRecordId:
+          type: string
+          format: uuid
+        isManual:
+          description: True when the value was set by hand.
+          type: boolean
+        lastSeenAt:
+          description: When the record the value comes from was last received.
+          type: string
+          format: date-time
+        isStale:
+          description: True when the source the value comes from is stale.
+          type: boolean
+        hasOtherValues:
+          description: True when another record of the asset says something else for this attribute.
+          type: boolean
+    Asset:
+      type: object
+      required:
+        - id
+        - name
+        - zoneId
+        - isZoneManual
+        - lifecycle
+        - addresses
+        - identifiers
+        - attributeSources
+        - sourceKinds
+        - sourceCount
+        - hasStaleSource
+        - hasManualValues
+        - firstSeenAt
+        - lastSeenAt
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        assetType:
+          type: string
+          x-extensible-enum:
+            - server
+            - desktop
+            - laptop
+            - tablet
+            - mobile
+            - virtual-machine
+            - iot
+            - firewall
+            - switch
+            - hub
+            - router
+            - ids
+            - ips
+            - load-balancer
+            - other
+        osFamily:
+          type: string
+          x-extensible-enum:
+            - windows
+            - windows-mobile
+            - linux
+            - android
+            - macos
+            - ios
+            - ipados
+            - solaris
+            - aix
+            - hp-ux
+            - other
+        osName:
+          description: The operating system in the words of the source it comes from.
+          type: string
+        osVersion:
+          type: string
+        manufacturer:
+          type: string
+        model:
+          type: string
+        ownerUnit:
+          description: The unit that answers for the asset, in the words of the source.
+          type: string
+        zoneId:
+          type: string
+          format: uuid
+        isZoneManual:
+          description: True when the zone was given by hand and not worked out from the addresses.
+          type: boolean
+        zoneAssignmentReason:
+          description: Why the zone was given by hand. Only present then.
+          type: string
+        isZoneDifferentFromComputed:
+          description: >-
+            True when the zone was given by hand and the first address now falls into another zone. Only present
+            when the zone was given by hand.
+          type: boolean
+        lifecycle:
+          type: string
+          x-extensible-enum: [active, missing, retired, merged]
+        lifecycleChangedAt:
+          type: string
+          format: date-time
+        mergedIntoId:
+          description: The asset this one was merged into. Only present for a merged asset.
+          type: string
+          format: uuid
+        addresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetAddress"
+        identifiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetIdentifier"
+        attributeSources:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetAttributeSource"
+        sourceKinds:
+          type: array
+          items:
+            type: string
+        sourceCount:
+          type: integer
+          minimum: 0
+        hasStaleSource:
+          type: boolean
+        hasManualValues:
+          description: True when at least one value was set by hand.
+          type: boolean
+        firstSeenAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AssetZoneAssignment:
+      type: object
+      additionalProperties: false
+      required: [zoneId, reason]
+      properties:
+        zoneId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    AssetSourceValues:
+      description: What one source record says, after mapping. A property the record does not give is left out.
+      type: object
+      properties:
+        name:
+          type: string
+        hostname:
+          type: string
+        fqdn:
+          type: string
+        serial:
+          type: string
+        hardwareUuid:
+          description: The identifier the maker gave the hardware (SMBIOS UUID).
+          type: string
+        machineUuid:
+          description: >-
+            The identifier the operating system gave the machine. It changes when the system is installed again.
+          type: string
+        cloudResourceId:
+          type: string
+        agentId:
+          type: string
+        addresses:
+          type: array
+          items:
+            type: string
+        macs:
+          type: array
+          items:
+            type: string
+        typeRaw:
+          description: The type in the words of the source.
+          type: string
+        assetType:
+          description: The code a rule turns typeRaw into. Left out when no rule does.
+          type: string
+        osName:
+          type: string
+        osFamily:
+          description: The code a rule turns osName into. Left out when no rule does.
+          type: string
+        osVersion:
+          type: string
+        manufacturer:
+          type: string
+        model:
+          type: string
+        ownerUnit:
+          type: string
+    AssetSourceRecord:
+      type: object
+      required: [id, dataSource, sourceKind, isManual, matchedBy, isPinned, firstSeenAt, lastSeenAt, isStale, values]
+      properties:
+        id:
+          type: string
+          format: uuid
+        dataSource:
+          $ref: "#/components/schemas/DataSourceReference"
+        sourceKind:
+          description: The kind of the source, as DataSource gives it.
+          type: string
+        isManual:
+          description: True for the record that holds the values set by hand.
+          type: boolean
+        matchedBy:
+          description: >-
+            Why the record counts as this asset: the kind of identifier it shares with another record of the
+            asset, first for the record the asset started from, manual when a person put it there.
+          type: string
+          x-extensible-enum:
+            - first
+            - cloud-resource-id
+            - agent-id
+            - serial
+            - hardware-uuid
+            - machine-uuid
+            - mac-and-fqdn
+            - manual
+        isPinned:
+          description: True when a person decided that the record belongs to this asset. Imports do not undo it.
+          type: boolean
+        sourceUpdatedAt:
+          description: When the source says the record last changed, when it says so.
+          type: string
+          format: date-time
+        firstSeenAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          description: When SMC last received the record.
+          type: string
+          format: date-time
+        sourceGoneAt:
+          description: Since when the source no longer reports the record. Left out while it does.
+          type: string
+          format: date-time
+        isStale:
+          description: True when the source of the record is stale.
+          type: boolean
+        values:
+          $ref: "#/components/schemas/AssetSourceValues"
+    AssetSourceRecordList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetSourceRecord"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    NewAssetClassificationRule:
+      description: >-
+        A rule that turns a text of a source into a code. For the attribute asset-type give assetType, for
+        os-family give osFamily.
+      type: object
+      additionalProperties: false
+      required: [attribute, match, text]
+      properties:
+        attribute:
+          $ref: "#/components/schemas/AssetClassifiedAttribute"
+        dataSourceId:
+          description: The source the rule is for. Left out for a rule for every source.
+          type: string
+          format: uuid
+        match:
+          $ref: "#/components/schemas/AssetClassificationMatch"
+        text:
+          description: The text to compare with what the source says. Width and case are ignored.
+          type: string
+          minLength: 1
+          maxLength: 200
+        assetType:
+          $ref: "#/components/schemas/AssetType"
+        osFamily:
+          $ref: "#/components/schemas/OsFamily"
+    AssetClassificationRule:
+      type: object
+      required: [id, attribute, match, text, isBuiltIn, version, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        attribute:
+          type: string
+          x-extensible-enum: [asset-type, os-family]
+        dataSourceId:
+          type: string
+          format: uuid
+        match:
+          type: string
+          x-extensible-enum: [equals, contains]
+        text:
+          type: string
+        assetType:
+          type: string
+        osFamily:
+          type: string
+        isBuiltIn:
+          description: True for a rule that comes with SMC. It cannot be removed.
+          type: boolean
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    AssetClassificationRuleList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetClassificationRule"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    UnclassifiedAssetValue:
+      description: A text of a source no rule turns into a code. It has no identifier of its own.
+      type: object
+      required: [attribute, dataSource, value, recordCount]
+      properties:
+        attribute:
+          type: string
+          x-extensible-enum: [asset-type, os-family]
+        dataSource:
+          $ref: "#/components/schemas/DataSourceReference"
+        value:
+          description: The text as the source gives it.
+          type: string
+        recordCount:
+          description: How many records that are still reported carry the text.
+          type: integer
+          minimum: 1
+    UnclassifiedAssetValueList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnclassifiedAssetValue"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    AssetIdentifierKindSetting:
+      type: object
+      required: [kind, strength, isExclusive, maxPerSource]
+      properties:
+        kind:
+          type: string
+          x-extensible-enum: [cloud-resource-id, agent-id, serial, hardware-uuid, machine-uuid, mac, fqdn, hostname]
+        strength:
+          description: >-
+            strong: one shared value merges two records. medium: a shared value merges only together with a
+            shared value of another medium kind. weak: never merges; it only makes a pair of candidates.
+          type: string
+          x-extensible-enum: [strong, medium, weak]
+        isExclusive:
+          description: >-
+            True for a kind a device has only one value of. Two records with different values are not merged.
+          type: boolean
+        maxPerSource:
+          description: A value more records of one source carry than this is not relied on.
+          type: integer
+          minimum: 1
+    AssetAttributePrecedence:
+      type: object
+      required: [attribute, sourceKinds]
+      properties:
+        attribute:
+          type: string
+          x-extensible-enum: [name, asset-type, os, hardware, owner-unit, primary-address]
+        sourceKinds:
+          description: >-
+            The kinds of source, the one heard first at the front. A value set by hand comes before all of
+            them.
+          type: array
+          items:
+            type: string
+    AssetLifecycleSetting:
+      type: object
+      required: [missingAfterDays, retiredAfterDays]
+      properties:
+        missingAfterDays:
+          type: integer
+          minimum: 1
+        retiredAfterDays:
+          type: integer
+          minimum: 1
+    AssetMergeSettings:
+      type: object
+      required: [rulesVersion, identifierKinds, attributePrecedence, lifecycle]
+      properties:
+        rulesVersion:
+          description: Changes whenever one of the rules changes. Every asset is then worked out again.
+          type: string
+        identifierKinds:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetIdentifierKindSetting"
+        attributePrecedence:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetAttributePrecedence"
+        lifecycle:
+          $ref: "#/components/schemas/AssetLifecycleSetting"
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)

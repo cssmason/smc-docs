@@ -10,5 +10,11 @@
 | `smc.core.finding-reopened` | `finding` | 已解決的發現又被登記 | 和 `finding-opened` 一樣 | FEAT-0005（草稿） |
 | `smc.core.finding-changed` | `finding` | 標題、區域、資產、依據或來源給的嚴重度變了 | 和 `finding-opened` 一樣。標題不在裡面，要用就讀 `core.pub_finding` | FEAT-0005（草稿） |
 | `smc.core.finding-resolved` | `finding` | 標成已解決 | `kind`、`zoneId` | FEAT-0005（草稿） |
+| `smc.core.asset-created` | `asset` | 多了一台資產：來源第一次說到它，或有人手動新增 | `zoneId`、`assetType`、`lifecycle` | FEAT-0007（草稿） |
+| `smc.core.asset-changed` | `asset` | 名稱、類型、作業系統、廠牌型號或負責單位變了 | `zoneId`、`assetType`、`osFamily`。名稱不在裡面，要用就讀 `core.pub_asset` | FEAT-0007（草稿） |
+| `smc.core.asset-zone-changed` | `asset` | 換了區域：位址變了、網段變了，或有人指定 | `zoneId`、`previousZoneId` | FEAT-0007（草稿） |
+| `smc.core.asset-merged` | `asset` | 這一台併進了另一台。存著它的識別碼的模組要換成 `mergedIntoId` | `zoneId`、`mergedIntoId` | FEAT-0007（草稿） |
 
 還沒有的事件：區域和資料範圍的變更、使用者和角色的對應的變更。等第一個要訂閱的元件再加（MODEL-Q09）：沒有人訂閱的事件只是多一份要維護的東西。
+
+資產的事件是這條原則的例外，理由寫在 FEAT-0007 的〈先假設的答案〉：發出事件的地方在整併裡面，之後才由別的規格回頭加比現在一起做容易錯。MODEL-Q09 決定不同時，這幾列和對應的 AC 一起拿掉。

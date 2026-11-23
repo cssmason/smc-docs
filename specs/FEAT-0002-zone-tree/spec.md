@@ -254,7 +254,7 @@
 
 - **搬移區域（ZONE-C03）。** 要先顯示對規則、例外和使用者的影響，而規則和例外還不存在；ZONE-Q09 也還沒定。等「控制項與框架」有了再寫。
 - **CSV 匯入網段（ZONE-C05）。** 匯入的格式、預覽和批次操作的 API 寫法都還沒定（`contracts/conventions.md`〈還沒定的事〉）。第一次建立區域樹先用畫面一筆一筆建；筆數多到不行時，這一項排在下一份規格的最前面。
-- **IPAM 同步（ZONE-C06）、未分區（ZONE-C11）、雲端帳號的歸屬（ZONE-Q12）。** MVP-2。
+- **IPAM 同步（ZONE-C06）、未分區（ZONE-C11）、雲端帳號的歸屬（ZONE-Q12）。** MVP-2。未分區在資產清冊的草稿（FEAT-0007 的票 03）：它是 `core.zone` 裡內建的一列，契約的 `Zone` 因此多一個 `isBuiltIn`，這份規格的 `updateZone`、`retireZone`、`createZone`、`createZoneSegment` 多一條規則（對它回 409 `zone.built-in`）。那一條由 FEAT-0007 的票做，這份規格的票不用動。
 - **群組的指派。** 等 ACCESS（ZONE-Q07）。
 - **事件。** 區域或指派變了之後通知其他模組，要等 outbox（MODEL-Q06、MODEL-Q07）；MVP-1 還沒有訂閱的人。
 - **刪除區域、刪除位址空間、改位址空間的名稱。**

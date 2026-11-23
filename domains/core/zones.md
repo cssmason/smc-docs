@@ -169,7 +169,7 @@
 | 環境範圍 | scope filter | 使用者現在選來看的區域，只能在自己的資料範圍內。頂部列的切換就是它 |
 | 網段 | network segment | 一段位址，寫成 CIDR，屬於一個區域 |
 | 位址空間 | address space | 位址不會重複的一個範圍。同一個網段在兩個位址空間是兩個網段 |
-| 未分區 | unassigned | 落不到任何區域的資產所在的地方 |
+| 未分區 | unzoned | 落不到任何區域的資產所在的地方 |
 | 對外、內網 | internet-facing、intranet | 區域從網際網路到不到得了 |
 | 環境 | environment | 地端、各朵雲、OT |
 

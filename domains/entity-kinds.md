@@ -22,5 +22,7 @@
 | `event-subscriber` | 事件的訂閱者 | `core` | | FEAT-0005（草稿） |
 | `data-source` | 資料來源 | `core` | | FEAT-0006（草稿） |
 | `ingest-run` | 匯入批次 | `core` | | FEAT-0006（草稿） |
+| `asset` | 資產 | `core` | `/assets/{id}` | FEAT-0007（草稿） |
+| `asset-classification-rule` | 把來源的寫法轉成類型或作業系統家族的規則 | `core` | | FEAT-0007（草稿） |
 
-先保留、還沒有規格的四個代碼：`asset`（資產）、`control`（控制項）、`exception-request`（例外）、`task`（任務）。它們和發現是有自己頁面的五種實體（MODEL-C04），各自的規格會把那一列加進表裡；在那之前契約和事件用到它們，檢查會擋下。
+先保留、還沒有規格的三個代碼：`control`（控制項）、`exception-request`（例外）、`task`（任務）。它們和資產、發現是有自己頁面的五種實體（MODEL-C04），各自的規格會把那一列加進表裡；在那之前契約和事件用到它們，檢查會擋下。
