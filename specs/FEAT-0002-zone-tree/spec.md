@@ -110,19 +110,19 @@
 |---|---|---|---|---|
 | `listZones` | `GET /api/v1/zones` | `core:read` | 見〈誰看得到區域樹〉 | 不記（見〈稽核〉） |
 | `getZone` | `GET /api/v1/zones/{zoneId}` | `core:read` | 同上；範圍外回 404 `zone.not-found` | 不記 |
-| `createZone` | `POST /api/v1/zones` | `core:admin` | 全部 | `core.zone.created` |
-| `updateZone` | `PATCH /api/v1/zones/{zoneId}` | `core:admin` | 全部 | `core.zone.updated`，改前和改後 |
-| `retireZone` | `POST /api/v1/zones/{zoneId}/retirement` | `core:admin` | 全部 | `core.zone.retired` |
-| `reactivateZone` | `POST /api/v1/zones/{zoneId}/reactivation` | `core:admin` | 全部 | `core.zone.reactivated` |
-| `listZoneSegments` | `GET /api/v1/zones/{zoneId}/segments` | `core:read` | 區域要在範圍內；只看得到名稱的上層也回 404 | 不記 |
-| `createZoneSegment` | `POST /api/v1/zones/{zoneId}/segments` | `core:admin` | 全部 | `core.zone-segment.created` |
-| `deleteZoneSegment` | `DELETE /api/v1/zones/{zoneId}/segments/{segmentId}` | `core:admin` | 全部 | `core.zone-segment.deleted` |
-| `resolveAddress` | `POST /api/v1/address-lookups` | `core:read` | 查到的區域要在範圍內，不在就回和查不到一樣的 404 `address-lookup.not-found` | 不記 |
+| `createZone` | `POST /api/v1/zones` | `core:admin` | 全部 | 記 |
+| `updateZone` | `PATCH /api/v1/zones/{zoneId}` | `core:admin` | 全部 | 記，有變動的欄位的改前和改後 |
+| `retireZone` | `POST /api/v1/zones/{zoneId}/retirement` | `core:admin` | 全部 | 記 |
+| `reactivateZone` | `POST /api/v1/zones/{zoneId}/reactivation` | `core:admin` | 全部 | 記 |
+| `listZoneSegments` | `GET /api/v1/zones/{zoneId}/segments` | `core:read` | 區域要在範圍內；只看得到名稱的上層也回 404 | 讀取紀錄由平台記（見〈稽核〉） |
+| `createZoneSegment` | `POST /api/v1/zones/{zoneId}/segments` | `core:admin` | 全部 | 記 |
+| `deleteZoneSegment` | `DELETE /api/v1/zones/{zoneId}/segments/{segmentId}` | `core:admin` | 全部 | 記 |
+| `resolveAddress` | `POST /api/v1/address-lookups` | `core:read` | 查到的區域要在範圍內，不在就回和查不到一樣的 404 `address-lookup.not-found` | 讀取紀錄由平台記（見〈稽核〉） |
 | `listAddressSpaces` | `GET /api/v1/address-spaces` | `core:read` | 全部（位址空間不受區域管轄，AUTHZ-14） | 不記 |
-| `createAddressSpace` | `POST /api/v1/address-spaces` | `core:admin` | 全部 | `core.address-space.created` |
-| `listZoneScopeGrants` | `GET /api/v1/zone-scope-grants` | `core:admin` | 全部（指派不受區域管轄） | 記讀取（見〈稽核〉） |
-| `createZoneScopeGrant` | `POST /api/v1/zone-scope-grants` | `core:admin` | 全部 | `core.zone-scope-grant.created`：誰給了誰哪個區域 |
-| `deleteZoneScopeGrant` | `DELETE /api/v1/zone-scope-grants/{grantId}` | `core:admin` | 全部 | `core.zone-scope-grant.deleted` |
+| `createAddressSpace` | `POST /api/v1/address-spaces` | `core:admin` | 全部 | 記 |
+| `listZoneScopeGrants` | `GET /api/v1/zone-scope-grants` | `core:admin` | 全部（指派不受區域管轄） | 讀取紀錄由平台記（見〈稽核〉） |
+| `createZoneScopeGrant` | `POST /api/v1/zone-scope-grants` | `core:admin` | 全部 | 記：誰給了誰哪個區域 |
+| `deleteZoneScopeGrant` | `DELETE /api/v1/zone-scope-grants/{grantId}` | `core:admin` | 全部 | 記 |
 
 清單都照 API-30 到 API-35 分頁；預設依建立時間由新到舊。區域樹的畫面一次一頁（200 筆）把全部取回來，在畫面上排成樹。
 
@@ -191,10 +191,10 @@
 
 ### 稽核
 
-- 會改變狀態的九個操作各記一筆，事件名稱見〈操作〉的表。內容：誰（`app.actor`）、什麼時候、哪個操作、對象的種類和 ID、對象所屬的區域、改前和改後的值。`updateZone` 記有變動的欄位；指派記對象的種類、登入名稱和區域。
-- `listZoneScopeGrants` 記讀取：誰查了哪個人或哪個區域的指派。
-- 區域、網段、位址空間的讀取不記：它們是設定，不是敏感資料的明細。要不要記要等資料分級（AUDIT-Q03）；定了之後如果算敏感，補上讀取的紀錄。
-- `SPEC-GAP(FEAT-0002)`：**寫稽核紀錄的函數還沒有。** 它屬於「平台稽核」（AUDIT），規格在這之後。這份規格的票先對著一個介面寫「要記什麼」，測試確認每個操作交出了正確的內容；AUDIT 做出來時接上真正的表。在接上之前，這個功能不能上正式環境（`AGENTS.md` 底線 3）。
+- 會改變狀態的九個操作各記一筆。內容：誰（`app.actor`）、什麼時候、做了什麼（操作的 operationId，LOG-02）、對象的種類和 ID、對象所屬的區域、改前和改後的值。`updateZone` 記有變動的欄位；指派記對象的種類、登入名稱和區域。
+- 對象的種類是 `zone`、`zone-segment`、`address-space`、`zone-scope-grant`。區域和網段的紀錄帶那個區域；位址空間和指派不屬於任何區域，區域那一欄是空的。
+- **讀取的紀錄不是這份規格的票要做的。** 哪個操作的讀取要記，標在契約上，由平台去記，功能的程式不自己記（AUDIT-Q03，做法在「平台稽核」的規格 FEAT-0003）。那份草稿先標三個：`listZoneSegments` 和 `resolveAddress`（網段是拓撲），以及 `listZoneScopeGrants`（誰查了哪個人或哪個區域的指派）。區域的名稱和位址空間不標。
+- `SPEC-GAP(FEAT-0002)`：**寫稽核紀錄的函數還沒有。** 它屬於「平台稽核」（AUDIT），規格是 FEAT-0003，也還是草稿。這份規格的票先對著一個介面寫「要記什麼」，測試確認每個操作交出了正確的內容；AUDIT 做出來時接上真正的表。在接上之前，這個功能不能上正式環境（`AGENTS.md` 底線 3）。
 
 ### 身分和權限從哪裡來
 

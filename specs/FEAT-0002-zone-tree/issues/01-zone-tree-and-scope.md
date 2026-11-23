@@ -27,7 +27,7 @@
 - [ ] AC-0002-08 `listZones` 的 `status`、`environment`（可以帶好幾個）篩選和分頁：照 `nextPageToken` 走到底，每個區域剛好出現一次。
 - [ ] AC-0002-09 資料範圍每個請求重算：拿掉一筆指派之後，同一個人的下一個請求就看不到那些區域。
 - [ ] AC-0002-10 `createZone`、`listZones`、`getZone` 各有沒登入的 401 和沒有權限的 403。
-- [ ] AC-0002-11 `createZone` 成功時交出一筆 `core.zone.created` 的稽核內容（誰、對象、建立的值）；被拒絕時不交出。
+- [ ] AC-0002-11 `createZone` 成功時交出一筆稽核內容（操作是 `createZone`、誰、對象、建立的值）；被拒絕時不交出。
 - [ ] AC-0002-12 `core.pub_zone`：別的模組的帳號讀得到全部區域，沒有設範圍也一樣；它讀不到 `core.zone` 這張表。
 
 ## Frontend

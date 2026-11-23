@@ -24,7 +24,7 @@
 - [ ] AC-0002-33 `resolveAddress` 回包住這個位址的網段裡最小的那一個和它的區域，IPv4 和 IPv6 都可以；沒帶位址空間時查預設的，同一個網段在兩個位址空間時各查各的。
 - [ ] AC-0002-34 `resolveAddress` 的拒絕：沒有網段包住它，和它的區域在呼叫者的範圍外，回完全相同的 404 `address-lookup.not-found`；位址寫錯 422 `address-lookup.address-invalid`；位址空間不存在 422 `address-lookup.address-space-not-found`。
 - [ ] AC-0002-35 六個操作各有 401 和 403。
-- [ ] AC-0002-36 稽核：`core.zone-segment.created`、`core.zone-segment.deleted`、`core.address-space.created` 各交出一筆；用位址查區域不記。
+- [ ] AC-0002-36 稽核：`createZoneSegment`、`deleteZoneSegment`、`createAddressSpace` 各交出一筆。讀取的紀錄由平台依契約去記，這張票不做。
 - [ ] AC-0002-37 給其他模組的函數：別的模組的帳號可以執行，給位址空間和位址，回最小的那個網段的區域 ID，查不到回空；沒有設範圍也查得到。
 
 ## Frontend

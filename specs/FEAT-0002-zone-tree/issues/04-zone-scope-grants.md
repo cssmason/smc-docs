@@ -21,7 +21,7 @@
 - [ ] AC-0002-44 `listZoneScopeGrants`：帶 `subjectRef` 回那個人的指派；帶 `zoneId` 回那個區域和它每一層上層的指派；可以分頁。
 - [ ] AC-0002-45 `deleteZoneScopeGrant` 回 204；沒帶 `If-Match` 回 428、版本不符回 412；指派不存在回 404 `zone-scope-grant.not-found`；收回之後對方的下一個請求就看不到那些區域。
 - [ ] AC-0002-46 三個操作各有 401 和 403（沒有 `core:admin`）。
-- [ ] AC-0002-47 稽核：`core.zone-scope-grant.created` 和 `core.zone-scope-grant.deleted` 各交出一筆，內容有誰給（收回）了誰哪個區域；`listZoneScopeGrants` 交出一筆讀取的內容（查了哪個人或哪個區域）。
+- [ ] AC-0002-47 稽核：`createZoneScopeGrant` 和 `deleteZoneScopeGrant` 各交出一筆，內容有誰給（收回）了誰哪個區域。`listZoneScopeGrants` 的讀取紀錄由平台依契約去記，這張票不做。
 
 ## Frontend
 
