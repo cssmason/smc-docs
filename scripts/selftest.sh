@@ -233,6 +233,15 @@ reset_clone() { git -C "$1" reset -q --hard && git -C "$1" clean -qfd; }
 
 D="$TMP/smc-docs"
 if [[ -d "$D" ]]; then
+  # The cases below commit with a plain message and write their own console-api.yaml. They run on a branch whose
+  # name asks for no "Refs:" footer, from a commit without the contracts of SMC, and that commit stands in for
+  # main: a case is then judged against its own example, whatever branch and contract the repo is on.
+  git -C "$D" checkout -q -B selftest
+  if compgen -G "$D/contracts/openapi/*.yaml" >/dev/null; then
+    git -C "$D" rm -q -- 'contracts/openapi/*.yaml'
+    git -C "$D" -c core.hooksPath=/dev/null commit -qm "test: selftest starts without contracts"
+  fi
+  git -C "$D" update-ref refs/remotes/origin/main HEAD
   echo "內部主機 $PRIVATE_IP" > "$D/selftest-ip.md"; git -C "$D" add -A
   if blocked "$D" "$PRIVATE_IP"; then ok "smc-docs：含私有 IP 的 commit 被擋下"; else bad "smc-docs：含私有 IP 的 commit 沒有被擋下"; fi
   reset_clone "$D"
