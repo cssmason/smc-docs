@@ -1,0 +1,69 @@
+
+/* Writing a discussion down: a bar on top that says when and with whom, one line under each item for its
+   conclusion, what earlier discussions concluded above that line. Put into the page by scripts/book.mjs. */
+.talkbar{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:-28px -32px 22px;padding:8px 32px;background:var(--surface-raised);border-bottom:1px solid var(--line);font-size:13px;line-height:20px}
+.talkbar label{display:inline-flex;gap:6px;align-items:center;color:var(--text-secondary);white-space:nowrap}
+.talkbar input[type=text],.talkbar input[type=date],.talkbar select,#rec-tag{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line-control);border-radius:var(--radius-sm);background:var(--surface-page);color:var(--text-primary);max-width:100%}
+.talk-count{margin-left:auto;font-weight:600;white-space:nowrap}
+section h1,article.page,.question,.card.ms,.card.issue,.card.choice,details.adr{scroll-margin-top:52px}
+
+.talk{margin:8px 0 2px;min-width:0}
+.talk-edit{min-width:0}
+.talk-verdict,.add-kind{max-width:100%}
+main a,main code{overflow-wrap:anywhere}
+.adr-body pre{overflow-x:auto;max-width:100%}
+.talk.section{margin:10px 0 18px}
+.talk-edit{display:flex;gap:8px;align-items:flex-start}
+.talk-tag{flex:none;padding-top:5px;font-size:12px;line-height:18px;color:var(--text-muted)}
+.talk-verdict,.add-kind{flex:none;height:28px;font:inherit;font-size:13px;line-height:20px;padding:2px 4px;border:1px solid var(--line-control);border-radius:var(--radius-sm);background:var(--surface-page);color:var(--text-primary)}
+.talk-text,.add-text{flex:1 1 12em;min-width:0;min-height:28px;font:inherit;font-size:13px;line-height:20px;padding:3px 8px;border:1px dashed var(--line-control);border-radius:var(--radius-sm);background:transparent;color:var(--text-primary);resize:vertical;overflow:hidden}
+.talk-text:focus,.add-text:focus{border-style:solid;background:var(--surface-page)}
+.answered>.talk-edit>.talk-text,.answered>.talk-edit>.talk-verdict{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}
+tr.talk-row>td{padding-top:0;padding-bottom:10px;border-top:0}
+tr.talk-row .talk{margin:0}
+.entity>.talk,.card>.talk{margin-top:12px}
+.question>.talk-edit{margin-top:10px}
+.question.off-focus{display:none}
+
+.talk-prior{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:4px}
+.talk-prior li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:5px 10px;border-left:3px solid var(--status-warn);border-radius:var(--radius-xs);background:var(--severity-medium-soft);font-size:13px;line-height:20px}
+.talk-prior li.done{border-left-color:var(--status-ok);background:var(--status-ok-soft)}
+.talk-prior li>span{min-width:0}
+.talk-when{color:var(--text-secondary);font-size:12px;white-space:nowrap}
+.talk-done{margin-left:auto;font-size:12px;white-space:nowrap}
+.talk-else{margin:6px 0 0;font-size:13px}
+
+.talk-add{margin-top:18px;padding-top:12px;border-top:1px dashed var(--line-strong)}
+.talk-add h4{margin:0 0 8px}
+.added-list{margin:0 0 6px;display:grid;gap:4px}
+.added-list li,.rec-list li{display:flex;gap:10px;align-items:baseline;font-size:13px;line-height:20px}
+.added-list li{padding:4px 10px;border:1px solid var(--accent);border-radius:var(--radius-sm);background:var(--accent-soft)}
+.added-list span,.rec-list li>span:last-child{flex:1;min-width:0;white-space:pre-wrap}
+.add-go,.add-drop,#rec-tools button,.filebtn{flex:none;font:inherit;font-size:13px;line-height:20px;padding:3px 10px;border:1px solid var(--line-control);border-radius:var(--radius-sm);background:var(--surface-page);color:var(--text-primary);cursor:pointer}
+.add-drop{padding:0 8px;font-size:12px}
+#rec-tools .filebtn{display:inline-flex;align-items:center;color:var(--text-primary)}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.sheets{margin-top:20px}
+.sheet{margin:0 0 6px}
+.sheet h4{margin:10px 0 2px}
+.sheet p{margin:0 0 4px;font-size:13px;max-width:86ch}
+.rec-list{margin:8px 0;padding-left:22px;display:grid;gap:3px}
+.rec-list a,.rec-list li>span:first-child{flex:0 1 24em;min-width:0}
+.rec-list b{flex:none}
+#rec-out,#rec-in{display:block;width:100%;box-sizing:border-box;margin:8px 0;font-family:var(--mono);font-size:12px;line-height:18px;padding:8px 10px;border:1px solid var(--line-control);border-radius:var(--radius-md);background:var(--surface-panel);color:var(--text-primary)}
+.rec-notes{margin:8px 0 0;padding-left:20px;font-size:13px;line-height:22px;color:var(--text-secondary);max-width:92ch}
+
+.question h3.long{font-size:14px;line-height:22px;font-weight:500}
+table.records td{font-size:13px;line-height:20px;vertical-align:top}
+details.doc>summary{align-items:baseline;flex-wrap:wrap}details.doc>summary .msid{white-space:normal;overflow-wrap:anywhere}details.doc .adr-body{max-width:none}
+tr:target>td{background:var(--surface-selected)}
+
+/* reading only: the fields go away, what was concluded before stays */
+body:not(.talking) .talk-edit,body:not(.talking) .talk-else,body:not(.talking) .sheets,body:not(.talking) .talk:not(.has-prior),body:not(.talking) tr.talk-row:not(.has-prior),body:not(.talking) .talk-add:not(.has-prior){display:none}
+body:not(.talking) .talk-add{border-top:0;padding-top:0}
+
+@media (max-width:900px){.talkbar{position:static;margin:-20px -16px 16px;padding:8px 16px}.talk-count{margin-left:0}.talk-edit{flex-wrap:wrap}.talk-prior li{display:block}.talk-done{margin-left:0}}
+/* printing with one component chosen in the bar gives the sheet for that meeting: the component and its questions */
+@media print{body[data-focus]:not([data-focus=""]) main>section:not(#components):not(#questions),body[data-focus]:not([data-focus=""]) #components>:not(article),body[data-focus]:not([data-focus=""]) #questions>:not(#question-list):not(h1){display:none!important}body[data-focus]:not([data-focus=""]) #questions{break-before:auto}}
+@media print{.talkbar,#rec-tools,#rec-in,.add-go,.add-drop,.talk-else{display:none!important}.talk,.talk-add,.sheet{break-inside:avoid}.talk-text,.add-text{min-height:44px;border-style:solid}body:not(.talking) .talk-text{min-height:0}}

@@ -1,16 +1,23 @@
-<!-- @dsCard group="資料操作" height=110 subtitle="筆數、每頁筆數與頁碼" -->
+<!-- @dsCard group="資料操作" height=200 subtitle="筆數、每頁筆數與上下頁" -->
 <!doctype html>
 <html lang="zh-Hant-TW">
 <head><meta charset="utf-8"><title>Pagination — preview</title>
-<style>.demo{padding:var(--space-24)}</style>
+<style>.demo{display:flex;flex-direction:column;gap:var(--space-20);padding:var(--space-24)}</style>
 </head>
 <body>
-<div class="demo"><div class="smc-panel">
+<div class="demo">
+<div class="smc-panel">
 <nav class="smc-pagination" aria-label="分頁">
 <span>第 26–50 筆，共 1,284 筆</span>
 <div class="smc-pagination-size"><label for="ps">每頁</label><div class="smc-select-wrap"><select class="smc-select" id="ps"><option>25</option><option>50</option><option>100</option></select><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></div><span>筆</span></div>
-<div class="smc-pagination-pages"><a class="smc-page-btn" href="#" aria-label="上一頁"><svg class="smc-icon smc-icon-16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7l-5 5 5 5"/></svg></a><a class="smc-page-btn" href="#">1</a><a class="smc-page-btn" href="#" aria-current="page">2</a><a class="smc-page-btn" href="#">3</a><span class="smc-page-gap" aria-hidden="true">…</span><a class="smc-page-btn" href="#">52</a><a class="smc-page-btn" href="#" aria-label="下一頁"><svg class="smc-icon smc-icon-16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7l5 5-5 5"/></svg></a></div>
-</nav></div></div>
-<script>document.querySelectorAll('a[href="#"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });</script>
+<div class="smc-pagination-pages"><button type="button" class="smc-page-btn" aria-label="上一頁"><svg class="smc-icon smc-icon-16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7l-5 5 5 5"/></svg></button><button type="button" class="smc-page-btn" aria-label="下一頁"><svg class="smc-icon smc-icon-16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7l5 5-5 5"/></svg></button></div>
+</nav></div>
+<div class="smc-panel">
+<nav class="smc-pagination" aria-label="分頁">
+<span>第 1–25 筆，超過 1 萬筆</span>
+<div class="smc-pagination-size"><label for="ps-capped">每頁</label><div class="smc-select-wrap"><select class="smc-select" id="ps-capped"><option>25</option><option>50</option><option>100</option></select><svg class="smc-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></div><span>筆</span></div>
+<div class="smc-pagination-pages"><button type="button" class="smc-page-btn" aria-label="上一頁" aria-disabled="true"><svg class="smc-icon smc-icon-16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 7l-5 5 5 5"/></svg></button><button type="button" class="smc-page-btn" aria-label="下一頁"><svg class="smc-icon smc-icon-16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7l5 5-5 5"/></svg></button></div>
+</nav></div>
+</div>
 </body>
 </html>
