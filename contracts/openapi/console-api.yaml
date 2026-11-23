@@ -10,7 +10,9 @@ servers:
   - url: /
 tags:
   - name: core
-    description: Shared kernel. Zones, network segments, who may see which zones, and the audit trail.
+    description: >-
+      Shared kernel. Zones, network segments, who may see which zones, the audit trail, and who is signed in with
+      which roles.
 paths:
   /api/v1/zones:
     get:
@@ -383,8 +385,8 @@ paths:
       operationId: listZoneScopeGrants
       description: >-
         Lists who was given which zones, one page at a time, newest first. With zoneId, the grants on that zone and
-        on the zones above it: everyone who sees the zone. With subjectRef, the grants of that user. Reading this
-        list is itself recorded.
+        on the zones above it: everyone who sees the zone. With subjectRef, the grants of that group or person.
+        Reading this list is itself recorded.
       tags: [core]
       x-smc-permission: core:admin
       x-smc-read-audit:
@@ -402,10 +404,10 @@ paths:
         - name: subjectRef
           in: query
           required: false
-          description: Only grants of this subject, by the name the subject signs in with.
+          description: Only grants of this group or person, by the identifier the identity provider gives.
           schema:
             type: string
-            maxLength: 200
+            maxLength: 255
       responses:
         "200":
           description: One page of grants
@@ -420,9 +422,10 @@ paths:
     post:
       operationId: createZoneScopeGrant
       description: >-
-        Gives a subject a zone and every zone under it. Nobody changes their own data scope: code
-        zone-scope-grant.own-scope answers 403. Code zone-scope-grant.exists answers 409 and
-        zone-scope-grant.zone-not-found answers 422.
+        Gives a group or a person a zone and every zone under it. Nobody changes their own data scope: a grant to
+        the caller, or to a group the caller is in, answers 403 (code zone-scope-grant.own-scope). Code
+        zone-scope-grant.exists answers 409; zone-scope-grant.zone-not-found and
+        zone-scope-grant.subject-not-found answer 422.
       tags: [core]
       x-smc-permission: core:admin
       requestBody:
@@ -612,6 +615,300 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/sessions/current:
+    get:
+      operationId: getCurrentSession
+      description: >-
+        Tells the caller who they are signed in as: the user, the roles and the permissions that hold for this
+        request, when the session ends, and the token to send in the X-CSRF-Token header of every request that
+        changes something. Anyone signed in may ask, with or without a role.
+      tags: [core]
+      x-smc-permission: core:self
+      responses:
+        "200":
+          description: The session of the caller
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentSession"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/sessions/current/termination:
+    post:
+      operationId: signOut
+      description: >-
+        Ends the session of the caller and tells the browser to drop what it kept of the site. It does not sign
+        the caller out of the identity provider.
+      tags: [core]
+      x-smc-permission: core:self
+      responses:
+        "204":
+          description: Signed out
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/sessions:
+    get:
+      operationId: listSessions
+      description: >-
+        Lists the sessions that are still valid, newest first: whose it is, since when, and when it was last
+        used. Reading this list is itself recorded.
+      tags: [core]
+      x-smc-permission: core:admin
+      x-smc-read-audit:
+        targetKind: user-session
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: userId
+          in: query
+          required: false
+          description: Only sessions of this user.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of sessions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/users:
+    get:
+      operationId: listUsers
+      description: >-
+        Lists the people who have signed in at least once, by display name, with the roles each of them holds
+        now. The groups of a person are the ones the identity provider named when they last signed in. Reading
+        this list is itself recorded.
+      tags: [core]
+      x-smc-permission: core:admin
+      x-smc-read-audit:
+        targetKind: user-account
+        ids: /items/*/id
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: nameContains
+          in: query
+          required: false
+          description: Only people whose display name or sign-in name contains this text, case ignored.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: roleId
+          in: query
+          required: false
+          description: Only people who hold this role now.
+          schema:
+            type: string
+            format: uuid
+        - name: groupRef
+          in: query
+          required: false
+          description: Only people who were in this group when they last signed in.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+      responses:
+        "200":
+          description: One page of users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/users/{userId}:
+    get:
+      operationId: getUser
+      description: >-
+        Gives one person: who they are, when they last signed in, the groups they were in then, and for each
+        role they hold now where it comes from. Code user.not-found answers 404. Reading it is itself recorded.
+      tags: [core]
+      x-smc-permission: core:admin
+      x-smc-read-audit:
+        targetKind: user-account
+        ids: /id
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: The user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDetail"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/users/{userId}/session-termination:
+    post:
+      operationId: terminateUserSessions
+      description: >-
+        Ends every session of one person at once; their next request answers 401. They may sign in again unless
+        the identity provider refuses them. Code user.not-found answers 404.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: How many sessions were ended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionTermination"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/roles:
+    get:
+      operationId: listRoles
+      description: >-
+        Lists the roles, by code, each with the permissions it holds. Roles are built in; a role is a name for a
+        set of permissions and nothing checks for a role.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of roles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/role-bindings:
+    get:
+      operationId: listRoleBindings
+      description: >-
+        Lists which group or person was given which role, one page at a time, newest first. Reading this list is
+        itself recorded.
+      tags: [core]
+      x-smc-permission: core:admin
+      x-smc-read-audit:
+        targetKind: role-binding
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: roleId
+          in: query
+          required: false
+          description: Only bindings of this role.
+          schema:
+            type: string
+            format: uuid
+        - name: subjectKind
+          in: query
+          required: false
+          description: Only bindings of groups, or only bindings of single people.
+          schema:
+            $ref: "#/components/schemas/RoleBindingSubjectKind"
+        - name: subjectRef
+          in: query
+          required: false
+          description: Only bindings of this group or person, by the identifier the identity provider gives.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+      responses:
+        "200":
+          description: One page of bindings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleBindingList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createRoleBinding
+      description: >-
+        Gives a group or a person a role. It holds from their next request. Nobody changes their own roles: a
+        binding of the caller, or of a group the caller is in, answers 403 (code role-binding.own-binding). Code
+        role-binding.exists answers 409; role-binding.role-not-found and role-binding.subject-not-found answer
+        422.
+      tags: [core]
+      x-smc-permission: core:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewRoleBinding"
+      responses:
+        "201":
+          description: The binding that was created
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleBinding"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/role-bindings/{bindingId}:
+    delete:
+      operationId: deleteRoleBinding
+      description: >-
+        Takes a role back. It holds from the next request of everyone the binding covered. Nobody changes their
+        own roles: code role-binding.own-binding answers 403. Code role-binding.not-found answers 404.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - name: bindingId
+          in: path
+          required: true
+          description: Identifier of the binding.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: Taken back
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
 components:
   parameters:
     OccurredAfter:
@@ -673,6 +970,14 @@ components:
       schema:
         type: string
         maxLength: 200
+    UserId:
+      name: userId
+      in: path
+      required: true
+      description: Identifier of the user.
+      schema:
+        type: string
+        format: uuid
     ZoneId:
       name: zoneId
       in: path
@@ -952,7 +1257,7 @@ components:
           type: boolean
     ZoneScopeSubjectKind:
       type: string
-      enum: [user]
+      enum: [user, group]
     NewZoneScopeGrant:
       type: object
       additionalProperties: false
@@ -961,10 +1266,12 @@ components:
         subjectKind:
           $ref: "#/components/schemas/ZoneScopeSubjectKind"
         subjectRef:
-          description: The name the subject signs in with.
+          description: >-
+            The identifier the identity provider gives the group or the person. A person has to have signed in
+            at least once.
           type: string
           minLength: 1
-          maxLength: 200
+          maxLength: 255
         zoneId:
           type: string
           format: uuid
@@ -977,13 +1284,18 @@ components:
           format: uuid
         subjectKind:
           type: string
-          x-extensible-enum: [user]
+          x-extensible-enum: [user, group]
         subjectRef:
+          type: string
+        subjectName:
+          description: The display name of the person, when the subject is a person.
           type: string
         zone:
           $ref: "#/components/schemas/ZoneReference"
         grantedBy:
           description: Who gave it, as the platform knew them at the time.
+          type: string
+        grantedByName:
           type: string
         version:
           type: integer
@@ -1032,6 +1344,9 @@ components:
           format: date-time
         actor:
           description: Who did it, a user or a background job, as the platform identified them.
+          type: string
+        actorName:
+          description: The display name of the person, when a person did it and has signed in before.
           type: string
         actorKind:
           type: string
@@ -1112,6 +1427,8 @@ components:
           format: date-time
         actor:
           type: string
+        actorName:
+          type: string
         operation:
           type: string
         targetKind:
@@ -1172,6 +1489,307 @@ components:
                 type: string
               code:
                 type: string
+    CurrentSession:
+      type: object
+      required: [user, roles, permissions, csrfToken, startedAt, expiresAt, idleTimeoutSeconds]
+      properties:
+        user:
+          $ref: "#/components/schemas/UserReference"
+        roles:
+          description: The roles that hold for this request.
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleReference"
+        permissions:
+          description: >-
+            Every permission that holds for this request. The Console shows and hides by these; the checks are
+            made by the server.
+          type: array
+          items:
+            type: string
+        csrfToken:
+          description: To be sent back in the X-CSRF-Token header of every request that changes something.
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          description: When the session ends at the latest, however much it is used.
+          type: string
+          format: date-time
+        idleTimeoutSeconds:
+          description: How long the session lasts without a request.
+          type: integer
+          minimum: 1
+    UserReference:
+      description: A person, as far as a list or a record needs to name them.
+      type: object
+      required: [id, subject, displayName]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          description: The identifier the identity provider gives the person. It does not change.
+          type: string
+        username:
+          description: The name the person signs in with. It may change.
+          type: string
+        displayName:
+          type: string
+    RoleReference:
+      type: object
+      required: [id, code, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+    Role:
+      type: object
+      required: [id, code, name, description, permissions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        permissions:
+          description: The permissions the role holds, each written as module:action.
+          type: array
+          items:
+            type: string
+        deploymentGroup:
+          description: >-
+            A group named in the settings of the deployment whose members always hold this role. No binding
+            gives it and none takes it away.
+          type: string
+    RoleList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Role"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    RoleBindingSubjectKind:
+      type: string
+      enum: [group, user]
+    NewRoleBinding:
+      type: object
+      additionalProperties: false
+      required: [subjectKind, subjectRef, roleId]
+      properties:
+        subjectKind:
+          $ref: "#/components/schemas/RoleBindingSubjectKind"
+        subjectRef:
+          description: >-
+            The identifier the identity provider gives the group or the person. A person has to have signed in
+            at least once.
+          type: string
+          minLength: 1
+          maxLength: 255
+        roleId:
+          type: string
+          format: uuid
+    RoleBinding:
+      type: object
+      required: [id, subjectKind, subjectRef, role, grantedBy, version, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subjectKind:
+          type: string
+          x-extensible-enum: [group, user]
+        subjectRef:
+          type: string
+        subjectName:
+          description: The display name of the person, when the subject is a person.
+          type: string
+        role:
+          $ref: "#/components/schemas/RoleReference"
+        grantedBy:
+          description: Who gave it, as the platform knew them at the time.
+          type: string
+        grantedByName:
+          type: string
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    RoleBindingList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleBinding"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    User:
+      type: object
+      required: [id, subject, displayName, roles]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          description: The identifier the identity provider gives the person. It does not change.
+          type: string
+        username:
+          description: The name the person signs in with. It may change.
+          type: string
+        displayName:
+          type: string
+        email:
+          type: string
+        lastSignedInAt:
+          type: string
+          format: date-time
+        roles:
+          description: The roles the person holds now, by the groups they were in when they last signed in.
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleReference"
+    UserList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    UserRoleSource:
+      description: One reason a person holds a role.
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          description: >-
+            group: a binding of a group the person is in; user: a binding of the person; deployment: the group
+            named in the settings of the deployment.
+          type: string
+          x-extensible-enum: [group, user, deployment]
+        groupRef:
+          type: string
+        bindingId:
+          type: string
+          format: uuid
+    UserRole:
+      type: object
+      required: [role, sources]
+      properties:
+        role:
+          $ref: "#/components/schemas/RoleReference"
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRoleSource"
+    UserDetail:
+      type: object
+      required: [id, subject, displayName, roles, groups]
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          description: The identifier the identity provider gives the person. It does not change.
+          type: string
+        username:
+          description: The name the person signs in with. It may change.
+          type: string
+        displayName:
+          type: string
+        email:
+          type: string
+        lastSignedInAt:
+          type: string
+          format: date-time
+        groups:
+          description: The groups the identity provider named when the person last signed in.
+          type: array
+          items:
+            type: string
+        roles:
+          description: The roles the person holds now, each with where it comes from.
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRole"
+    Session:
+      type: object
+      required: [id, user, startedAt, lastSeenAt, expiresAt]
+      properties:
+        id:
+          description: Tells the sessions of this list apart. It is not what the browser holds.
+          type: string
+          format: uuid
+        user:
+          $ref: "#/components/schemas/UserReference"
+        startedAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: string
+          format: date-time
+        expiresAt:
+          description: When the session ends at the latest, however much it is used.
+          type: string
+          format: date-time
+    SessionList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Session"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    SessionTermination:
+      type: object
+      required: [terminatedCount]
+      properties:
+        terminatedCount:
+          type: integer
+          minimum: 0
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)
