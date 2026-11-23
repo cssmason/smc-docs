@@ -46,7 +46,7 @@ const ADD_ANYWHERE = "全部";
 const ARTIFACT = process.argv.includes("--artifact");
 const RECORDS = process.argv.includes("--records") ? process.argv[process.argv.indexOf("--records") + 1] ?? "" : "";
 // The files of this repo that the page shows whole, besides the ones that have a section of their own
-const LIBRARY = ["AGENTS.md", "README.md", "product", "docs", "domains", "contracts", "security", "design", "specs", "discussions", "scripts/harness"];
+const LIBRARY = ["AGENTS.md", "README.md", "GLOSSARY.md", "product", "docs", "domains", "contracts", "security", "design", "specs", "discussions", "scripts/harness"];
 
 const problems = [];
 const say = (text) => problems.push(text);
