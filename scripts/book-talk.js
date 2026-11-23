@@ -97,6 +97,53 @@
     if (c.text) c.text.addEventListener("input", function () { grow(c.text); remember(host); });
   });
 
+  // ---- take the recommendation --------------------------------------------------------------------------------
+  // A question whose recommendation opens with the number of one of its options carries data-advised. The button
+  // of the card picks that option. The button of the bar does it for every question in view that has no answer
+  // yet, on the second click: the first one only says how many that would be.
+  function advise(host) {
+    var c = controls(host), want = host.dataset.advised;
+    var pick = c.options.filter(function (o) { return o.value === want; })[0];
+    if (!pick) return false;
+    c.options.forEach(function (o) { o.checked = o === pick; o.dataset.was = o === pick ? "1" : ""; });
+    if (c.verdict) c.verdict.value = "";
+    remember(host);
+    return true;
+  }
+  $$(".talk-advise").forEach(function (b) {
+    b.addEventListener("click", function () { advise(b.closest("[data-talk]")); });
+  });
+  var adviseAll = $("#talk-advise-all"), armed = null;
+  function waiting() {
+    return $$("#question-list .question[data-advised]").filter(function (c) {
+      return !c.hidden && !c.classList.contains("off-focus") && !filled(state.notes[c.dataset.talk]);
+    });
+  }
+  function drawAdviseAll() {
+    if (!adviseAll) return;
+    adviseAll.hidden = !$("#question-list .question[data-advised]");
+    if (armed) return;   // a redraw that an earlier answer set off must not take the question back
+    adviseAll.classList.remove("armed");
+    adviseAll.textContent = "沒答的照建議";
+  }
+  function disarm() {
+    clearTimeout(armed); armed = null;
+    drawAdviseAll();
+  }
+  if (adviseAll) adviseAll.addEventListener("click", function () {
+    // counted at the click: the filters of the list may have changed since the bar was drawn
+    var todo = waiting();
+    if (armed && adviseAll.classList.contains("armed")) {
+      disarm();
+      todo.forEach(advise);
+      return;
+    }
+    clearTimeout(armed);
+    adviseAll.classList.toggle("armed", todo.length > 0);
+    adviseAll.textContent = todo.length ? "再按一次：" + todo.length + " 題照建議" : "看得到的題目都答了，或沒有可以照填的建議";
+    armed = setTimeout(disarm, todo.length ? 5000 : 3000);
+  });
+
   // ---- new items of a component ------------------------------------------------------------------------------
   var boxes = $$(".talk-add");
   function drawAdded() {
@@ -257,6 +304,7 @@
     clearTimeout(timer);
     timer = setTimeout(function () {
       drawRecord();
+      drawAdviseAll();
       listeners.forEach(function (f) { try { f(); } catch (e) { /* a listener must not stop the page */ } });
     }, 200);
   }
@@ -264,6 +312,7 @@
     hosts.forEach(show);
     drawAdded();
     drawRecord();
+    drawAdviseAll();
   }
   function mode() {
     document.body.classList.toggle("talking", on.checked);
@@ -280,6 +329,7 @@
   function filterCards() {
     var code = focus.value;
     $$("#question-list .question").forEach(function (c) { c.classList.toggle("off-focus", Boolean(code) && c.dataset.page !== code); });
+    drawAdviseAll();
   }
 
   load();

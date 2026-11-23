@@ -39,7 +39,7 @@ tr.talk-row .talk{margin:0}
 .added-list li,.rec-list li{display:flex;gap:10px;align-items:baseline;font-size:13px;line-height:20px}
 .added-list li{padding:4px 10px;border:1px solid var(--accent);border-radius:var(--radius-sm);background:var(--accent-soft)}
 .added-list span,.rec-list li>span:last-child{flex:1;min-width:0;white-space:pre-wrap}
-.add-go,.add-drop,#rec-tools button,.filebtn{flex:none;font:inherit;font-size:13px;line-height:20px;padding:3px 10px;border:1px solid var(--line-control);border-radius:var(--radius-sm);background:var(--surface-page);color:var(--text-primary);cursor:pointer}
+.add-go,.add-drop,#rec-tools button,.filebtn,.talk-advise,#talk-advise-all{flex:none;font:inherit;font-size:13px;line-height:20px;padding:3px 10px;border:1px solid var(--line-control);border-radius:var(--radius-sm);background:var(--surface-page);color:var(--text-primary);cursor:pointer}
 .add-drop{padding:0 8px;font-size:12px}
 #rec-tools .filebtn{display:inline-flex;align-items:center;color:var(--text-primary)}
 .filebtn input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -67,3 +67,5 @@ body:not(.talking) .talk-add{border-top:0;padding-top:0}
 /* printing with one component chosen in the bar gives the sheet for that meeting: the component and its questions */
 @media print{body[data-focus]:not([data-focus=""]) main>section:not(#components):not(#questions),body[data-focus]:not([data-focus=""]) #components>:not(article),body[data-focus]:not([data-focus=""]) #questions>:not(#question-list):not(h1){display:none!important}body[data-focus]:not([data-focus=""]) #questions{break-before:auto}}
 @media print{.talkbar,#rec-tools,#rec-in,.add-go,.add-drop,.talk-else{display:none!important}.talk,.talk-add,.sheet{break-inside:avoid}.talk-text,.add-text{min-height:44px;border-style:solid}body:not(.talking) .talk-text{min-height:0}}
+#talk-advise-all.armed{border-color:var(--accent,var(--text-primary));font-weight:600}
+body:not(.talking) .talk-advise,body:not(.talking) #talk-advise-all{display:none}

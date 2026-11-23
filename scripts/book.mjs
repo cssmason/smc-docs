@@ -1131,7 +1131,7 @@ function overviewSection() {
 <h2>怎麼用這一份</h2>
 <ol class="steps">
 <li><b>看順序。</b><a href="#roadmap">路線圖</a>寫先做什麼；<a href="#dependencies">相依</a>寫誰等誰，以及順序撞在一起的地方。</li>
-<li><b>帶著這一頁去討論。</b>最上面那一列選日期、和誰談、只看哪個元件。<a href="#components">元件</a>的每一件事、每一種資料來源、每一張資料表，和<a href="#questions">要決定的事</a>的每一題，底下都有結論欄，談到哪裡填到哪裡；當場冒出來的資料來源、功能和題目也可以直接加。</li>
+<li><b>帶著這一頁去討論。</b>最上面那一列選日期、和誰談、只看哪個元件。<a href="#components">元件</a>的每一件事、每一種資料來源、每一張資料表，和<a href="#questions">要決定的事</a>的每一題，底下都有結論欄，談到哪裡填到哪裡；當場冒出來的資料來源、功能和題目也可以直接加。題目的建議開頭點名了某個選項時，結論欄有「照建議」可以直接選它；最上面那一列的「沒答的照建議」把看得到、還沒答的這種題目一次填好，按第二次才會填，填完每一題都還能改。</li>
 <li><b>把結論留下來。</b>談完到<a href="#records">討論紀錄</a>把這一場存成一個檔案，放進 repo 的 <code>${DISCUSSIONS}/</code>。重新產生之後，結論出現在原本那一項底下，標著寫回設計了沒有。</li>
 <li><b>把結論寫回設計。</b>照結論改元件頁、路線圖和規則，再回紀錄填它去了哪裡。擋住規格的題目都定了，元件頁就轉成規格。</li>
 <li><b>要查為什麼。</b><a href="#architecture">架構</a>和<a href="#selection">選型</a>寫每一層選了什麼、沒選什麼、驗證到哪裡${decided ? '；<a href="#decisions">決定</a>是每一個決定和它的狀態，<a href="#progress">進度與紀錄</a>是做到哪裡、怎麼驗證的' : ""}。規則和其他文件的原文在<a href="#library">文件庫</a>，任何編號都可以從<a href="#index">編號索引</a>查到誰提到它。</li>
@@ -1393,7 +1393,10 @@ ${groups.map((g) => `<button type="button" class="pill" data-audience="${esc(g)}
 <div id="question-list">
 ${items.map((q) => {
     const name = esc(bare(`${q.id} ${q.title}`));
-    return `<article class="card question" id="${q.kind}-${q.kind === "x" ? `ask-${slug(q.id)}` : slug(q.id)}" data-talk="${q.id}" data-label="${name}" data-id="${q.id}" data-page="${q.page}" data-audience="${esc(q.audience.join("|"))}" data-blocking="${q.blocks.startsWith("規格") ? "1" : ""}">
+    // a recommendation that opens with the number of one of the options can be taken with one click
+    const named = q.kind === "q" && !q.decision ? Number((/^\s*(\d+)(?=[，。、：；,.\s]|$)/.exec(q.advice ?? "") ?? [])[1]) : 0;
+    const advised = named >= 1 && named <= q.options.length ? String(named) : "";
+    return `<article class="card question" id="${q.kind}-${q.kind === "x" ? `ask-${slug(q.id)}` : slug(q.id)}" data-talk="${q.id}" data-label="${name}" data-id="${q.id}" data-page="${q.page}"${advised ? ` data-advised="${advised}"` : ""} data-audience="${esc(q.audience.join("|"))}" data-blocking="${q.blocks.startsWith("規格") ? "1" : ""}">
 <header><span class="msid">${q.kind === "x" ? `<a href="#x-${slug(q.id)}">${q.id}</a>` : q.id}</span><h3${q.kind === "o" ? ' class="long"' : ""}>${q.kind === "o" ? inline(q.title, q.id) : codeOnly(q.title)}</h3>${q.blocks ? chip(`擋住：${q.blocks}`, q.blocks.startsWith("規格") ? "warn" : "none") : ""}</header>
 <p class="meta">${q.kind === "o" ? `什麼時候要答：${inline(q.when, q.id)}　·　擋住：${inline(q.stops, q.id)}` : `找誰：${esc(q.audience.join("、"))}${q.source ? `　·　來源：${inline(q.source, q.id)}` : ""}`}</p>
 ${q.decision ? `<p class="decided">已經定了：${inline(q.decision, q.id)}</p>` : ""}${priorHtml(q.id)}
@@ -1401,7 +1404,7 @@ ${q.decision ? `<p class="decided">已經定了：${inline(q.decision, q.id)}</p
 ${q.options.length ? q.options.map((o, i) => `<label class="option"><input type="radio" class="talk-option" name="opt-${q.id}" value="${i + 1}" id="opt-${slug(q.id)}-${i + 1}"><span><b>${i + 1}</b>${inline(o, q.id)}</span></label>`).join("") : `<p class="muted">${q.kind === "o" ? "這一題沒有列選項：同意就是照下面的建議做。" : "這一題要的是數字或事實，寫在下面。"}</p>`}
 </fieldset>
 <p class="advice"><b>建議</b>${q.advice && q.advice !== "—" ? inline(q.advice, q.id) : "沒有"}</p>
-<div class="talk-edit"><span class="talk-tag">結論</span><select class="talk-verdict" aria-label="${name}：沒有選的時候"><option value="">${q.options.length ? "照上面點的" : "還沒談"}</option>${(q.kind === "o" ? VERDICTS : ["延後", "還要再問", "記下"]).map((v) => `<option>${v}</option>`).join("")}</select><textarea class="talk-text" id="note-${slug(q.id)}" rows="2" placeholder="備註或另外的答案" aria-label="${name}：備註"></textarea></div>
+<div class="talk-edit"><span class="talk-tag">結論</span>${advised ? `<button type="button" class="talk-advise" aria-label="${name}：照建議，選 ${advised}">照建議</button>` : ""}<select class="talk-verdict" aria-label="${name}：沒有選的時候"><option value="">${q.options.length ? "照上面點的" : "還沒談"}</option>${(q.kind === "o" ? VERDICTS : ["延後", "還要再問", "記下"]).map((v) => `<option>${v}</option>`).join("")}</select><textarea class="talk-text" id="note-${slug(q.id)}" rows="2" placeholder="備註或另外的答案" aria-label="${name}：備註"></textarea></div>
 </article>`;
   }).join("\n")}
 </div>
@@ -1805,6 +1808,7 @@ ${nav.map(([group, items]) => `${group ? `<div class="group">${group}</div>` : "
 <label>日期<input type="date" id="talk-date"></label>
 <label>和誰談<input type="text" id="talk-who" list="talk-who-list" size="14" placeholder="例如：網路管理團隊"></label><datalist id="talk-who-list">${who.map((w) => `<option value="${esc(w)}">`).join("")}</datalist>
 <label>只看<select id="talk-focus"><option value="">全部元件</option>${roadmap.components.map((c) => `<option value="${esc(c.code)}">${esc(c.name)}</option>`).join("")}</select></label>
+<button type="button" id="talk-advise-all" hidden></button>
 <a class="talk-count" id="talk-count" href="#draft">這次還沒填</a><span class="count" id="talk-sync" role="status"></span>
 </div>
 ${parts.join("\n")}
