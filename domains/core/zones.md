@@ -229,12 +229,12 @@
 
 - 找誰：開發
 - 擋住：規格
-- 來源：`docs/data-design.md`〈還沒驗證或還沒定的事〉；`security/authorization.md`〈還沒定的事〉
+- 來源：`docs/data-design.md`〈還沒驗證或還沒定的事〉；`security/authorization.md`〈還沒定的事〉；2026-11-23 的量測 `docs/measurements/2026-11-23-postgres18/README.md`〈資料範圍的過濾做在哪裡〉
 - 選項：
   1. 每個查詢自己寫條件。現在的做法；漏寫一句就漏資料
   2. 資料表加 row policy，模組的帳號自動被過濾。`pub_` view 和 `SECURITY DEFINER` 函數是擁有者的身分，仍然要自己寫條件（DC-19）
   3. 再加上 `FORCE ROW LEVEL SECURITY`，擁有者也被過濾。view 和函數不用自己寫，但 migration 搬資料時也看不到範圍外的資料
-- 建議：先量再定，傾向 2。漏寫條件就漏資料這件事，應該讓資料庫擋。搜尋不走這條路（ADR 0003 量過，慢很多）；一般清單在 PostgreSQL 18 上要量三件事：清單、有上限的總筆數（DC-47）、JPA 的原生查詢
+- 建議：2，policy 裡的條件用「只算一次」的寫法（把讀 `app.zones` 的那一串包進子查詢）。漏寫條件就漏資料這件事，應該讓資料庫擋。量過了（PostgreSQL 18.7，200 萬筆、400 個區域）：同一種寫法放在查詢裡和放在 policy 裡一樣快，清單約 0.4 毫秒，有上限的總筆數（DC-47）13 到 24 毫秒。差別大的是條件怎麼寫：直接寫成 `= ANY (string_to_array(current_setting(…)))` 會每一列重算，總筆數要 0.7 到 1.3 秒，所以寫法要由檢查工具管。例外是名稱「包含」的篩選：範圍大時 policy 比自己寫慢十倍（範圍 73 萬筆時 59 對 6 毫秒），資料多的清單照 ADR 0003 走搜尋。不選 3：加了 `FORCE` 之後 migration 讀不到資料，view 和函數照 DC-19 自己寫條件就好。還沒量的是經過 JPA 的原生查詢，要在 smc-backend 補
 - 決定：
 
 ### ZONE-Q05 兩個網段可不可以一個包住另一個
