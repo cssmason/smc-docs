@@ -621,9 +621,9 @@ paths:
       description: >-
         Tells the caller who they are signed in as: the user, the roles and the permissions that hold for this
         request, when the session ends, and the token to send in the X-CSRF-Token header of every request that
-        changes something. Anyone signed in may ask, with or without a role.
+        changes something. Every role holds the permission; somebody signed in without any role is answered 403.
       tags: [core]
-      x-smc-permission: core:self
+      x-smc-permission: core:read
       responses:
         "200":
           description: The session of the caller
@@ -631,21 +631,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CurrentSession"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-  /api/v1/sessions/current/termination:
-    post:
-      operationId: signOut
-      description: >-
-        Ends the session of the caller and tells the browser to drop what it kept of the site. It does not sign
-        the caller out of the identity provider.
-      tags: [core]
-      x-smc-permission: core:self
-      responses:
-        "204":
-          description: Signed out
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":

@@ -24,7 +24,7 @@
 - [ ] AC-0004-29 同一個對象已經有這個角色回 409 `role-binding.exists`；角色不存在回 422 `role-binding.role-not-found`；對象是沒登入過的人回 422 `role-binding.subject-not-found`。
 - [ ] AC-0004-30 稽核：`createRoleBinding`、`deleteRoleBinding` 各交出一筆，內容有對象的種類、識別碼和角色；被拒絕的不交出。
 - [ ] AC-0004-31 四個操作各有沒登入的 401 和沒有權限的 403。
-- [ ] AC-0004-32 內建角色包含的每個權限都是契約裡有的；契約裡有、沒有任何角色拿到的權限會被列出來（`self` 的不算）。
+- [ ] AC-0004-32 內建角色包含的每個權限都是契約裡有的；每個內建角色都包含 `core:read`；契約裡有、沒有任何角色拿到的權限會被列出來。
 
 ## Frontend
 
