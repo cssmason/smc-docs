@@ -10,7 +10,7 @@ servers:
   - url: /
 tags:
   - name: core
-    description: Shared kernel. Zones, network segments and who may see which zones.
+    description: Shared kernel. Zones, network segments, who may see which zones, and the audit trail.
 paths:
   /api/v1/zones:
     get:
@@ -210,6 +210,10 @@ paths:
         scope answers 404 (code zone.not-found), also when only its name is visible to the caller.
       tags: [core]
       x-smc-permission: core:read
+      x-smc-read-audit:
+        targetKind: zone-segment
+        ids: /items/*/id
+        zone: /items/*/zoneId
       parameters:
         - $ref: "#/components/parameters/ZoneId"
         - $ref: "#/components/parameters/PageSize"
@@ -303,6 +307,10 @@ paths:
         and address-lookup.address-space-not-found answer 422.
       tags: [core]
       x-smc-permission: core:read
+      x-smc-read-audit:
+        targetKind: zone-segment
+        ids: /segment/id
+        zone: /segment/zoneId
       requestBody:
         required: true
         content:
@@ -375,9 +383,12 @@ paths:
       operationId: listZoneScopeGrants
       description: >-
         Lists who was given which zones, one page at a time, newest first. With zoneId, the grants on that zone and
-        on the zones above it: everyone who sees the zone. With subjectRef, the grants of that user.
+        on the zones above it: everyone who sees the zone. With subjectRef, the grants of that user. Reading this
+        list is itself recorded.
       tags: [core]
       x-smc-permission: core:admin
+      x-smc-read-audit:
+        targetKind: zone-scope-grant
       parameters:
         - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/PageToken"
@@ -468,8 +479,182 @@ paths:
           $ref: "#/components/responses/PreconditionFailed"
         "428":
           $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/zones/{zoneId}/history:
+    get:
+      operationId: listZoneHistory
+      description: >-
+        Lists what was changed on a zone and on its network segments, newest first: who, when, which operation and
+        the values before and after.
+        Whoever may see the zone in full may see its history; a zone outside the caller's data scope, or seen by
+        name only, answers 404 (code zone.not-found).
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/ZoneId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of audit events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditEventList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/audit-events:
+    get:
+      operationId: listAuditEvents
+      description: >-
+        Lists audit events of every kind, newest first: one for each operation that changed something. The caller
+        sees the events of objects in their data scope and of objects that belong to no zone. Reading this list
+        is itself recorded.
+      tags: [core]
+      x-smc-permission: core:admin
+      x-smc-read-audit:
+        targetKind: audit-event
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - $ref: "#/components/parameters/OccurredAfter"
+        - $ref: "#/components/parameters/OccurredBefore"
+        - $ref: "#/components/parameters/Actor"
+        - name: operation
+          in: query
+          required: false
+          description: Only events of this operation, by its operationId or the name of the background job.
+          schema:
+            type: string
+            maxLength: 100
+        - $ref: "#/components/parameters/TargetKind"
+        - $ref: "#/components/parameters/TargetId"
+        - name: zoneId
+          in: query
+          required: false
+          description: Only events of objects in these zones. Given once for each zone.
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              type: string
+              format: uuid
+      responses:
+        "200":
+          description: One page of audit events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditEventList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/audit-verifications:
+    post:
+      operationId: verifyAuditTrail
+      description: >-
+        Recomputes a stretch of the hash chain of the audit events and tells whether it holds. One call checks a
+        bounded number of events; isComplete says whether the end of the chain was reached, and the next call
+        starts at toSeq plus one. Nothing about the events changes; who verified and what came out is recorded.
+        Code audit-verification.start-unknown answers 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuditVerificationRequest"
+      responses:
+        "200":
+          description: What the check found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditVerification"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/read-events:
+    get:
+      operationId: listReadEvents
+      description: >-
+        Lists who read sensitive data, newest first. With targetKind and targetId, every read that returned that
+        object. What was read is named, not shown. The caller sees the reads of objects in their data scope and
+        of objects that belong to no zone. Reading this list is itself recorded.
+      tags: [core]
+      x-smc-permission: core:admin
+      x-smc-read-audit:
+        targetKind: read-event
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - $ref: "#/components/parameters/OccurredAfter"
+        - $ref: "#/components/parameters/OccurredBefore"
+        - $ref: "#/components/parameters/Actor"
+        - $ref: "#/components/parameters/TargetKind"
+        - $ref: "#/components/parameters/TargetId"
+      responses:
+        "200":
+          description: One page of read events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadEventList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   parameters:
+    OccurredAfter:
+      name: occurredAfter
+      in: query
+      required: false
+      description: Only events at or after this moment.
+      schema:
+        type: string
+        format: date-time
+    OccurredBefore:
+      name: occurredBefore
+      in: query
+      required: false
+      description: Only events before this moment.
+      schema:
+        type: string
+        format: date-time
+    Actor:
+      name: actor
+      in: query
+      required: false
+      description: Only events of this user or background job, by the identifier the events carry.
+      schema:
+        type: string
+        maxLength: 200
+    TargetKind:
+      name: targetKind
+      in: query
+      required: false
+      description: Only events about objects of this kind, such as zone.
+      schema:
+        type: string
+        maxLength: 50
+        pattern: "^[a-z][a-z0-9-]*$"
+    TargetId:
+      name: targetId
+      in: query
+      required: false
+      description: Only events about this object. Meant to go with targetKind.
+      schema:
+        type: string
+        format: uuid
     PageSize:
       name: pageSize
       in: query
@@ -813,6 +998,149 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ZoneScopeGrant"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    AuditChange:
+      description: >-
+        One changed field. A value is given as text; a value too long to keep is left out and isTruncated says so.
+      type: object
+      properties:
+        before:
+          type: string
+        after:
+          type: string
+        isTruncated:
+          type: boolean
+    AuditEvent:
+      type: object
+      required: [seq, occurredAt, actor, actorKind, operation, targetKind]
+      properties:
+        seq:
+          description: >-
+            The number of the event in the audit trail. Numbers have no gaps; the number is what evidence cites.
+          type: integer
+          format: int64
+          minimum: 1
+        occurredAt:
+          type: string
+          format: date-time
+        actor:
+          description: Who did it, a user or a background job, as the platform identified them.
+          type: string
+        actorKind:
+          type: string
+          x-extensible-enum: [user, system]
+        operation:
+          description: The operationId of the operation, or the name of the background job.
+          type: string
+        targetKind:
+          type: string
+        targetId:
+          type: string
+          format: uuid
+        zoneId:
+          description: The zone the object belonged to when it was changed. Absent for objects under no zone.
+          type: string
+          format: uuid
+        changes:
+          description: The fields that changed, by name.
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/AuditChange"
+        requestId:
+          type: string
+    AuditEventList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEvent"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    AuditVerificationRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        fromSeq:
+          description: >-
+            Where to start: 1, or the number after the last one of an earlier check. Left out to start at the
+            oldest event that is still kept.
+          type: integer
+          format: int64
+          minimum: 1
+    AuditVerification:
+      type: object
+      required: [fromSeq, toSeq, isIntact, isComplete]
+      properties:
+        fromSeq:
+          type: integer
+          format: int64
+        toSeq:
+          description: The last event this call checked.
+          type: integer
+          format: int64
+        isIntact:
+          description: Whether every event checked follows from the one before it.
+          type: boolean
+        firstBrokenSeq:
+          description: The first event that does not follow from the one before it. Only when isIntact is false.
+          type: integer
+          format: int64
+        isComplete:
+          description: Whether toSeq is the newest event there is.
+          type: boolean
+    ReadEvent:
+      type: object
+      required: [occurredAt, actor, operation, targetKind]
+      properties:
+        occurredAt:
+          type: string
+          format: date-time
+        actor:
+          type: string
+        operation:
+          type: string
+        targetKind:
+          type: string
+        targetIds:
+          description: The objects the read returned. Absent for a read that is recorded by its conditions only.
+          type: array
+          items:
+            type: string
+            format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        filter:
+          description: The conditions of a list, by parameter name, as text.
+          type: object
+          additionalProperties:
+            type: string
+        returnedCount:
+          type: integer
+          minimum: 0
+    ReadEventList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReadEvent"
         nextPageToken:
           type: string
         totalSize:
