@@ -22,7 +22,7 @@ export CI_PLATFORM="${CI_PLATFORM:-none}"                       # gitlab | azure
 export CI_DOCS_REPOSITORY="${CI_DOCS_REPOSITORY:-}"             # GitLab: group/<docs>；Azure: project/<docs>
 export SMC_OPENCODE_PROVIDER="${SMC_OPENCODE_PROVIDER:-anthropic}"
 export SMC_OPENCODE_MODEL="${SMC_OPENCODE_MODEL:-anthropic/claude-opus-4-8}"
-export SMC_IMPLEMENTER_MODEL="${SMC_IMPLEMENTER_MODEL:-anthropic/claude-sonnet-4-6#medium}"
+export SMC_IMPLEMENTER_MODEL="${SMC_IMPLEMENTER_MODEL:-anthropic/claude-opus-5-5#high}"
 export HTTPS_PROXY="${HTTPS_PROXY:-}" NO_PROXY="${NO_PROXY:-localhost}" CA_BUNDLE="${CA_BUNDLE:-}"
 export INSTALL_DOCKER="${INSTALL_DOCKER:-1}"                    # 不能裝 Docker 時改成 0
 export RELEASE_TAG="${RELEASE_TAG:-harness-v1.1}" GITHUB_REPO="${GITHUB_REPO:-cssmason/smc-docs}"
@@ -199,7 +199,7 @@ grep -rIl --exclude-dir=.agents --exclude=skills-lock.json --exclude=pnpm-lock.y
     s{(?<![A-Za-z0-9_-])smc-docs(?![A-Za-z0-9_-])}{$ENV{DOCS_REPO}}g;
     s{(?<![A-Za-z0-9_-])smc-backend(?![A-Za-z0-9_-])}{$ENV{BACKEND_REPO}}g;
     s{(?<![A-Za-z0-9_-])smc-frontend(?![A-Za-z0-9_-])}{$ENV{FRONTEND_REPO}}g;
-    s{anthropic/claude-sonnet-4-6#medium}{$ENV{SMC_IMPLEMENTER_MODEL}}g'
+    s{anthropic/claude-opus-5-5#high}{$ENV{SMC_IMPLEMENTER_MODEL}}g'
 # 確認：除了 rename.sh 和這份手冊，不應該再找到舊名稱
 grep -rInE --exclude-dir=.agents --exclude=skills-lock.json --exclude=pnpm-lock.yaml --exclude=rename.sh --exclude=setup-ubuntu-manual.md '(^|[^A-Za-z0-9_-])smc-(docs|backend|frontend)([^A-Za-z0-9_-]|$)|cssmason' .
 ```
@@ -320,4 +320,4 @@ cd "$WORKSPACE/$DOCS_REPO" && scripts/selftest.sh
 5. **完整驗證：**
    - 執行 `scripts/selftest.sh --agent`。
    - 跑 Phase 3 的六個任務。
-   - 在 TUI 按 Tab 切到 implementer，確認畫面顯示的模型正確。
+   - 在 smc-backend 開 TUI，確認畫面下方一開始就是 implementer 和它的模型；smc-frontend 按 Tab 切到 implementer 後確認。
