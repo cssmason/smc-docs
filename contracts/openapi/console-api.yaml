@@ -12,7 +12,8 @@ tags:
   - name: core
     description: >-
       Shared kernel. Zones, network segments, who may see which zones, the audit trail, who is signed in with
-      which roles, and how far the subscribers of events are behind.
+      which roles, how far the subscribers of events are behind, and the data sources with the runs that bring
+      their data in.
 paths:
   /api/v1/zones:
     get:
@@ -984,6 +985,360 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/connectors:
+    get:
+      operationId: listConnectors
+      description: >-
+        Lists the connectors this version of SMC ships, by code: what kind of record each one makes and which
+        fields a column of an uploaded file may be mapped to.
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of connectors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectorList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/data-sources:
+    get:
+      operationId: listDataSources
+      description: >-
+        Lists the data sources, by name, each with when its last successful run ended and whether it is stale: no
+        successful run within the interval it is expected to keep.
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: isStale
+          in: query
+          required: false
+          description: Only sources that are stale, or only sources that are not.
+          schema:
+            type: boolean
+        - name: isEnabled
+          in: query
+          required: false
+          description: Only sources that take data, or only sources that are switched off.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of data sources
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataSourceList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createDataSource
+      description: >-
+        Registers a data source. Data is only taken from a source that is registered and enabled. Code
+        data-source.code-taken answers 409; data-source.connector-not-found,
+        data-source.delivery-not-supported and data-source.mapping-invalid answer 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewDataSource"
+      responses:
+        "201":
+          description: The data source that was registered
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataSource"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/data-sources/{dataSourceId}:
+    get:
+      operationId: getDataSource
+      description: Gives one data source. Code data-source.not-found answers 404.
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/DataSourceId"
+      responses:
+        "200":
+          description: The data source
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataSource"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateDataSource
+      description: >-
+        Changes a data source: its name, who answers for it, the interval it is expected to keep, the mapping of
+        columns, its guard, and whether it takes data. Code, kind, connector and delivery stay as registered.
+        Code data-source.not-found answers 404, data-source.built-in answers 409 and
+        data-source.mapping-invalid answers 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/DataSourceId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/DataSourcePatch"
+      responses:
+        "200":
+          description: The data source after the change
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataSource"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/data-sources/{dataSourceId}/uploads:
+    post:
+      operationId: createIngestUpload
+      description: >-
+        Takes a CSV file for a data source and starts a run with it. Nothing is written yet: the run is read,
+        mapped and then held until somebody has looked at its preview and releases it. The answer comes before
+        the file is read through; getIngestRun tells how far the run is. Code data-source.not-found answers 404;
+        ingest-run.source-busy and data-source.disabled answer 409; ingest-upload.delivery-not-upload answers 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/DataSourceId"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/NewIngestUpload"
+      responses:
+        "202":
+          description: The run that was started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestRun"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/ingest-runs:
+    get:
+      operationId: listIngestRuns
+      description: >-
+        Lists the runs, newest first: which source, who started it, how it ended and how many records were read,
+        written, left unchanged and rejected. No content of a record is shown.
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: dataSourceId
+          in: query
+          required: false
+          description: Only runs of this data source.
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          description: Only runs in one of these statuses. Given once for each status.
+          schema:
+            type: array
+            maxItems: 7
+            items:
+              $ref: "#/components/schemas/IngestRunStatus"
+      responses:
+        "200":
+          description: One page of runs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestRunList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/ingest-runs/{runId}:
+    get:
+      operationId: getIngestRun
+      description: Gives one run. Code ingest-run.not-found answers 404.
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/RunId"
+      responses:
+        "200":
+          description: The run
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestRun"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/ingest-runs/{runId}/preview:
+    get:
+      operationId: getIngestRunPreview
+      description: >-
+        Tells what a held run would do if it were released: how many records would be new, changed, left unchanged,
+        marked as gone and rejected, with the first mapped records as examples. Reading it is itself recorded.
+        Code ingest-run.not-found answers 404 and ingest-run.not-held answers 409.
+      tags: [core]
+      x-smc-permission: core:admin
+      x-smc-read-audit:
+        targetKind: ingest-run
+        ids: /runId
+      parameters:
+        - $ref: "#/components/parameters/RunId"
+      responses:
+        "200":
+          description: What the run would do
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestRunPreview"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/ingest-runs/{runId}/rejects:
+    get:
+      operationId: listIngestRejects
+      description: >-
+        Lists the records of a run that were rejected, in the order they came: where in the file, why, and the
+        record as it arrived. Reading this list is itself recorded. Code ingest-run.not-found answers 404.
+      tags: [core]
+      x-smc-permission: core:admin
+      x-smc-read-audit:
+        targetKind: ingest-run
+      parameters:
+        - $ref: "#/components/parameters/RunId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of rejected records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestRejectList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/ingest-runs/{runId}/release:
+    post:
+      operationId: releaseIngestRun
+      description: >-
+        Lets a held run go on: its records are written. The answer comes before the run is done. Who released it
+        is recorded. Code ingest-run.not-found answers 404 and ingest-run.not-held answers 409.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/RunId"
+      responses:
+        "202":
+          description: The run, now being processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestRun"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/ingest-runs/{runId}/cancellation:
+    post:
+      operationId: cancelIngestRun
+      description: >-
+        Ends a run that is held or still being received, without writing anything. Who cancelled it is recorded.
+        Code ingest-run.not-found answers 404 and ingest-run.not-cancellable answers 409.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/RunId"
+      responses:
+        "200":
+          description: The run, cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestRun"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 components:
   parameters:
     OccurredAfter:
@@ -1045,6 +1400,22 @@ components:
       schema:
         type: string
         maxLength: 200
+    DataSourceId:
+      name: dataSourceId
+      in: path
+      required: true
+      description: Identifier of the data source.
+      schema:
+        type: string
+        format: uuid
+    RunId:
+      name: runId
+      in: path
+      required: true
+      description: Identifier of the run.
+      schema:
+        type: string
+        format: uuid
     UserId:
       name: userId
       in: path
@@ -1959,6 +2330,437 @@ components:
         redeliveredCount:
           type: integer
           minimum: 0
+    RawJson:
+      description: A record in a format somebody else defined. It is kept whole and never read by field here.
+      type: object
+      x-smc-raw: true
+    ConnectorTargetField:
+      type: object
+      required: [name, isRequired]
+      properties:
+        name:
+          type: string
+        isRequired:
+          type: boolean
+    Connector:
+      type: object
+      required: [code, name, version, produces, deliveries, targetFields]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        version:
+          type: string
+        produces:
+          description: The kind of entity the records of this connector describe, as domains/entity-kinds.md lists it.
+          type: string
+        deliveries:
+          description: The ways data may reach this connector.
+          type: array
+          items:
+            type: string
+            x-extensible-enum: [collector, upload]
+        targetFields:
+          description: The fields a column of an uploaded file may be mapped to.
+          type: array
+          items:
+            $ref: "#/components/schemas/ConnectorTargetField"
+    ConnectorList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Connector"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    DataSourceKind:
+      type: string
+      enum:
+        - asset-inventory
+        - endpoint-protection
+        - address-management
+        - device-configuration
+        - firewall-rules
+        - vulnerability-scan
+        - cloud
+        - identity-directory
+        - people-maintained
+    DataSourceDelivery:
+      type: string
+      enum: [collector, upload]
+    DataSourceGuard:
+      description: When a run of the source is held for somebody to look at before anything is written.
+      type: object
+      additionalProperties: false
+      properties:
+        maxRecords:
+          description: A run with more records than this is rejected.
+          type: integer
+          minimum: 1
+          maximum: 10000000
+        maxGoneRatio:
+          description: Held when a full list would mark more than this share of the source's records as gone.
+          type: number
+          minimum: 0
+          maximum: 1
+        minVolumeRatio:
+          description: Held when the run has fewer records than this share of the last successful run.
+          type: number
+          minimum: 0
+          maximum: 1
+        maxVolumeRatio:
+          description: Held when the run has more records than this many times the last successful run.
+          type: number
+          minimum: 1
+          maximum: 1000
+    NewDataSource:
+      type: object
+      additionalProperties: false
+      required: [code, name, kind, connector, delivery]
+      properties:
+        code:
+          description: Stays as it is once the source is registered.
+          type: string
+          minLength: 2
+          maxLength: 50
+          pattern: "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        kind:
+          $ref: "#/components/schemas/DataSourceKind"
+        vendor:
+          type: string
+          maxLength: 100
+        product:
+          type: string
+          maxLength: 100
+        connector:
+          description: Code of the connector that reads what this source sends, as listConnectors gives it.
+          type: string
+          maxLength: 50
+        delivery:
+          $ref: "#/components/schemas/DataSourceDelivery"
+        ownerUnit:
+          description: The unit that answers for the source system.
+          type: string
+          maxLength: 100
+        expectedInterval:
+          description: >-
+            How often the source is expected to send, as an ISO 8601 duration such as P1D. Left out for a source
+            that keeps no rhythm; such a source is never stale.
+          type: string
+          maxLength: 30
+        columnMapping:
+          description: For an uploaded file, the column each target field of the connector is read from.
+          type: object
+          maxProperties: 100
+          additionalProperties:
+            type: string
+            maxLength: 200
+        guard:
+          $ref: "#/components/schemas/DataSourceGuard"
+    DataSourcePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        vendor:
+          type: [string, "null"]
+          maxLength: 100
+        product:
+          type: [string, "null"]
+          maxLength: 100
+        ownerUnit:
+          type: [string, "null"]
+          maxLength: 100
+        expectedInterval:
+          type: [string, "null"]
+          maxLength: 30
+        columnMapping:
+          type: object
+          maxProperties: 100
+          additionalProperties:
+            type: string
+            maxLength: 200
+        guard:
+          $ref: "#/components/schemas/DataSourceGuard"
+        isEnabled:
+          type: boolean
+    DataSourceReference:
+      type: object
+      required: [id, code, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+    DataSource:
+      type: object
+      required: [id, code, name, kind, connector, delivery, isEnabled, isBuiltIn, isStale, version, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+          x-extensible-enum:
+            - asset-inventory
+            - endpoint-protection
+            - address-management
+            - device-configuration
+            - firewall-rules
+            - vulnerability-scan
+            - cloud
+            - identity-directory
+            - people-maintained
+        vendor:
+          type: string
+        product:
+          type: string
+        connector:
+          type: string
+        delivery:
+          type: string
+          x-extensible-enum: [collector, upload, manual]
+        ownerUnit:
+          type: string
+        expectedInterval:
+          type: string
+        columnMapping:
+          type: object
+          additionalProperties:
+            type: string
+        guard:
+          $ref: "#/components/schemas/DataSourceGuard"
+        isEnabled:
+          type: boolean
+        isBuiltIn:
+          description: True for the source that holds what people change by hand in SMC. It cannot be changed.
+          type: boolean
+        lastSucceededAt:
+          description: When the last run that counts as a success ended.
+          type: string
+          format: date-time
+        isStale:
+          description: True when no run succeeded within the expected interval.
+          type: boolean
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    DataSourceList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DataSource"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    NewIngestUpload:
+      type: object
+      additionalProperties: false
+      required: [file]
+      properties:
+        file:
+          description: The CSV file. UTF-8; the first line names the columns.
+          type: string
+          format: binary
+        isFullList:
+          description: >-
+            True when the file holds everything the source has now: what is missing from it will be marked as
+            gone.
+          type: boolean
+    IngestRunStatus:
+      type: string
+      enum: [receiving, held, processing, succeeded, partial, failed, cancelled]
+    IngestRun:
+      type: object
+      required:
+        - id
+        - dataSource
+        - isFullList
+        - status
+        - startedAt
+        - readCount
+        - writtenCount
+        - unchangedCount
+        - rejectedCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        dataSource:
+          $ref: "#/components/schemas/DataSourceReference"
+        startedBy:
+          description: Who uploaded the file, as the platform knew them at the time.
+          type: string
+        startedByName:
+          type: string
+        connectorVersion:
+          type: string
+        isFullList:
+          type: boolean
+        status:
+          description: >-
+            receiving: the data is still coming in; held: waits for somebody to release or cancel it; processing:
+            is being written; succeeded: done, nothing rejected; partial: done, some records rejected but few
+            enough to count as a success; failed; cancelled.
+          type: string
+          x-extensible-enum: [receiving, held, processing, succeeded, partial, failed, cancelled]
+        holdReasons:
+          description: >-
+            Why the run is held. preview: an upload waits for the person who sent it; too-many-gone, too-few and
+            too-many: a guard of the source.
+          type: array
+          items:
+            type: string
+            x-extensible-enum: [preview, too-many-gone, too-few, too-many]
+        failureReason:
+          description: Why the run failed, as a code.
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        readCount:
+          type: integer
+          minimum: 0
+        writtenCount:
+          type: integer
+          minimum: 0
+        unchangedCount:
+          type: integer
+          minimum: 0
+        rejectedCount:
+          type: integer
+          minimum: 0
+        goneCount:
+          description: How many records of the source the run marked as gone. Only for a full list.
+          type: integer
+          minimum: 0
+    IngestRunList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/IngestRun"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    IngestPreviewRecord:
+      type: object
+      required: [position, outcome, mapped]
+      properties:
+        position:
+          description: Where the record stands in what was sent, counted from 1.
+          type: integer
+          minimum: 1
+        outcome:
+          type: string
+          x-extensible-enum: [new, changed, unchanged]
+        mapped:
+          description: The fields the connector made of the record, by name, as text.
+          type: object
+          additionalProperties:
+            type: string
+    IngestRunPreview:
+      type: object
+      required: [runId, newCount, changedCount, unchangedCount, goneCount, rejectedCount, examples]
+      properties:
+        runId:
+          type: string
+          format: uuid
+        newCount:
+          type: integer
+          minimum: 0
+        changedCount:
+          type: integer
+          minimum: 0
+        unchangedCount:
+          type: integer
+          minimum: 0
+        goneCount:
+          type: integer
+          minimum: 0
+        rejectedCount:
+          type: integer
+          minimum: 0
+        examples:
+          description: The first records, mapped. At most 50.
+          type: array
+          items:
+            $ref: "#/components/schemas/IngestPreviewRecord"
+    IngestReject:
+      type: object
+      required: [position, reason, raw]
+      properties:
+        position:
+          description: Where the record stands in what was sent, counted from 1.
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          x-extensible-enum: [missing-field, invalid-format, unmapped, over-limit]
+        detail:
+          description: Which field, and what is wrong with it. Never the whole record.
+          type: string
+        raw:
+          $ref: "#/components/schemas/RawJson"
+    IngestRejectList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/IngestReject"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)
