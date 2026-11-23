@@ -25,3 +25,4 @@
 - 內容只帶 ID 和值，加上 `occurredAt` 和 entity 的版本號，讓接收端可以丟掉過時的事件。
 - 欄位只增不改；不相容時改用新的事件名稱。
 - 各模組的事件寫在 `domains/<module>/events.md`。broker 尚未定案。
+- 事件、稽核紀錄和契約提到一種實體時，用 `entity-kinds.md` 的代碼；`scripts/check.sh` 會核對。

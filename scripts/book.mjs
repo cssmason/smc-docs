@@ -301,7 +301,8 @@ function readPages() {
   for (const dir of readdirSync("domains")) {
     const path = join("domains", dir);
     if (!statSync(path).isDirectory()) continue;
-    for (const f of readdirSync(path).filter((n) => n.endsWith(".md")).sort()) pages.push(readPage(join(path, f)));
+    // events.md is the list of a module's events (domains/README.md), not the page of a component
+    for (const f of readdirSync(path).filter((n) => n.endsWith(".md") && n !== "events.md").sort()) pages.push(readPage(join(path, f)));
   }
   return pages;
 }

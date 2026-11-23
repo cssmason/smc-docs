@@ -81,6 +81,10 @@ lint=$(awk '/smc-tag-is-module:/{f=1} f&&/values:/{print; exit}' .spectral.yaml 
 echo "== ASVS 對照表（security/asvs-l3.md）"
 node scripts/check-asvs.mjs || fail=1
 
+# One code for a kind of entity, wherever it is named: the audit trail, the read events, the events (MODEL-Q13)
+echo "== 種類代碼（domains/entity-kinds.md）"
+node scripts/check-kinds.mjs || fail=1
+
 # The roadmap, the feature list, the modules and the component pages cite each other by number: a number that is
 # gone, planned twice or out of order is caught here, not in a meeting
 echo "== 路線圖與元件頁（product/、domains/、docs/architecture.md）"

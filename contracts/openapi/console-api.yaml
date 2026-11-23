@@ -11,8 +11,8 @@ servers:
 tags:
   - name: core
     description: >-
-      Shared kernel. Zones, network segments, who may see which zones, the audit trail, and who is signed in with
-      which roles.
+      Shared kernel. Zones, network segments, who may see which zones, the audit trail, who is signed in with
+      which roles, and how far the subscribers of events are behind.
 paths:
   /api/v1/zones:
     get:
@@ -896,6 +896,94 @@ paths:
           $ref: "#/components/responses/PreconditionFailed"
         "428":
           $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/event-subscribers:
+    get:
+      operationId: listEventSubscribers
+      description: >-
+        Lists the subscribers of events, by name, each with how far behind it is: how many events wait for it,
+        since when the oldest of them waits, and how many it has given up on. No content of an event is shown.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of subscribers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventSubscriberList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/event-subscribers/{subscriberName}/redelivery:
+    post:
+      operationId: retryEventDeliveries
+      description: >-
+        Makes every event the subscriber has given up on wait for it again; it is tried at once. Who asked and how
+        many events it was is recorded. Code event-subscriber.not-found answers 404.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - name: subscriberName
+          in: path
+          required: true
+          description: Name of the subscriber, as listEventSubscribers gives it.
+          schema:
+            type: string
+            maxLength: 100
+            pattern: "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$"
+      responses:
+        "200":
+          description: How many events wait again
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventRedelivery"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/event-deliveries:
+    get:
+      operationId: listEventDeliveries
+      description: >-
+        Lists the events that still wait for a subscriber or that it has given up on, oldest first: the name of the
+        event, the object it is about, how often it was tried and what kind of failure came last. The content of
+        the event is not shown.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: subscriber
+          in: query
+          required: false
+          description: Only events of this subscriber.
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          required: false
+          description: Only events that wait, or only events the subscriber has given up on.
+          schema:
+            $ref: "#/components/schemas/EventDeliveryStatus"
+      responses:
+        "200":
+          description: One page of deliveries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventDeliveryList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   parameters:
     OccurredAfter:
@@ -1775,6 +1863,100 @@ components:
       required: [terminatedCount]
       properties:
         terminatedCount:
+          type: integer
+          minimum: 0
+    EventSubscriber:
+      type: object
+      required: [name, pendingCount, isPendingCountCapped, failedCount]
+      properties:
+        name:
+          type: string
+        pendingCount:
+          description: How many events wait for the subscriber, counted up to 10000.
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isPendingCountCapped:
+          type: boolean
+        oldestPendingAt:
+          description: When the oldest event that still waits happened. Absent when none waits.
+          type: string
+          format: date-time
+        failedCount:
+          description: How many events the subscriber has given up on, counted up to 10000.
+          type: integer
+          minimum: 0
+          maximum: 10000
+    EventSubscriberList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventSubscriber"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    EventDeliveryStatus:
+      type: string
+      enum: [pending, failed]
+    EventDelivery:
+      type: object
+      required: [subscriber, eventName, entityKind, occurredAt, status, attempts]
+      properties:
+        subscriber:
+          type: string
+        eventName:
+          type: string
+        entityKind:
+          type: string
+        entityId:
+          type: string
+          format: uuid
+        entityVersion:
+          type: integer
+        occurredAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          x-extensible-enum: [pending, failed]
+        attempts:
+          type: integer
+          minimum: 0
+        nextAttemptAt:
+          type: string
+          format: date-time
+        lastError:
+          description: The kind of failure of the last try, never its message.
+          type: string
+    EventDeliveryList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventDelivery"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    EventRedelivery:
+      type: object
+      required: [redeliveredCount]
+      properties:
+        redeliveredCount:
           type: integer
           minimum: 0
   responses:

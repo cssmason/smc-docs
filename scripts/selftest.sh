@@ -314,6 +314,17 @@ if [[ -d "$D" ]]; then
   if blocked "$D" "harness"; then ok "smc-docs：改到 Spectral 相依鎖檔的 commit 被擋下"; else bad "smc-docs：改到 Spectral 相依鎖檔的 commit 沒有被擋下"; fi
   git -C "$D" reset -q --hard "$h"
 
+  # MODEL-Q13: the kind of an entity has one code, kept in one list; an event that names another one is stopped
+  if [[ -f "$D/scripts/check-kinds.mjs" ]]; then
+    mkdir -p "$D/domains/core"
+    printf '# selftest\n\n| 事件 | 實體 | 什麼時候發 |\n|---|---|---|\n| `smc.core.selftest-done` | `selftest-thing` | never |\n' > "$D/domains/core/events.md"; git -C "$D" add -A
+    if blocked "$D" "種類代碼「selftest-thing」不在"; then ok "smc-docs：事件用了清單沒有的種類代碼被擋下"; else bad "smc-docs：事件用了清單沒有的種類代碼沒有被擋下"; fi
+    reset_clone "$D"
+    printf '\n| `zone` | 再寫一次 | `core` | | selftest |\n' >> "$D/domains/entity-kinds.md"; git -C "$D" add -A
+    if blocked "$D" "種類代碼「zone」重複"; then ok "smc-docs：重複的種類代碼被擋下"; else bad "smc-docs：重複的種類代碼沒有被擋下"; fi
+    reset_clone "$D"
+  fi
+
   mkdir -p "$D/specs/FEAT-9999-selftest/issues"
   printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: None\n\n- [ ] AC-9999-01 a\n- [ ] AC-9999-01 b\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
   git -C "$D" add -A
