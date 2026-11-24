@@ -31,5 +31,8 @@
 | `due-policy` | 期限政策的一列 | `workflow` | | FEAT-0009（草稿） |
 | `dashboard-default` | 一個角色預設的總覽版面 | `report` | | FEAT-0010（草稿） |
 | `metric-snapshot` | 某一天存下來的一個數字，每個區域各一筆 | `report` | | FEAT-0010（草稿） |
+| `control` | 控制項：規則庫裡的一條 | `compliance` | `/controls/{id}` | FEAT-0011（草稿） |
+| `control-change` | 對一個控制項的一次變更：改內容、改區域規則或退役，核准才生效 | `compliance` | `/control-changes/{id}` | FEAT-0011（草稿） |
+| `zone-rule` | 區域規則：一個區域自己對一個控制項訂的事，綁不綁、參數的值 | `compliance` | | FEAT-0011（草稿） |
 
-先保留、還沒有規格的兩個代碼：`control`（控制項）、`exception-request`（例外）。它們和資產、發現、任務是有自己頁面的五種實體（MODEL-C04），各自的規格會把那一列加進表裡；在那之前契約和事件用到它們，檢查會擋下。
+先保留、還沒有規格的一個代碼：`exception-request`（例外）。它和資產、發現、任務、控制項是有自己頁面的五種實體（MODEL-C04），它的規格會把那一列加進表裡；在那之前契約和事件用到它，檢查會擋下。

@@ -18,6 +18,10 @@ tags:
     description: >-
       Tasks: who a piece of work is assigned to, when it is due, how far it is. The groups tasks go to, the
       rules that pick a group and the policy that gives the due date.
+  - name: compliance
+    description: >-
+      The standard devices are held to. The controls of the rule library and their versions, the changes to them
+      that somebody else approves, the zones a control is in force in and the values each zone sets.
   - name: report
     description: >-
       The overview a person sees first: which widgets it shows and in what order, for one person and as the
@@ -3104,6 +3108,577 @@ paths:
           $ref: "#/components/responses/Unprocessable"
         "428":
           $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/controls:
+    get:
+      operationId: listControls
+      description: >-
+        Lists the controls of the rule library, by code. What a control asks for is the same for everybody who
+        may read the library; the values zones set for it are given by other operations.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: q
+          in: query
+          required: false
+          description: Only controls whose code or name contains this text. Width and case are ignored.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: ruleType
+          in: query
+          required: false
+          description: Only controls of these types. Given once for each type.
+          schema:
+            type: array
+            maxItems: 3
+            items:
+              $ref: "#/components/schemas/ControlRuleType"
+        - name: severity
+          in: query
+          required: false
+          description: Only controls of these severities. Given once for each severity.
+          schema:
+            type: array
+            maxItems: 4
+            items:
+              $ref: "#/components/schemas/ControlSeverity"
+        - name: status
+          in: query
+          required: false
+          description: Only controls in these states. Active ones when left out.
+          schema:
+            type: array
+            maxItems: 2
+            items:
+              $ref: "#/components/schemas/ControlStatus"
+        - name: inForceInZoneId
+          in: query
+          required: false
+          description: >-
+            Only controls in force in this zone, bound there, above it or everywhere. A zone outside the data
+            scope of the caller narrows the list to nothing.
+          schema:
+            type: string
+            format: uuid
+        - name: hasPendingChange
+          in: query
+          required: false
+          description: True for controls a change waits for approval on, false for the others.
+          schema:
+            type: boolean
+        - name: sort
+          in: query
+          required: false
+          description: The order of the list. By code when left out.
+          schema:
+            $ref: "#/components/schemas/ControlSort"
+      responses:
+        "200":
+          description: One page of controls
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/controls/{controlId}:
+    get:
+      operationId: getControl
+      description: >-
+        Gives one control with the content in force: what it asks for, how to put a finding right, the kinds
+        of device it applies to and the parameters a zone may set, with their default values. Reading it is
+        recorded, since default values can describe the network. Code control.not-found answers 404.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: control
+        ids: /id
+      parameters:
+        - $ref: "#/components/parameters/ControlId"
+      responses:
+        "200":
+          description: The control
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Control"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/controls/{controlId}/versions:
+    get:
+      operationId: listControlVersions
+      description: >-
+        Lists the versions of a control, the newest first, each with its content, who proposed it, who approved
+        it and since when it holds. Reading the list is recorded. Code control.not-found answers 404.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: control
+      parameters:
+        - $ref: "#/components/parameters/ControlId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of versions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlVersionList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/zone-rules:
+    get:
+      operationId: listZoneRules
+      description: >-
+        Lists what zones themselves say about controls: whether a zone binds a control and the values it sets
+        for the parameters. A caller sees the rules of the zones in their data scope and of the zones above
+        those, by control code and then by zone. Reading the list is recorded, since the values describe the
+        network.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: zone-rule
+        ids: /items/*/id
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: controlId
+          in: query
+          required: false
+          description: Only the rules for this control.
+          schema:
+            type: string
+            format: uuid
+        - name: zoneId
+          in: query
+          required: false
+          description: Only the rules of these zones. Zones under them are not included unless named too.
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: string
+              format: uuid
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - name: isBound
+          in: query
+          required: false
+          description: True for rules that bind the control, false for rules that only set values.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of zone rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneRuleList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/zones/{zoneId}/golden-rules:
+    get:
+      operationId: listZoneGoldenRules
+      description: >-
+        Lists the golden rules of a zone, by control code: every control in force there, whether the zone bound
+        it itself or inherits it, and for each parameter the value that holds in the zone and the level that
+        set it. The zone must be in the data scope of the caller; code zone.not-found answers 404 otherwise.
+        Reading the list is recorded, since the values describe the network.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: control
+        ids: /items/*/controlId
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/ZoneId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: origin
+          in: query
+          required: false
+          description: Only rules the zone bound itself, or only rules it inherits. Given once for each origin.
+          schema:
+            type: array
+            maxItems: 2
+            items:
+              $ref: "#/components/schemas/GoldenRuleOrigin"
+      responses:
+        "200":
+          description: One page of golden rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoldenRuleList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/control-changes:
+    get:
+      operationId: listControlChanges
+      description: >-
+        Lists the changes to the rule library, the newest first, without their content. A draft is only seen
+        by its author; every other change by everybody who may read the library.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: state
+          in: query
+          required: false
+          description: Only changes in these states. Given once for each state.
+          schema:
+            type: array
+            maxItems: 4
+            items:
+              $ref: "#/components/schemas/ControlChangeState"
+        - name: kind
+          in: query
+          required: false
+          description: Only changes of these kinds. Given once for each kind.
+          schema:
+            type: array
+            maxItems: 2
+            items:
+              $ref: "#/components/schemas/ControlChangeKind"
+        - name: controlId
+          in: query
+          required: false
+          description: Only changes to this control.
+          schema:
+            type: string
+            format: uuid
+        - name: zoneId
+          in: query
+          required: false
+          description: >-
+            Only changes that hold a rule for this zone. A zone outside the data scope of the caller narrows
+            the list to nothing.
+          schema:
+            type: string
+            format: uuid
+        - name: isMine
+          in: query
+          required: false
+          description: True for the changes the caller wrote, false for those of others.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of changes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChangeList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createControlChange
+      description: >-
+        Starts a change to one control as a draft only its author sees. A revision sets what holds: a new
+        control, a new version of a control, the rules of zones for it, or several of these to take effect
+        together. A retirement takes a control out of use. Nothing takes effect before somebody else approves
+        it. The author needs every zone named in their data scope. Content that does not hold answers 422 with
+        code control-change.content-invalid and one entry in errors for each part, see the specification of
+        FEAT-0011 for the codes of the entries. Codes control.code-taken, control.retired and
+        control-change.stale answer 409.
+      tags: [compliance]
+      x-smc-permission: compliance:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewControlChange"
+      responses:
+        "201":
+          description: The draft
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/control-changes/{changeId}:
+    get:
+      operationId: getControlChange
+      description: >-
+        Gives one change with its content: what it would set, and, while it is not decided, what approving it
+        would do beyond that. The rules of zones outside the data scope of the caller are counted, not shown.
+        Code control-change.not-found answers 404, also for the draft of somebody else. Reading it is
+        recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: control-change
+        ids: /id
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeId"
+      responses:
+        "200":
+          description: The change
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: replaceControlChange
+      description: >-
+        Replaces the content of a draft, whole. Only its author may, and only while it is a draft: code
+        control-change.not-author answers 403, control-change.not-draft 409. A draft that holds a rule for a
+        zone no longer in the data scope of its author cannot be replaced, only thrown away: code
+        control-change.zone-scope-required answers 403. The kind of a change and the control it is about stay
+        as they were made. Content that does not hold answers 422 as for createControlChange; codes
+        control.code-taken, control.retired and control-change.stale answer 409.
+      tags: [compliance]
+      x-smc-permission: compliance:write
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ControlChangeContent"
+      responses:
+        "200":
+          description: The draft as replaced
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+    delete:
+      operationId: deleteControlChange
+      description: >-
+        Throws a draft away. Only its author may, and only while it is a draft: code control-change.not-author
+        answers 403, control-change.not-draft 409.
+      tags: [compliance]
+      x-smc-permission: compliance:write
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The draft is gone
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/control-changes/{changeId}/submission:
+    post:
+      operationId: submitControlChange
+      description: >-
+        Hands a draft in for approval. The content is checked again against what holds at that moment. Only
+        the author may: code control-change.not-author answers 403, and so does
+        control-change.zone-scope-required when a zone of the change is no longer in their data scope. Codes
+        control-change.not-draft, control-change.stale, control-change.pending-exists, control.code-taken and
+        control.retired answer 409; control-change.no-change and control-change.content-invalid answer 422.
+      tags: [compliance]
+      x-smc-permission: compliance:write
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeId"
+      responses:
+        "200":
+          description: The change, waiting for approval
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/control-changes/{changeId}/withdrawal:
+    post:
+      operationId: withdrawControlChange
+      description: >-
+        Takes back a change that waits for approval, so that it is a draft again. Only the author may: code
+        control-change.not-author answers 403, control-change.not-proposed 409.
+      tags: [compliance]
+      x-smc-permission: compliance:write
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeId"
+      responses:
+        "200":
+          description: The change, a draft again
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/control-changes/{changeId}/approval:
+    post:
+      operationId: approveControlChange
+      description: >-
+        Approves a change, with a comment; it takes effect at once. The approver approves the version they
+        read, given in If-Match. They must not be the author (code control-change.own-proposal, 403) and need
+        every zone of the change in their data scope (code control-change.zone-scope-required, 403). The
+        content is checked once more against what holds now. Codes control-change.not-proposed,
+        control-change.stale, control.code-taken and control.retired answer 409;
+        control-change.content-invalid answers 422.
+      tags: [compliance]
+      x-smc-permission: compliance:approve
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ControlChangeDecision"
+      responses:
+        "200":
+          description: The change, approved and in force
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/control-changes/{changeId}/rejection:
+    post:
+      operationId: rejectControlChange
+      description: >-
+        Rejects a change with a comment that says why; a rejected change stays as it is. The one who rejects
+        must not be the author (code control-change.own-proposal, 403) and needs every zone of the change in
+        their data scope (code control-change.zone-scope-required, 403). Code control-change.not-proposed
+        answers 409.
+      tags: [compliance]
+      x-smc-permission: compliance:approve
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ControlChangeDecision"
+      responses:
+        "200":
+          description: The change, rejected
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
 components:
   parameters:
     OccurredAfter:
@@ -3440,6 +4015,20 @@ components:
         minLength: 1
         maxLength: 63
         pattern: "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+    ControlId:
+      name: controlId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ControlChangeId:
+      name: changeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     IfMatch:
       name: If-Match
       in: header
@@ -6833,6 +7422,849 @@ components:
           maximum: 10000
         isTotalSizeCapped:
           type: boolean
+    ControlRuleType:
+      description: >-
+        What a control checks. fw for rules of a firewall, acl for access lists of a switch, cfg for the
+        settings of a device.
+      type: string
+      enum: [fw, acl, cfg]
+    ControlSeverity:
+      description: How grave the author of a control holds a breach to be. It feeds the score; it is not the score.
+      type: string
+      enum: [critical, high, medium, low]
+    ControlStatus:
+      type: string
+      enum: [active, retired]
+    ControlSort:
+      type: string
+      enum: [code, -code, -updatedAt]
+    ControlChangeKind:
+      description: >-
+        What a change does. A revision sets what holds for a control, its content, the rules of zones for it,
+        or both. A retirement takes the control out of use.
+      type: string
+      enum: [revision, retirement]
+    ControlChangeState:
+      type: string
+      enum: [draft, proposed, approved, rejected]
+    GoldenRuleOrigin:
+      type: string
+      enum: [own, inherited]
+    ParameterValueType:
+      type: string
+      enum: [integer, boolean, string-list, cidr-list]
+    ParameterStrictness:
+      description: >-
+        Which way is stricter. min, a larger number is stricter, and true is stricter than false. max, a
+        smaller number is stricter, and false is stricter than true. subset, a list may only lose entries.
+        superset, a list may only gain entries, and networks may only cover more. within, networks may only
+        shrink. site, a value of the place itself that is not compared.
+      type: string
+      enum: [min, max, subset, superset, within, site]
+    ParameterValueInput:
+      description: One value, in the property that fits the type of the parameter. Exactly one property is given.
+      type: object
+      additionalProperties: false
+      properties:
+        integerValue:
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+        booleanValue:
+          type: boolean
+        stringListValue:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        cidrListValue:
+          description: Networks in CIDR notation, IPv4 or IPv6, with no host bits set, such as 192.0.2.0/24.
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            minLength: 2
+            maxLength: 43
+    ControlParameterInput:
+      type: object
+      additionalProperties: false
+      required: [name, valueType, strictness]
+      properties:
+        name:
+          description: The name zones and checks refer to. Never used again in the control once it is dropped.
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: "^[a-z][A-Za-z0-9]*$"
+        label:
+          description: What the parameter is called on the screen.
+          type: string
+          minLength: 1
+          maxLength: 100
+        valueType:
+          $ref: "#/components/schemas/ParameterValueType"
+        strictness:
+          $ref: "#/components/schemas/ParameterStrictness"
+        defaultValue:
+          description: The value where no zone sets one. Without it a zone that gets none has no value.
+          $ref: "#/components/schemas/ParameterValueInput"
+    ControlDefinitionInput:
+      description: The content of a control, whole.
+      type: object
+      additionalProperties: false
+      required: [name, ruleType, severity, isBoundEverywhere]
+      properties:
+        name:
+          description: One sentence that says what the control asks for.
+          type: string
+          minLength: 1
+          maxLength: 200
+        ruleType:
+          $ref: "#/components/schemas/ControlRuleType"
+        severity:
+          $ref: "#/components/schemas/ControlSeverity"
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        remediation:
+          description: How to put a finding right.
+          type: string
+          minLength: 1
+          maxLength: 4000
+        assetTypes:
+          description: The kinds of device the control applies to. Every kind when left out.
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/AssetType"
+        isBoundEverywhere:
+          description: True to put the control in force in every zone.
+          type: boolean
+        parameters:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ControlParameterInput"
+    ZoneRuleValueInput:
+      type: object
+      additionalProperties: false
+      required: [name, value]
+      properties:
+        name:
+          description: The name of a parameter of the control.
+          type: string
+          minLength: 1
+          maxLength: 40
+        value:
+          $ref: "#/components/schemas/ParameterValueInput"
+    ControlChangeZoneRuleInput:
+      description: >-
+        The rule of one zone for the control, whole: a parameter left out has no value of this zone. A rule
+        that neither binds nor sets a value takes the rule of the zone away.
+      type: object
+      additionalProperties: false
+      required: [zoneId, isBound]
+      properties:
+        zoneId:
+          type: string
+          format: uuid
+        isBound:
+          description: True to put the control in force in the zone and below it.
+          type: boolean
+        values:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ZoneRuleValueInput"
+    NewControlChange:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          $ref: "#/components/schemas/ControlChangeKind"
+        controlId:
+          description: The control the change is about. Left out for a new control.
+          type: string
+          format: uuid
+        baseVersion:
+          description: >-
+            The version of the control the content was written against, as getControl gave it. Needed with
+            controlId. A change written against a version the control has moved on from is refused.
+          type: integer
+          minimum: 0
+        code:
+          description: >-
+            For a new control, the number people will know it by, such as GR-CFG-001. It is never changed and
+            never used again.
+          type: string
+          minLength: 3
+          maxLength: 30
+          pattern: "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$"
+        definition:
+          description: The content the control is to have. Needed for a new control.
+          $ref: "#/components/schemas/ControlDefinitionInput"
+        zoneRules:
+          description: The rules of zones that are to hold, one for each zone named.
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ControlChangeZoneRuleInput"
+        reason:
+          description: Why. Needed for a retirement.
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ControlChangeContent:
+      description: The content of a draft, whole. What is left out is no longer part of the change.
+      type: object
+      additionalProperties: false
+      properties:
+        baseVersion:
+          description: >-
+            Given to move the draft onto the version the control has now, after its author looked at that
+            version. Left out, the draft stays on the version it was written against.
+          type: integer
+          minimum: 0
+        code:
+          description: Only for the draft of a new control.
+          type: string
+          minLength: 3
+          maxLength: 30
+          pattern: "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$"
+        definition:
+          $ref: "#/components/schemas/ControlDefinitionInput"
+        zoneRules:
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ControlChangeZoneRuleInput"
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ControlChangeDecision:
+      type: object
+      additionalProperties: false
+      required: [comment]
+      properties:
+        comment:
+          description: What the one who decides has to say about it. Kept with the change.
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ParameterValue:
+      description: One value. The property that fits the type of the parameter is the one present.
+      type: object
+      properties:
+        integerValue:
+          type: integer
+        booleanValue:
+          type: boolean
+        stringListValue:
+          type: array
+          items:
+            type: string
+        cidrListValue:
+          type: array
+          items:
+            type: string
+    ControlParameter:
+      type: object
+      required: [name, valueType, strictness]
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        valueType:
+          type: string
+          x-extensible-enum: [integer, boolean, string-list, cidr-list]
+        strictness:
+          type: string
+          x-extensible-enum: [min, max, subset, superset, within, site]
+        defaultValue:
+          $ref: "#/components/schemas/ParameterValue"
+    ControlDefinition:
+      type: object
+      required: [name, ruleType, severity, assetTypes, isBoundEverywhere, parameters]
+      properties:
+        name:
+          type: string
+        ruleType:
+          type: string
+          x-extensible-enum: [fw, acl, cfg]
+        severity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        description:
+          type: string
+        remediation:
+          type: string
+        assetTypes:
+          description: The kinds of device the control applies to. Empty for every kind.
+          type: array
+          items:
+            type: string
+        isBoundEverywhere:
+          type: boolean
+        parameters:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlParameter"
+    ControlSummary:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - ruleType
+        - severity
+        - status
+        - activeVersion
+        - isBoundEverywhere
+        - boundZoneCount
+        - hasPendingChange
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        ruleType:
+          type: string
+          x-extensible-enum: [fw, acl, cfg]
+        severity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        status:
+          type: string
+          x-extensible-enum: [active, retired]
+        activeVersion:
+          description: The number of the version in force.
+          type: integer
+          minimum: 1
+        isBoundEverywhere:
+          type: boolean
+        boundZoneCount:
+          description: How many zones bind the control themselves, whatever the data scope of the caller.
+          type: integer
+          minimum: 0
+        hasPendingChange:
+          description: True while a change to the control waits for approval.
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+    ControlList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlSummary"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    Control:
+      type: object
+      required:
+        - id
+        - code
+        - status
+        - activeVersion
+        - definition
+        - boundZoneCount
+        - hasPendingChange
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        status:
+          type: string
+          x-extensible-enum: [active, retired]
+        activeVersion:
+          type: integer
+          minimum: 1
+        definition:
+          description: The content in force; for a retired control, the last one that was.
+          $ref: "#/components/schemas/ControlDefinition"
+        effectiveAt:
+          description: Since when the content in force holds.
+          type: string
+          format: date-time
+        boundZoneCount:
+          description: How many zones bind the control themselves, whatever the data scope of the caller.
+          type: integer
+          minimum: 0
+        hasPendingChange:
+          type: boolean
+        pendingChangeId:
+          type: string
+          format: uuid
+        retiredAt:
+          type: string
+          format: date-time
+        version:
+          description: Moves with every approved change to the control or to the rule of a zone for it.
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ControlVersion:
+      type: object
+      required: [number, definition, changeId, proposedBy, approvedBy, effectiveAt]
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        definition:
+          $ref: "#/components/schemas/ControlDefinition"
+        changeId:
+          description: The change that made this version.
+          type: string
+          format: uuid
+        proposedBy:
+          type: string
+        proposedByName:
+          type: string
+        approvedBy:
+          type: string
+        approvedByName:
+          type: string
+        effectiveAt:
+          type: string
+          format: date-time
+    ControlVersionList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlVersion"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ZoneRuleValue:
+      type: object
+      required: [name, value, isEffective]
+      properties:
+        name:
+          type: string
+        value:
+          $ref: "#/components/schemas/ParameterValue"
+        isEffective:
+          description: >-
+            False when the value is looser than what the levels above give now, so that it no longer counts as
+            it stands. The value that holds is given with the golden rules of the zone.
+          type: boolean
+    ZoneRule:
+      description: What one zone itself says about one control.
+      type: object
+      required: [id, controlId, controlCode, zoneId, isInScope, isBound, values, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        controlId:
+          type: string
+          format: uuid
+        controlCode:
+          type: string
+        zoneId:
+          type: string
+          format: uuid
+        isInScope:
+          description: >-
+            True when the zone is in the data scope of the caller. False for the rule of a zone above, which
+            the caller sees because it holds for their zones too.
+          type: boolean
+        isBound:
+          description: True when the zone itself puts the control in force, for itself and below.
+          type: boolean
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneRuleValue"
+        changeId:
+          description: The change that last set this rule.
+          type: string
+          format: uuid
+        updatedAt:
+          type: string
+          format: date-time
+    ZoneRuleList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneRule"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    GoldenRuleParameter:
+      type: object
+      required: [name, valueType, strictness, isMissing, hasOwnValue]
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        valueType:
+          type: string
+          x-extensible-enum: [integer, boolean, string-list, cidr-list]
+        strictness:
+          type: string
+          x-extensible-enum: [min, max, subset, superset, within, site]
+        value:
+          description: The value that holds in the zone. Left out when no level gives one.
+          $ref: "#/components/schemas/ParameterValue"
+        isMissing:
+          description: True when no level gives a value, so that the control cannot be evaluated in the zone.
+          type: boolean
+        setBy:
+          description: >-
+            The level whose value holds. default for the control itself, zone for a zone, which setByZoneId
+            names, combined when the value is put together from several levels.
+          type: string
+          x-extensible-enum: [default, zone, combined]
+        setByZoneId:
+          type: string
+          format: uuid
+        valueAbove:
+          description: What the levels above the zone give. A value of the zone must not be looser than this.
+          $ref: "#/components/schemas/ParameterValue"
+        hasOwnValue:
+          description: True when the zone itself sets a value for the parameter.
+          type: boolean
+        isOwnValueEffective:
+          description: >-
+            Only present with a value of the zone itself. False when that value is looser than what the levels
+            above give now.
+          type: boolean
+    GoldenRule:
+      description: A control in force in a zone, with the values that hold there.
+      type: object
+      required: [controlId, zoneId, code, name, ruleType, severity, controlVersion, origin, parameters]
+      properties:
+        controlId:
+          type: string
+          format: uuid
+        zoneId:
+          description: The zone the rule is given for.
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        ruleType:
+          type: string
+          x-extensible-enum: [fw, acl, cfg]
+        severity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        controlVersion:
+          type: integer
+          minimum: 1
+        origin:
+          description: own when only the zone itself puts the control in force, inherited when a level above does.
+          type: string
+          x-extensible-enum: [own, inherited]
+        boundZoneId:
+          description: >-
+            The highest zone that binds the control, for an inherited rule. Left out when the control is in
+            force everywhere.
+          type: string
+          format: uuid
+        parameters:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoldenRuleParameter"
+    GoldenRuleList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoldenRule"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ControlChangeZoneRuleValue:
+      type: object
+      required: [name, value]
+      properties:
+        name:
+          type: string
+        value:
+          $ref: "#/components/schemas/ParameterValue"
+    ControlChangeZoneRule:
+      type: object
+      required: [zoneId, isBound, values]
+      properties:
+        zoneId:
+          type: string
+          format: uuid
+        isBound:
+          type: boolean
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlChangeZoneRuleValue"
+    ControlChangeOvershadowed:
+      type: object
+      required: [zoneId, parameterName]
+      properties:
+        zoneId:
+          type: string
+          format: uuid
+        parameterName:
+          type: string
+    ControlChangeImpact:
+      description: >-
+        What approving the change would do beyond what it says itself, worked out from the rules the caller
+        sees.
+      type: object
+      required:
+        - overshadowedCount
+        - overshadowed
+        - droppedValueCount
+        - zonesNewlyInForceCount
+        - zonesNoLongerInForceCount
+        - isPartial
+      properties:
+        overshadowedCount:
+          description: >-
+            How many values of zones the change does not touch would stop counting as they stand, because the
+            change is stricter than they are.
+          type: integer
+          minimum: 0
+        overshadowed:
+          description: The first hundred of them.
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlChangeOvershadowed"
+        droppedValueCount:
+          description: How many values of zones belong to a parameter the change drops.
+          type: integer
+          minimum: 0
+        zonesNewlyInForceCount:
+          description: In how many zones the control would newly be in force.
+          type: integer
+          minimum: 0
+        zonesNoLongerInForceCount:
+          description: In how many zones the control would stop being in force.
+          type: integer
+          minimum: 0
+        isPartial:
+          description: >-
+            True when zones outside the data scope of the caller have rules for the control, so that the
+            numbers leave those out.
+          type: boolean
+    ControlChangeSummary:
+      type: object
+      required:
+        - id
+        - kind
+        - state
+        - isNewControl
+        - hasDefinition
+        - zoneRuleCount
+        - createdBy
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          x-extensible-enum: [revision, retirement]
+        state:
+          type: string
+          x-extensible-enum: [draft, proposed, approved, rejected]
+        isNewControl:
+          type: boolean
+        controlId:
+          description: Left out for a new control that is not approved yet.
+          type: string
+          format: uuid
+        controlCode:
+          type: string
+        controlName:
+          description: The name in force; for a new control, the name the change gives it.
+          type: string
+        hasDefinition:
+          description: True when the change sets the content of the control.
+          type: boolean
+        zoneRuleCount:
+          description: For how many zones the change sets the rule, whatever the data scope of the caller.
+          type: integer
+          minimum: 0
+        createdBy:
+          type: string
+        createdByName:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        decidedBy:
+          type: string
+        decidedByName:
+          type: string
+        decidedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ControlChangeList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlChangeSummary"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ControlChange:
+      type: object
+      required:
+        - id
+        - kind
+        - state
+        - isNewControl
+        - zoneRules
+        - zoneRuleCount
+        - hiddenZoneRuleCount
+        - createdBy
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          x-extensible-enum: [revision, retirement]
+        state:
+          type: string
+          x-extensible-enum: [draft, proposed, approved, rejected]
+        isNewControl:
+          type: boolean
+        controlId:
+          description: Left out for a new control that is not approved yet.
+          type: string
+          format: uuid
+        controlCode:
+          type: string
+        baseVersion:
+          description: >-
+            The version of the control the change was written against. A change is stale once the control has
+            moved on from it.
+          type: integer
+        definition:
+          description: The content the control is to have. Left out when the change does not set it.
+          $ref: "#/components/schemas/ControlDefinition"
+        zoneRules:
+          description: The rules the change sets for zones in the data scope of the caller.
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlChangeZoneRule"
+        zoneRuleCount:
+          description: For how many zones the change sets the rule, whatever the data scope of the caller.
+          type: integer
+          minimum: 0
+        hiddenZoneRuleCount:
+          description: How many of them are for zones outside the data scope of the caller.
+          type: integer
+          minimum: 0
+        reason:
+          type: string
+        impact:
+          description: Only present while the change is a draft or waits for approval.
+          $ref: "#/components/schemas/ControlChangeImpact"
+        resultVersion:
+          description: For an approved change that set the content, the number of the version it made.
+          type: integer
+        createdBy:
+          type: string
+        createdByName:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        decidedBy:
+          type: string
+        decidedByName:
+          type: string
+        decidedAt:
+          type: string
+          format: date-time
+        decisionComment:
+          type: string
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)
