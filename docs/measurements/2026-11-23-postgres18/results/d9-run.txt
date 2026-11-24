@@ -1,0 +1,22 @@
+== 0. what each caller sees: unfinished / overdue / due within 7 days (of 600,000 tasks)
+analyst: 6243 / 2863 / 232
+handler: 1352 / 600 / 63
+wide: 43405 / 20103 / 1687
+all: 90035 / 41803 / 3381
+== 1. with the indexes of the list
+                              analyst               handler               wide                  all                   
+unfinished                    67 tps 14.940 ms      72 tps 13.895 ms      28 tps 35.878 ms      30 tps 33.845 ms      
+overdue                       340 tps 2.943 ms      853 tps 1.172 ms      93 tps 10.780 ms      66 tps 15.180 ms      
+due within 7 days             1113 tps 0.899 ms     1514 tps 0.661 ms     381 tps 2.624 ms      229 tps 4.375 ms      
+unfinished, by group          65 tps 15.304 ms      73 tps 13.783 ms      27 tps 37.632 ms      27 tps 37.573 ms      
+overdue, by priority          289 tps 3.454 ms      770 tps 1.298 ms      80 tps 12.432 ms      54 tps 18.486 ms      
+unfinished, by zone           67 tps 14.934 ms      72 tps 13.802 ms      26 tps 38.166 ms      27 tps 36.472 ms      
+== 2. with one more index over the unfinished tasks (zone_id, assignee_group_id, priority, due_at, state)
+                              analyst               handler               wide                  all                   
+unfinished                    68 tps 14.732 ms      76 tps 13.215 ms      29 tps 34.611 ms      30 tps 33.523 ms      
+overdue                       52 tps 19.170 ms      60 tps 16.673 ms      26 tps 39.128 ms      27 tps 36.539 ms      
+due within 7 days             1098 tps 0.911 ms     1391 tps 0.719 ms     349 tps 2.863 ms      224 tps 4.473 ms      
+unfinished, by group          63 tps 15.902 ms      72 tps 13.882 ms      25 tps 39.614 ms      25 tps 39.239 ms      
+overdue, by priority          57 tps 17.610 ms      58 tps 17.261 ms      23 tps 42.961 ms      24 tps 41.847 ms      
+unfinished, by zone           61 tps 16.294 ms      66 tps 15.120 ms      27 tps 37.421 ms      26 tps 38.336 ms      
+the new index: 7320 kB

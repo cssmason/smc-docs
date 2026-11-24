@@ -1,0 +1,30 @@
+== writes per second: change one row and write its audit record, 5 s per cell
+clients  | no audit record        | A: trigger, advisory lock  | B: partitioned, tail row    
+1        | 3962 tps, 0.252 ms     | 2695 tps, 0.371 ms         | 2840 tps, 0.352 ms          
+2        | 5885 tps, 0.340 ms     | 4611 tps, 0.434 ms         | 4243 tps, 0.471 ms          
+4        | 10123 tps, 0.395 ms    | 3534 tps, 1.132 ms         | 2818 tps, 1.419 ms          
+8        | 12495 tps, 0.640 ms    | 3866 tps, 2.069 ms         | 1926 tps, 4.155 ms          
+rows written: A 73527, B 59123
+numbers without a gap: A true, B true
+chain verified (null = holds): A [], B []
+time to verify: A Time: 311.202 ms, B Time: 255.513 ms
+== tampering: change one record behind the triggers' back, then verify
+changed record 29561; verify reports: 29561
+put back; verify reports: []
+an ordinary UPDATE is refused: audit records are append-only
+== the month boundary: two records either side of midnight on the first, written through the function
+m2.audit_b_y2026m11 seq 59124
+m2.audit_b_y2026m12 seq 59125
+chain across the two partitions: []
+== a BEFORE INSERT trigger that sets the time itself, on the partitioned table (the ADR's wording, taken literally)
+row sent with an October time, trigger changes it to November: ERROR:  moving row to another partition during a BEFORE FOR EACH ROW trigger is not supported
+== archiving: detach the oldest month that has rows, keep its last hash as the anchor, verify the rest from it
+detached m2.audit_b_y2026m11 (its last record: 59124); rows left: 1
+verify the rest from the anchor: []
+verify the rest without the anchor (expected: the first record left): 59125
+== AUDIT-Q14: how long another writer waits
+a 2 s transaction writes its audit record first: another writer's single write took Time: 1507.625 ms (00:01.508)
+a 2 s transaction writes its audit record last: another writer's single write took Time: 4.277 ms
+== one transaction that writes 100,000 audit records (a batch recorded per object)
+Time: 116775.968 ms (01:56.776)
+chain after everything: [] rows 159129
