@@ -2051,6 +2051,9 @@ paths:
             items:
               type: string
               format: uuid
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
         - name: assigneeGroupId
           in: query
           required: false
@@ -3079,6 +3082,45 @@ components:
       schema:
         type: string
         format: uuid
+    WithinZoneId:
+      name: withinZoneId
+      in: query
+      required: false
+      description: >-
+        Only items of these zones or of a zone under one of them. Given once for each zone. A zone that does not
+        exist, or that holds nothing the caller may see, narrows the result to nothing.
+      schema:
+        type: array
+        maxItems: 20
+        items:
+          type: string
+          format: uuid
+    ZoneEnvironmentFilter:
+      name: zoneEnvironment
+      in: query
+      required: false
+      description: >-
+        Only items of zones in these environments. Given once for each environment. The built-in zone unzoned
+        has no environment.
+      schema:
+        type: array
+        maxItems: 3
+        items:
+          $ref: "#/components/schemas/ZoneEnvironment"
+    ZoneCloudProviderFilter:
+      name: zoneCloudProvider
+      in: query
+      required: false
+      description: >-
+        Only items of zones of these clouds, in the words the zones carry. Width and case are ignored. Given once
+        for each cloud.
+      schema:
+        type: array
+        maxItems: 10
+        items:
+          type: string
+          minLength: 1
+          maxLength: 50
     IfMatch:
       name: If-Match
       in: header
@@ -4506,6 +4548,32 @@ components:
           items:
             type: string
             format: uuid
+        withinZoneIds:
+          description: >-
+            Only assets of these zones or of a zone under one of them. A zone that does not exist, or that holds
+            nothing the caller may see, narrows the list to nothing.
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        zoneEnvironments:
+          description: Only assets of zones in these environments. The built-in zone unzoned has no environment.
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/ZoneEnvironment"
+        zoneCloudProviders:
+          description: Only assets of zones of these clouds, in the words the zones carry. Width and case are ignored.
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
         assetTypes:
           type: array
           minItems: 1

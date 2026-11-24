@@ -156,6 +156,7 @@ TASK-Q03、Q04（發現什麼時候變成任務、怎麼分組）和 TASK-Q12（
 - 群組、指派規則、期限政策不屬於任何區域（AUTHZ-14）：有 `workflow:read` 的人都看得到。規則的條件裡有區域的識別碼，沒有名稱。
 - PATCH、DELETE 和三個 PUT 子資源照 API-50 帶 `If-Match`。回報進度、確認、取消是 POST：狀態不對時回 409。
 - 清單照 API-30 到 API-35 分頁。
+- `listTasks` 另外收每一張受區域管轄的清單都有的三個條件（API-39）：`withinZoneId`（這幾個區域和它們的下層）、`zoneEnvironment`、`zoneCloudProvider`。比的是任務自己的區域；上下層、環境和哪一朵雲從 `core.pub_zone` 讀。頂部列的環境範圍用的就是它們，`zoneId` 留給這一頁自己的區域篩選。
 
 ### 誰看得到一張任務
 

@@ -8,7 +8,7 @@
 
 ## 不能動的
 
-- 契約：只實作 `createTask`、`listTasks`、`getTask`，不改契約。清單的篩選這張票做 `state`、`priority`、`zoneId`、`assigneeGroupId`、`isByDefaultRule`、`number` 和 `sort`；其餘的在票 03、票 04。
+- 契約：只實作 `createTask`、`listTasks`、`getTask`，不改契約。清單的篩選這張票做 `state`、`priority`、`zoneId`、`withinZoneId`、`zoneEnvironment`、`zoneCloudProvider`、`assigneeGroupId`、`isByDefaultRule`、`number` 和 `sort`；其餘的在票 03、票 04。
 - 規則怎麼比照 `spec.md`〈指派規則〉：照順序、第一條符合的生效、資產的條件要每一台都符合。
 - 任務受區域管轄：`workflow.task` 加 row policy，寫法照 FEAT-0002 的「只算一次」。群組的那個條件在票 04 加；這張票先只有區域。
 - `task_asset` 和 `task_activity` 的 policy 寫「它的任務看得到」，不自己帶區域。
@@ -31,10 +31,11 @@
 - [ ] AC-0009-22 `getTask` 回全部：內容、資產、`assignment`（群組、哪一條規則、誰派的、什麼時候）、`due`、`isInScope` 是 `true`，並帶 `ETag`。規則派的任務，`assignedBy` 是背景工作的名稱，沒有 `reason`。
 - [ ] AC-0009-23 資料庫這一層：用 `workflow` 的模組帳號、範圍只有區域甲時，直接查 `task`、`task_asset`、`task_activity` 都讀不到區域乙的任務的列；沒有設範圍時三張表都是 0 筆。
 - [ ] AC-0009-24 稽核：`createTask` 交出一筆，帶任務的區域；被拒絕的不交出。三個操作各有 401 和 403。
+- [ ] AC-0009-70 依區域縮小的三個條件（API-39）：`withinZoneId` 回這幾個區域和它們下層的任務；`zoneEnvironment` 回任務的區域是這幾種環境的；`zoneCloudProvider` 回任務的區域是這幾朵雲的，不分全形半形和大小寫。和其他條件一起帶時都要符合，`totalSize` 跟著變。`withinZoneId` 只帶不存在或範圍外的區域時回空的清單，不是錯誤。
 
 ## Frontend
 
-- [ ] AC-0009-25 「任務」：清單有編號、標題、優先度、群組、到期日、狀態；篩選有狀態、優先度、區域（頂部列的環境範圍和這一頁自己的篩選一起算）、群組、落到預設規則的；篩選在網址的 search 參數裡。沒有任務、沒有符合的各有自己的空狀態。
+- [ ] AC-0009-25 「任務」：清單有編號、標題、優先度、群組、到期日、狀態；篩選有狀態、優先度、區域（頂部列的環境範圍照 API-39 變成條件，和這一頁自己的篩選一起算）、群組、落到預設規則的；篩選在網址的 search 參數裡。沒有任務、沒有符合的各有自己的空狀態。
 - [ ] AC-0009-26 「開任務」（有 `workflow:write` 而且有資料範圍的人才看得到）：選了區域之後，資產只挑得到那個區域和它下層的；送出後到那張任務的明細。每個錯誤碼顯示對應的訊息。
 - [ ] AC-0009-27 明細：編號、標題、狀態、優先度、要做什麼、資產的清單（名稱和類型，點得進資產的明細）；「為什麼派給這個群組」寫出是哪一條規則，落到預設規則的寫「沒有規則符合」。
 

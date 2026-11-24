@@ -315,6 +315,7 @@ FEAT-0006 的第一個真的連接器，代碼 `asset-csv`，產生 `asset` 的�
   - `q`：名稱、主機名稱、完整的網域名稱、序號或位址的文字包含這段字（DC-40、DC-41）。
   - `address`：一個位址，或一個網段。有這個位址、或有位址落在這個網段裡的資產。讀不成位址或網段回 422 `asset-search.address-invalid`。
   - `zoneIds`、`assetTypes`、`osFamilies`、`lifecycles`、`dataSourceIds`。
+  - `withinZoneIds`（這幾個區域和它們的下層）、`zoneEnvironments`、`zoneCloudProviders`：每一張受區域管轄的清單都有的三個條件（API-39）。未分區沒有環境，帶了 `zoneEnvironments` 就不含未分區的資產。
   - `hasSourceKinds`（這幾種來源都還在回報它）、`lacksSourceKinds`（這幾種來源都沒有在回報它）、`isSingleSource`。「端點防護看得到、資產管理沒有登記」就是前兩個各帶一種。
 - 沒有帶 `lifecycles` 時只列在用和可能已不存在的。已併入的（和第二份的退場）要明說才列。
 - 清單的每一筆有：名稱、類型、作業系統的家族、區域、主要位址、狀態、還在回報它的來源有哪幾種和幾個、有沒有來源過期、第一次和最近一次看到的時間。
@@ -402,7 +403,7 @@ FEAT-0006 的第一個真的連接器，代碼 `asset-csv`，產生 `asset` 的�
 - 來源的值都當成文字顯示（FEAT-0006）。
 - 指定區域是高影響操作，要先確認，而且要填理由。
 - 每個錯誤碼有對應的中文訊息（API-21）；412 時提示「別人剛改過」。
-- 頂部列的環境範圍（FEAT-0002）把選到的區域帶進 `listAssets` 的 `zoneIds`。
+- 頂部列的環境範圍（FEAT-0002）變成 `listAssets` 的 `zoneEnvironments`、`zoneCloudProviders` 或 `withinZoneIds`（API-39）；這一頁自己的區域篩選是 `zoneIds`，兩邊一起算。
 
 ### 平台要先做的事
 
