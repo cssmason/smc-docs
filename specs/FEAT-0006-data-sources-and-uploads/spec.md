@@ -131,6 +131,7 @@ SMC 自己不產生資產、設定和弱點的資料，全部從別的系統收�
 | `releaseIngestRun` | `POST /api/v1/ingest-runs/{runId}/release` | `core:admin` | 全部 | 記：誰放行的 |
 | `cancelIngestRun` | `POST /api/v1/ingest-runs/{runId}/cancellation` | `core:admin` | 全部 | 記：誰取消的 |
 
+- `listDataSources` 的兩個篩選（`isStale`、`isEnabled`）在契約裡寫成共用的參數：FEAT-0010 在清單旁邊加了筆數操作 `countDataSources`（總覽上「過期的來源」那個數字），兩邊引用同一組。
 - 資料來源和批次不屬於任何區域（AUTHZ-14）。收進來的資料屬於哪個區域，是擁有那種資料的元件的事。
 - 一個檔案可以把資料寫到任何區域，所以上傳只給平台管理者（SOURCE-Q10）。
 - `updateDataSource` 照 API-50 帶 `If-Match`。代碼、種類、連接器、送資料的方式登錄之後不能改：要換就登錄一個新的來源。

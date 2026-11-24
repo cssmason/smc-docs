@@ -157,6 +157,7 @@ TASK-Q03、Q04（發現什麼時候變成任務、怎麼分組）和 TASK-Q12（
 - PATCH、DELETE 和三個 PUT 子資源照 API-50 帶 `If-Match`。回報進度、確認、取消是 POST：狀態不對時回 409。
 - 清單照 API-30 到 API-35 分頁。
 - `listTasks` 另外收每一張受區域管轄的清單都有的三個條件（API-39）：`withinZoneId`（這幾個區域和它們的下層）、`zoneEnvironment`、`zoneCloudProvider`。比的是任務自己的區域；上下層、環境和哪一朵雲從 `core.pub_zone` 讀。頂部列的環境範圍用的就是它們，`zoneId` 留給這一頁自己的區域篩選。
+- `listTasks` 的篩選在契約裡寫成共用的參數：FEAT-0010 在清單旁邊加了筆數操作 `countTasks`，兩邊引用同一組，收的條件才會一樣。`dueWithinDays`（幾天內到期）也是那一份為總覽的小工具加的，驗它的 AC 在那一份（票 02）。
 
 ### 誰看得到一張任務
 
@@ -257,7 +258,7 @@ open、in-progress、pending-confirmation ──取消（要寫理由）──�
 - **`workflow.assignee_group`**（元件頁沒有）、**`workflow.assignment_rule`**、**`workflow.due_policy`**：見各節。`due_policy` 的 `escalate_to` 留到通知的功能。`workflow.grouping_rule` 是第二份的。
 - **範圍**：`workflow.task` 的 row policy 是「區域在 `app.zones` 裡，或群組是呼叫者的群組之一」，兩個條件都用「只算一次」的寫法。`task_asset` 和 `task_activity` 的 policy 只寫「它的任務看得到」：它們不會被直接搜尋，不用自己帶區域（和資產的位址不一樣，那張表會被直接查）。群組、規則、政策三張表不加 policy。
 - 呼叫者的群組由平台放進交易（`app.groups`，見〈平台要先做的事〉）。背景工作沒有群組，照 AUTHZ-17 明確給區域。
-- **`workflow.pub_task`**：給別的模組讀任務的識別碼、編號、狀態、優先度、區域、群組、到期的時刻、寬限期到的時刻、開和結束的時間。view 不受 row policy 限制，所以它自己寫出同樣的兩個條件（DC-19）：兩個設定都沒有時一筆都讀不到。標題、說明、資產不在裡面。
+- **`workflow.pub_task`**：給別的模組讀任務的識別碼、編號、狀態、優先度、區域、群組、到期的時刻、寬限期到的時刻、開和結束的時間。view 不受 row policy 限制，所以它自己寫出同樣的兩個條件（DC-19）：兩個設定都沒有時一筆都讀不到。標題、說明、資產不在裡面。FEAT-0010 的草稿假設總覽不讀這個 view（DASH-Q12）：現在的數字由 `countTasks` 給，每天的快照由 `workflow` 算好交給 `report`。那一題照建議定案時，這個 view 和 AC-0009-68 等第一個真的要讀它的元件（通知、例外）再做。
 
 ### 跟著資產變
 
@@ -331,7 +332,7 @@ open、in-progress、pending-confirmation ──取消（要寫理由）──�
 | 設定 › 任務指派 | 看：有 `workflow:read` 的人；改：有 `workflow:admin` 的人 | 兩頁。「群組」：名稱、身分提供者的群組、登入過的成員數、有沒有在用；登記、改名、停用。「規則」：照順序的清單，可以上下移；每一條的條件寫成一句話；指到停用的群組的標出來；預設規則固定在最後 | `listAssigneeGroups`、`listAssignmentRules` 和各自的修改操作 |
 | 設定 › 期限政策 | 看：有 `workflow:read` 的人；改：有 `workflow:admin` 的人 | 一張表：一列是「全部區域」或一個有自己天數的區域，一欄是一個優先度；格子裡是天數和寬限期。不生效的格子標出來 | `listDuePolicies`、`listZones` 和修改的操作 |
 
-- **只有「任務處理人員」這個角色的人，主選單只有「任務」**，一進來是「派給我的群組」。
+- **只有「任務處理人員」這個角色的人，主選單只有「任務」**，一進來是「派給我的群組」。FEAT-0010（總覽）做完之後，他的主選單多一項「總覽」，一進來改成總覽。
 - 明細上的資產顯示的是任務裡抄下來的名稱；只有 `isInScope` 是 `true` 時才是連到資產明細的連結。
 - 區域只在這個人查得到名稱時顯示名稱。
 - 改派、改優先度、取消、退回是高影響操作：要先確認、要填理由。

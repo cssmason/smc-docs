@@ -6635,7 +6635,9 @@ components:
           type: integer
           minimum: 0
         hasAny:
-          description: False when the caller sees nothing of this kind at all, whatever the request asks for.
+          description: >-
+            False when the caller sees nothing of this kind in the zones the request asks for, whatever its other
+            conditions are.
           type: boolean
         countedAt:
           type: string

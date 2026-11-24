@@ -317,6 +317,7 @@ FEAT-0006 的第一個真的連接器，代碼 `asset-csv`，產生 `asset` 的�
   - `zoneIds`、`assetTypes`、`osFamilies`、`lifecycles`、`dataSourceIds`。
   - `withinZoneIds`（這幾個區域和它們的下層）、`zoneEnvironments`、`zoneCloudProviders`：每一張受區域管轄的清單都有的三個條件（API-39）。未分區沒有環境，帶了 `zoneEnvironments` 就不含未分區的資產。
   - `hasSourceKinds`（這幾種來源都還在回報它）、`lacksSourceKinds`（這幾種來源都沒有在回報它）、`isSingleSource`。「端點防護看得到、資產管理沒有登記」就是前兩個各帶一種。
+  - `hasAssetType`、`isUnzoned`：FEAT-0010 為總覽的小工具加的，驗它們的 AC 在那一份（票 01）。清單旁邊的筆數操作 `countAssets` 也在那一份：它收的 body 就是這一個。
 - 沒有帶 `lifecycles` 時只列在用和可能已不存在的。已併入的（和第二份的退場）要明說才列。
 - 清單的每一筆有：名稱、類型、作業系統的家族、區域、主要位址、狀態、還在回報它的來源有哪幾種和幾個、有沒有來源過期、第一次和最近一次看到的時間。
 - `getAsset` 回一台資產的全部：屬性、每個屬性的來歷、位址、識別碼、區域是不是手動的。已併入別台的資產回它自己，`lifecycle` 是 `merged`，帶 `mergedIntoId`。
