@@ -411,6 +411,21 @@ paths:
         "201": { description: OK, content: { application/json: { schema: { type: object, properties: { id: { type: string } } } } } }
         "401": $problem
         "403": $problem
+  /api/v1/selftest-item-counts:
+    get:
+      operationId: countSelftestItems
+      description: selftest
+      tags: [$mod]
+      x-smc-permission: $mod:read
+      x-smc-count-of: listSelftestItems
+      parameters:
+        - { name: zoneId, in: query, required: false, schema: { type: string } }
+        - { name: tag, in: query, required: false, schema: { type: array, maxItems: 5, items: { type: string, maxLength: 50 } } }
+        - { name: kind, in: query, required: false, schema: { \$ref: '#/components/schemas/SelftestKind' } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { \$ref: '#/components/schemas/CountResult' } } } }
+        "401": $problem
+        "403": $problem
   /api/v1/selftest-hooks:
     post:
       operationId: receiveSelftestHook
@@ -426,9 +441,11 @@ components:
   schemas:
     RawJson: { description: selftest, type: object, x-smc-raw: true }
     SelftestKind: { type: string, enum: [plain, fancy] }
+    SelftestWidget: { type: string, enum: [selftest-widget] }
+    CountResult: { type: object, required: [total], properties: { total: { type: integer, minimum: 0 } } }
 YAML
   git -C "$D" add -A
-  if git -C "$D" commit -qm "test: selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約（單筆、列表、封閉的請求、別人定的格式）可以 commit"
+  if git -C "$D" commit -qm "test: selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約（單筆、列表和它的筆數、封閉的請求、別人定的格式）可以 commit"
   else bad "smc-docs：合規的範例契約被擋下（執行 scripts/check.sh 看原因）"; fi
   git -C "$D" update-ref refs/remotes/origin/main HEAD   # simulate this contract already merged into main
 
@@ -440,6 +457,19 @@ YAML
     git -C "$D" checkout -q HEAD -- "$contract"
   }
   edit '/x-smc-permission:/d';                                      refused "smc-permission" "缺少 x-smc-permission "
+
+  # DASH-Q03: a number on the overview opens the list it was counted from. A count takes the conditions of its
+  # list, no more and no fewer, and asks for the same permission; a kind of widget is in the one list of them
+  if [[ -f "$D/scripts/check-counts.mjs" ]]; then
+    edit '/operationId: countSelftestItems/,/responses:/{/name: tag,/d;}'
+    refused "少了清單 listSelftestItems 有的條件「tag」" "少收一個清單的條件的筆數操作"
+    edit '/operationId: countSelftestItems/,/responses:/{s/name: kind, in: query, required: false, schema: .*/name: color, in: query, required: false, schema: { type: string } }/;}'
+    refused "多了清單 listSelftestItems 沒有的條件「color」" "多收一個清單沒有的條件的筆數操作"
+    edit "/operationId: countSelftestItems/,/x-smc-count-of/{s/x-smc-permission: $mod:read/x-smc-permission: $mod:write/;}"
+    refused "的權限不一樣" "權限和清單不同的筆數操作"
+    edit 's/    SelftestWidget: /    WidgetKind: /'
+    refused "小工具「selftest-widget」不在" "契約有、清單沒有的小工具"
+  fi
 
   # contracts/conventions.md: problem shape, pagination of list operations, closed request bodies
   edit 's/required: \[title, status, code\]/required: [title, status]/'; refused "smc-problem-shape" "problem 少了必填的 code "

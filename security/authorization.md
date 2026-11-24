@@ -82,6 +82,9 @@ SMC 用區域（zone）劃分資料：資產、規則、發現、例外都屬於
 | `workflow:read` | 看任務：自己範圍內區域的，加上派給自己群組的；看可以指派的群組、指派規則、期限政策 | FEAT-0009（草稿） |
 | `workflow:write` | 開任務、改內容、改優先度、改派、取消、確認做完，都要任務的區域在自己的範圍內；回報進度、留言、認領，派給自己群組的也可以 | FEAT-0009（草稿） |
 | `workflow:admin` | 登記可以指派的群組；改指派規則和它們的順序；改期限政策 | FEAT-0009（草稿） |
+| `report:read` | 看自己的總覽：放了哪些小工具、怎麼排。總覽上的數字不靠它：每個數字由擁有資料的模組數，要那個模組的 `read`（`core:read`、`workflow:read`） | FEAT-0010（草稿） |
+| `report:write` | 存自己的版面、回到角色的預設。只動得到自己的那一份 | FEAT-0010（草稿） |
+| `report:admin` | 看和改每個角色預設的版面 | FEAT-0010（草稿） |
 
 ## 內建的角色
 
@@ -89,10 +92,10 @@ FEAT-0004 的草稿加的，還沒核定（ACCESS-Q12）。角色只是一組權
 
 | 角色 | 代碼 | 給誰 | 包含的權限 |
 |---|---|---|---|
-| 平台管理者 | `platform-admin` | 管角色的對應、區域樹和資料範圍的人 | `core:read`、`core:write`、`core:admin`、`workflow:read`、`workflow:write`、`workflow:admin` |
-| 資安人員 | `security-analyst` | 每天用 Console 處理事情的人 | `core:read`、`core:write`、`workflow:read`、`workflow:write` |
-| 唯讀 | `read-only` | 主管、稽核 | `core:read`、`workflow:read` |
-| 任務處理人員 | `task-handler` | 處理任務的人：IT、網路、系統的維運。不用有任何區域的資料範圍，看得到派給自己群組的任務 | `core:read`、`workflow:read`、`workflow:write` |
+| 平台管理者 | `platform-admin` | 管角色的對應、區域樹和資料範圍的人 | `core:read`、`core:write`、`core:admin`、`workflow:read`、`workflow:write`、`workflow:admin`、`report:read`、`report:write`、`report:admin` |
+| 資安人員 | `security-analyst` | 每天用 Console 處理事情的人 | `core:read`、`core:write`、`workflow:read`、`workflow:write`、`report:read`、`report:write` |
+| 唯讀 | `read-only` | 主管、稽核 | `core:read`、`workflow:read`、`report:read`、`report:write` |
+| 任務處理人員 | `task-handler` | 處理任務的人：IT、網路、系統的維運。不用有任何區域的資料範圍，看得到派給自己群組的任務 | `core:read`、`workflow:read`、`workflow:write`、`report:read`、`report:write` |
 
 - 每個角色都包含 `core:read`：「我是誰」是 `core:read` 的操作，畫面一啟動就要問。之後加的角色也一樣。
 - 登入了但沒有任何角色的人，每個操作都得到 403。登入和登出的路徑由平台提供，不是契約裡的操作，不對到權限。
@@ -100,6 +103,7 @@ FEAT-0004 的草稿加的，還沒核定（ACCESS-Q12）。角色只是一組權
 - `core:write` 從 FEAT-0008 的草稿開始有：平台管理者和資安人員拿到它，唯讀沒有。有 `core:admin` 不代表有 `core:write`：每個操作只對到一個權限（AUTHZ-03），所以管理者的角色兩個都要列。
 - 「任務處理人員」從 FEAT-0009 的草稿開始有（TASK-Q01 的選項 1）。它帶著 `core:read` 是因為沒有它用不了 Console；這個人沒有資料範圍，所以 `core:read` 底下受區域管轄的東西（區域、網段、資產）他一筆都讀不到，讀得到的是不受區域管轄的那幾樣：資料來源和匯入批次的清單、整併和分類的規則。要不要收緊是 TASK-Q15。
 - 同一個 `workflow:write`，有的操作要任務的區域在自己的範圍內，有的派給自己的群組就可以：這是資料範圍的規則（AUTHZ-14），每個操作在 FEAT-0009 的規格寫明，不另外開權限。
+- `report:read` 和 `report:write` 從 FEAT-0010 的草稿開始有，每個角色都有：總覽是每個人登入後的第一頁，自己的版面每個人都可以存。「唯讀」也有 `report:write`：它改的只有這個人自己看到的畫面怎麼排，不是公司的資料；修改算 `write` 是照 AUTHZ-02。要不要讓唯讀的人不能存自己的版面是 DASH-Q18。`report:admin` 只有平台管理者有。
 - 核准例外的角色等例外的規格加：它可以加掛在別的角色上，核准和申請才分得開（AUTHZ-20）。
 
 ## 授權檢查由契約產生

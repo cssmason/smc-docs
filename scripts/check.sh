@@ -6,10 +6,11 @@ shopt -s nullglob
 fail=0
 contracts=(contracts/openapi/*.yaml)
 
-# Runs Spectral from tools/spectral/package-lock.json. The lock pins every package of its dependency tree with an
+# Spectral comes from tools/spectral/package-lock.json. The lock pins every package of its dependency tree with an
 # integrity hash; `npm ci` refuses anything that differs and --ignore-scripts keeps install scripts from running.
-# Installed once per lock into a cache outside the repo, so clones and worktrees share it.
-spectral() {
+# Installed once per lock into a cache outside the repo, so clones and worktrees share it. spectral_home prints the
+# folder it is in, installing it first when it is not there yet.
+spectral_home() {
   local src=tools/spectral key dir tmp
   key=$(git hash-object "$src/package-lock.json") || return 1
   dir="${XDG_CACHE_HOME:-$HOME/.cache}/smc-docs/spectral-${key:0:16}"
@@ -21,6 +22,11 @@ spectral() {
     fi
     mv "$tmp" "$dir" 2>/dev/null || rm -rf "$tmp"   # another run got there first: use its copy
   fi
+  echo "$dir"
+}
+spectral() {
+  local dir
+  dir=$(spectral_home) || return 1
   "$dir/node_modules/.bin/spectral" "$@"
 }
 
@@ -84,6 +90,14 @@ node scripts/check-asvs.mjs || fail=1
 # One code for a kind of entity, wherever it is named: the audit trail, the read events, the events (MODEL-Q13)
 echo "== 種類代碼（domains/entity-kinds.md）"
 node scripts/check-kinds.mjs || fail=1
+
+# A number on the overview opens the list it was counted from: a count operation takes the conditions of its list,
+# and the kinds of widget are kept in one list (DASH-Q03). The script reads the contract with the YAML parser that
+# comes with the pinned Spectral tree, so it adds no dependency of its own
+echo "== 筆數操作和小工具（x-smc-count-of、domains/widgets.md）"
+if ((${#contracts[@]})); then
+  if home=$(spectral_home); then SMC_YAML="$home/node_modules/@stoplight/yaml" node scripts/check-counts.mjs || fail=1; else fail=1; fi
+fi
 
 # The roadmap, the feature list, the modules and the component pages cite each other by number: a number that is
 # gone, planned twice or out of order is caught here, not in a meeting

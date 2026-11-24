@@ -223,7 +223,7 @@ function readModules() {
     const name = row["模組"].replace(/`/g, "");
     if (!/^[a-z]+$/.test(name)) say(`${MODULES}：模組名稱「${name}」要是一個小寫英文單字`);
     if (modules.has(name)) say(`${MODULES}：模組重複：${name}`);
-    if (!["有骨架", "只定名"].includes(row["現況"])) say(`${MODULES}：${name} 的現況「${row["現況"]}」不是「有骨架」或「只定名」`);
+    if (!["有骨架", "契約先用", "只定名"].includes(row["現況"])) say(`${MODULES}：${name} 的現況「${row["現況"]}」不是「有骨架」、「契約先用」或「只定名」`);
     const needs = (row["需要"] ?? "").split(/[、,]/).map((s) => s.trim()).filter(Boolean).map((s) => {
       const m = /^([a-z]+|全部)(（已定）)?$/.exec(s);
       if (!m) say(`${MODULES}：${name} 的「需要」看不懂：${s}`);
@@ -507,10 +507,10 @@ function checkFeaturesAndModules() {
     state.set(name, "done");
   };
   for (const name of modules.keys()) visit(name, []);
-  // The ten modules a contract may use as a tag are the ones that have a skeleton
+  // The modules a contract may use as a tag: the ones that have a skeleton, and the ones a contract uses ahead of it
   const listed = [...read(MODULES_README).matchAll(/^\| `([a-z-]+)`/gm)].map((m) => m[1]).sort();
-  const built = [...modules.values()].filter((m) => m.state === "有骨架").map((m) => m.name).sort();
-  if (listed.join(" ") !== built.join(" ")) say(`${MODULES} 寫「有骨架」的模組 [${built.join(" ")}] 和 ${MODULES_README} 的表 [${listed.join(" ")}] 不一樣`);
+  const built = [...modules.values()].filter((m) => m.state === "有骨架" || m.state === "契約先用").map((m) => m.name).sort();
+  if (listed.join(" ") !== built.join(" ")) say(`${MODULES} 寫「有骨架」或「契約先用」的模組 [${built.join(" ")}] 和 ${MODULES_README} 的表 [${listed.join(" ")}] 不一樣`);
 }
 
 function checkRoadmap() {

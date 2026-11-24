@@ -29,5 +29,7 @@
 | `assignee-group` | 可以被指派任務的群組 | `workflow` | | FEAT-0009（草稿） |
 | `assignment-rule` | 指派規則 | `workflow` | | FEAT-0009（草稿） |
 | `due-policy` | 期限政策的一列 | `workflow` | | FEAT-0009（草稿） |
+| `dashboard-default` | 一個角色預設的總覽版面 | `report` | | FEAT-0010（草稿） |
+| `metric-snapshot` | 某一天存下來的一個數字，每個區域各一筆 | `report` | | FEAT-0010（草稿） |
 
 先保留、還沒有規格的兩個代碼：`control`（控制項）、`exception-request`（例外）。它們和資產、發現、任務是有自己頁面的五種實體（MODEL-C04），各自的規格會把那一列加進表裡；在那之前契約和事件用到它們，檢查會擋下。

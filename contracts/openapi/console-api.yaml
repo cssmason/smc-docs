@@ -18,6 +18,10 @@ tags:
     description: >-
       Tasks: who a piece of work is assigned to, when it is due, how far it is. The groups tasks go to, the
       rules that pick a group and the policy that gives the due date.
+  - name: report
+    description: >-
+      The overview a person sees first: which widgets it shows and in what order, for one person and as the
+      default of a role. The numbers themselves are counted by the module that holds the data.
 paths:
   /api/v1/zones:
     get:
@@ -1025,18 +1029,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/PageToken"
-        - name: isStale
-          in: query
-          required: false
-          description: Only sources that are stale, or only sources that are not.
-          schema:
-            type: boolean
-        - name: isEnabled
-          in: query
-          required: false
-          description: Only sources that take data, or only sources that are switched off.
-          schema:
-            type: boolean
+        - $ref: "#/components/parameters/DataSourceIsStaleFilter"
+        - $ref: "#/components/parameters/DataSourceIsEnabledFilter"
       responses:
         "200":
           description: One page of data sources
@@ -2023,100 +2017,22 @@ paths:
       parameters:
         - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/PageToken"
-        - name: state
-          in: query
-          required: false
-          description: Only tasks in these states. Open, in progress and pending confirmation when left out.
-          schema:
-            type: array
-            maxItems: 5
-            items:
-              $ref: "#/components/schemas/TaskState"
-        - name: priority
-          in: query
-          required: false
-          description: Only tasks of these priorities. Given once for each priority.
-          schema:
-            type: array
-            maxItems: 4
-            items:
-              $ref: "#/components/schemas/TaskPriority"
-        - name: zoneId
-          in: query
-          required: false
-          description: Only tasks of these zones. Zones under them are not included unless named too.
-          schema:
-            type: array
-            maxItems: 100
-            items:
-              type: string
-              format: uuid
+        - $ref: "#/components/parameters/TaskStateFilter"
+        - $ref: "#/components/parameters/TaskPriorityFilter"
+        - $ref: "#/components/parameters/TaskZoneIdFilter"
         - $ref: "#/components/parameters/WithinZoneId"
         - $ref: "#/components/parameters/ZoneEnvironmentFilter"
         - $ref: "#/components/parameters/ZoneCloudProviderFilter"
-        - name: assigneeGroupId
-          in: query
-          required: false
-          description: Only tasks assigned to these groups.
-          schema:
-            type: array
-            maxItems: 50
-            items:
-              type: string
-              format: uuid
-        - name: isAssignedToMyGroups
-          in: query
-          required: false
-          description: True for the tasks assigned to a group the caller is in.
-          schema:
-            type: boolean
-        - name: isAssignedToMe
-          in: query
-          required: false
-          description: True for the tasks that name the caller as the person who handles them.
-          schema:
-            type: boolean
-        - name: isOverdue
-          in: query
-          required: false
-          description: True for tasks past their due date that are open or in progress, false for the others.
-          schema:
-            type: boolean
-        - name: isEscalationDue
-          in: query
-          required: false
-          description: True for overdue tasks that are also past the days of grace.
-          schema:
-            type: boolean
-        - name: isByDefaultRule
-          in: query
-          required: false
-          description: True for tasks that went to their group because no other assignment rule matched.
-          schema:
-            type: boolean
-        - name: dueBefore
-          in: query
-          required: false
-          description: Only tasks due before this moment.
-          schema:
-            type: string
-            format: date-time
-        - name: dueAfter
-          in: query
-          required: false
-          description: Only tasks due at or after this moment.
-          schema:
-            type: string
-            format: date-time
-        - name: number
-          in: query
-          required: false
-          description: Only the task with this number, such as TK-2026-0042.
-          schema:
-            type: string
-            minLength: 1
-            maxLength: 30
-            pattern: "^[A-Za-z0-9-]+$"
+        - $ref: "#/components/parameters/TaskAssigneeGroupIdFilter"
+        - $ref: "#/components/parameters/TaskIsAssignedToMyGroupsFilter"
+        - $ref: "#/components/parameters/TaskIsAssignedToMeFilter"
+        - $ref: "#/components/parameters/TaskIsOverdueFilter"
+        - $ref: "#/components/parameters/TaskIsEscalationDueFilter"
+        - $ref: "#/components/parameters/TaskIsByDefaultRuleFilter"
+        - $ref: "#/components/parameters/TaskDueBeforeFilter"
+        - $ref: "#/components/parameters/TaskDueAfterFilter"
+        - $ref: "#/components/parameters/TaskDueWithinDaysFilter"
+        - $ref: "#/components/parameters/TaskNumberFilter"
         - name: sort
           in: query
           required: false
@@ -2933,6 +2849,261 @@ paths:
           $ref: "#/components/responses/PreconditionFailed"
         "428":
           $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/asset-counts:
+    post:
+      operationId: countAssets
+      description: >-
+        GET with body payload - no resources created. Counts the assets in the data scope of the caller that
+        match the request. The body is the one the asset search takes, and the assets counted are the ones that
+        search lists. The total is exact, however many there are. With groupBy the count of each group comes
+        with it, the largest first. Nothing of an asset is given, so a count is not recorded as a read. Codes
+        asset-search.address-invalid and asset-search.address-space-not-found answer 422.
+      tags: [core]
+      x-smc-permission: core:read
+      x-smc-count-of: listAssets
+      parameters:
+        - name: groupBy
+          in: query
+          required: false
+          description: >-
+            Also count each group of this kind. A zone counts the assets of the zone itself, without the zones
+            under it.
+          schema:
+            $ref: "#/components/schemas/AssetCountGroupBy"
+        - $ref: "#/components/parameters/GroupLimit"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetSearch"
+      responses:
+        "200":
+          description: How many assets match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/data-source-counts:
+    get:
+      operationId: countDataSources
+      description: >-
+        Counts the data sources that match, with the parameters the list of data sources takes. Data sources are
+        not under any zone.
+      tags: [core]
+      x-smc-permission: core:read
+      x-smc-count-of: listDataSources
+      parameters:
+        - $ref: "#/components/parameters/DataSourceIsStaleFilter"
+        - $ref: "#/components/parameters/DataSourceIsEnabledFilter"
+      responses:
+        "200":
+          description: How many data sources match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/task-counts:
+    get:
+      operationId: countTasks
+      description: >-
+        Counts the tasks the caller may see that match, with the parameters the list of tasks takes: the tasks
+        counted are the ones that list gives. The total is exact, however many there are. With groupBy the count
+        of each group comes with it, the largest first. Nothing of a task is given, so a count is not recorded
+        as a read.
+      tags: [workflow]
+      x-smc-permission: workflow:read
+      x-smc-count-of: listTasks
+      parameters:
+        - $ref: "#/components/parameters/TaskStateFilter"
+        - $ref: "#/components/parameters/TaskPriorityFilter"
+        - $ref: "#/components/parameters/TaskZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - $ref: "#/components/parameters/TaskAssigneeGroupIdFilter"
+        - $ref: "#/components/parameters/TaskIsAssignedToMyGroupsFilter"
+        - $ref: "#/components/parameters/TaskIsAssignedToMeFilter"
+        - $ref: "#/components/parameters/TaskIsOverdueFilter"
+        - $ref: "#/components/parameters/TaskIsEscalationDueFilter"
+        - $ref: "#/components/parameters/TaskIsByDefaultRuleFilter"
+        - $ref: "#/components/parameters/TaskDueBeforeFilter"
+        - $ref: "#/components/parameters/TaskDueAfterFilter"
+        - $ref: "#/components/parameters/TaskDueWithinDaysFilter"
+        - $ref: "#/components/parameters/TaskNumberFilter"
+        - name: groupBy
+          in: query
+          required: false
+          description: >-
+            Also count each group of this kind. A zone counts the tasks of the zone itself, without the zones
+            under it.
+          schema:
+            $ref: "#/components/schemas/TaskCountGroupBy"
+        - $ref: "#/components/parameters/GroupLimit"
+      responses:
+        "200":
+          description: How many tasks match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/dashboards/current:
+    get:
+      operationId: getDashboard
+      description: >-
+        Gives the overview of the caller: which widgets it shows, in what order. It is the layout the caller
+        saved; as long as they saved none, it is the default of a role they hold, and of several such roles the
+        one that ranks first. The numbers are not part of it. Each widget asks the module that holds its data,
+        with the permission of that module.
+      tags: [report]
+      x-smc-permission: report:read
+      responses:
+        "200":
+          description: The overview of the caller
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      operationId: saveDashboard
+      description: >-
+        Saves the layout of the overview of the caller, in place of the default of their role. Nobody else sees
+        it. Codes dashboard.breakdown-not-allowed and dashboard.widget-repeated answer 422.
+      tags: [report]
+      x-smc-permission: report:write
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DashboardInput"
+      responses:
+        "200":
+          description: The overview as saved
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+    delete:
+      operationId: resetDashboard
+      description: >-
+        Drops the layout the caller saved, so that they see the default of their role again. Code
+        dashboard.not-personal answers 404 when they saved none.
+      tags: [report]
+      x-smc-permission: report:write
+      parameters:
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The caller is back on the default of their role
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/dashboard-defaults:
+    get:
+      operationId: listDashboardDefaults
+      description: >-
+        Lists the default overview of each role that has one, in the order that decides for a person who holds
+        several of these roles.
+      tags: [report]
+      x-smc-permission: report:admin
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of default overviews
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDefaultList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/dashboard-defaults/{roleCode}:
+    put:
+      operationId: saveDashboardDefault
+      description: >-
+        Replaces the default overview of a role. Everybody who holds the role and saved no layout of their own
+        sees it from their next request on. Code dashboard-default.not-found answers 404 for a role without a
+        default; dashboard.breakdown-not-allowed and dashboard.widget-repeated answer 422.
+      tags: [report]
+      x-smc-permission: report:admin
+      parameters:
+        - $ref: "#/components/parameters/RoleCode"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DashboardInput"
+      responses:
+        "200":
+          description: The default as saved
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardDefault"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
 components:
   parameters:
     OccurredAfter:
@@ -3121,6 +3292,154 @@ components:
           type: string
           minLength: 1
           maxLength: 50
+    TaskStateFilter:
+      name: state
+      in: query
+      required: false
+      description: Only tasks in these states. Open, in progress and pending confirmation when left out.
+      schema:
+        type: array
+        maxItems: 5
+        items:
+          $ref: "#/components/schemas/TaskState"
+    TaskPriorityFilter:
+      name: priority
+      in: query
+      required: false
+      description: Only tasks of these priorities. Given once for each priority.
+      schema:
+        type: array
+        maxItems: 4
+        items:
+          $ref: "#/components/schemas/TaskPriority"
+    TaskZoneIdFilter:
+      name: zoneId
+      in: query
+      required: false
+      description: Only tasks of these zones. Zones under them are not included unless named too.
+      schema:
+        type: array
+        maxItems: 100
+        items:
+          type: string
+          format: uuid
+    TaskAssigneeGroupIdFilter:
+      name: assigneeGroupId
+      in: query
+      required: false
+      description: Only tasks assigned to these groups.
+      schema:
+        type: array
+        maxItems: 50
+        items:
+          type: string
+          format: uuid
+    TaskIsAssignedToMyGroupsFilter:
+      name: isAssignedToMyGroups
+      in: query
+      required: false
+      description: True for the tasks assigned to a group the caller is in.
+      schema:
+        type: boolean
+    TaskIsAssignedToMeFilter:
+      name: isAssignedToMe
+      in: query
+      required: false
+      description: True for the tasks that name the caller as the person who handles them.
+      schema:
+        type: boolean
+    TaskIsOverdueFilter:
+      name: isOverdue
+      in: query
+      required: false
+      description: True for tasks past their due date that are open or in progress, false for the others.
+      schema:
+        type: boolean
+    TaskIsEscalationDueFilter:
+      name: isEscalationDue
+      in: query
+      required: false
+      description: True for overdue tasks that are also past the days of grace.
+      schema:
+        type: boolean
+    TaskIsByDefaultRuleFilter:
+      name: isByDefaultRule
+      in: query
+      required: false
+      description: True for tasks that went to their group because no other assignment rule matched.
+      schema:
+        type: boolean
+    TaskDueBeforeFilter:
+      name: dueBefore
+      in: query
+      required: false
+      description: Only tasks due before this moment.
+      schema:
+        type: string
+        format: date-time
+    TaskDueAfterFilter:
+      name: dueAfter
+      in: query
+      required: false
+      description: Only tasks due at or after this moment.
+      schema:
+        type: string
+        format: date-time
+    TaskDueWithinDaysFilter:
+      name: dueWithinDays
+      in: query
+      required: false
+      description: >-
+        Only tasks that are open or in progress, not overdue yet, and due within this many days from now. A day
+        is 24 hours.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 90
+    TaskNumberFilter:
+      name: number
+      in: query
+      required: false
+      description: Only the task with this number, such as TK-2026-0042.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 30
+        pattern: "^[A-Za-z0-9-]+$"
+    DataSourceIsStaleFilter:
+      name: isStale
+      in: query
+      required: false
+      description: Only sources that are stale, or only sources that are not.
+      schema:
+        type: boolean
+    DataSourceIsEnabledFilter:
+      name: isEnabled
+      in: query
+      required: false
+      description: Only sources that take data, or only sources that are switched off.
+      schema:
+        type: boolean
+    GroupLimit:
+      name: groupLimit
+      in: query
+      required: false
+      description: How many groups are given at most, the largest first. Only read together with groupBy.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+    RoleCode:
+      name: roleCode
+      in: path
+      required: true
+      description: The code of a role, such as security-analyst.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 63
+        pattern: "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
     IfMatch:
       name: If-Match
       in: header
@@ -4617,6 +4936,12 @@ components:
             $ref: "#/components/schemas/DataSourceKind"
         isSingleSource:
           description: True for assets only one source reports, false for assets more than one source reports.
+          type: boolean
+        hasAssetType:
+          description: True for assets that have a type, false for assets no source gives a type for.
+          type: boolean
+        isUnzoned:
+          description: True for assets of the built-in zone unzoned, false for the assets of every other zone.
           type: boolean
     AssetSummary:
       type: object
@@ -6273,6 +6598,239 @@ components:
           type: integer
           minimum: 0
           maximum: 365
+    AssetCountGroupBy:
+      type: string
+      enum:
+        - asset-type
+        - zone
+    TaskCountGroupBy:
+      type: string
+      enum:
+        - assignee-group
+        - zone
+        - priority
+        - state
+    CountResult:
+      description: >-
+        How many items match, counted when the request came in. The total is exact: unlike the totalSize of a
+        list it does not stop at ten thousand.
+      type: object
+      required:
+        - total
+        - hasAny
+        - countedAt
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        groups:
+          description: >-
+            Only with groupBy. The groups that hold at least one item, the largest first, at most groupLimit of
+            them. Every item is in exactly one group, so the counts of all groups add up to the total.
+          type: array
+          items:
+            $ref: "#/components/schemas/CountGroup"
+        groupCount:
+          description: Only with groupBy. How many groups hold at least one item, whether they are given here or not.
+          type: integer
+          minimum: 0
+        hasAny:
+          description: False when the caller sees nothing of this kind at all, whatever the request asks for.
+          type: boolean
+        countedAt:
+          type: string
+          format: date-time
+        sources:
+          $ref: "#/components/schemas/CountSources"
+    CountGroup:
+      type: object
+      required:
+        - count
+      properties:
+        key:
+          description: >-
+            What the items of the group have in common, a code or the identifier of a zone or of an assignee
+            group. Left out for the group of items that have no value, such as assets without a type.
+          type: string
+        name:
+          description: The name of the zone or of the assignee group, when the caller may see it. Left out for a code.
+          type: string
+        count:
+          type: integer
+          minimum: 1
+    CountSources:
+      description: >-
+        How fresh the counted data is, for data that outside sources bring in. Left out for data people enter in
+        SMC itself, which is as of countedAt.
+      type: object
+      required:
+        - sourceCount
+        - staleCount
+      properties:
+        sourceCount:
+          description: How many sources in use bring this kind of data in.
+          type: integer
+          minimum: 0
+        staleCount:
+          description: How many of them are stale.
+          type: integer
+          minimum: 0
+        oldestSucceededAt:
+          description: >-
+            The earliest of the moments the last successful run of each of these sources ended. Every one of
+            them has brought its data in at least up to then. Left out when none has had a successful run.
+          type: string
+          format: date-time
+    WidgetKind:
+      description: The kinds of widget an overview may show. What each one counts is in domains/widgets.md.
+      type: string
+      enum:
+        - assets
+        - assets-unzoned
+        - assets-single-source
+        - data-sources-stale
+        - tasks-open
+        - tasks-overdue
+        - tasks-escalation-due
+        - tasks-due-soon
+        - tasks-by-default-rule
+        - my-tasks-open
+        - my-tasks-due-soon
+        - my-tasks-overdue
+    WidgetBreakdown:
+      description: What a widget may split its number by.
+      type: string
+      enum:
+        - asset-type
+        - zone
+        - assignee-group
+        - priority
+        - state
+    DashboardWidgetInput:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+      properties:
+        kind:
+          $ref: "#/components/schemas/WidgetKind"
+        breakdown:
+          description: Split the number by this. Left out for a widget that shows the number alone.
+          $ref: "#/components/schemas/WidgetBreakdown"
+    DashboardInput:
+      type: object
+      additionalProperties: false
+      required:
+        - widgets
+      properties:
+        widgets:
+          description: The widgets in the order they are shown. A kind may come twice when the breakdown differs.
+          type: array
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/DashboardWidgetInput"
+    DashboardWidget:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+          x-extensible-enum:
+            - assets
+            - assets-unzoned
+            - assets-single-source
+            - data-sources-stale
+            - tasks-open
+            - tasks-overdue
+            - tasks-escalation-due
+            - tasks-due-soon
+            - tasks-by-default-rule
+            - my-tasks-open
+            - my-tasks-due-soon
+            - my-tasks-overdue
+        breakdown:
+          type: string
+          x-extensible-enum:
+            - asset-type
+            - zone
+            - assignee-group
+            - priority
+            - state
+    Dashboard:
+      type: object
+      required:
+        - widgets
+        - isPersonal
+        - version
+      properties:
+        widgets:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardWidget"
+        isPersonal:
+          description: True for the layout the caller saved, false for the default of a role.
+          type: boolean
+        defaultRoleCode:
+          description: >-
+            The role whose default the caller sees, or goes back to when they drop their own layout. Left out
+            when none of their roles has a default.
+          type: string
+        version:
+          description: Counts the times the caller saved or dropped a layout. It does not move when a default changes.
+          type: integer
+        updatedAt:
+          description: When the caller last saved or dropped a layout. Left out when they never did.
+          type: string
+          format: date-time
+    DashboardDefault:
+      type: object
+      required:
+        - roleCode
+        - rank
+        - widgets
+        - version
+        - updatedAt
+      properties:
+        roleCode:
+          type: string
+        rank:
+          description: For a person with several roles the default with the smallest rank decides.
+          type: integer
+          minimum: 0
+        widgets:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardWidget"
+        updatedBy:
+          description: Who last changed the default. Left out as long as it is the one SMC came with.
+          type: string
+        updatedByName:
+          type: string
+        version:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+    DashboardDefaultList:
+      type: object
+      required:
+        - items
+        - totalSize
+        - isTotalSizeCapped
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardDefault"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)
