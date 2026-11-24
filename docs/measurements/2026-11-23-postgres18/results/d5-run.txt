@@ -1,0 +1,21 @@
+to start with: 2000000 findings, table 680 MB, its 5 indexes 465 MB
+== 1. who may write
+the module's role writing the table itself: ERROR:  permission denied for table finding
+the same role reading the table itself:     ERROR:  permission denied for table finding
+the same role through the function:         3 registered
+one key twice in one batch:                 ERROR:  ON CONFLICT DO UPDATE command cannot affect row a second time
+== 2. new findings, 100,000 per row of this table, one transaction per batch
+through the function, arrays, batches of 1,000                     27219 rows per second, 2537 bytes of WAL per row; 100000 inserted, 0 updated
+through the function, arrays, batches of 10,000                    30944 rows per second, 2212 bytes of WAL per row; 100000 inserted, 0 updated
+through the function, one JSON array, batches of 10,000            33672 rows per second, 1850 bytes of WAL per row; 100000 inserted, 0 updated
+written directly by the table's owner, batches of 10,000           29941 rows per second, 1831 bytes of WAL per row; 100000 inserted, 0 updated
+== 3. one call per finding, 100 calls per transaction, every call sent on its own (20,000 findings)
+one call per finding:                                                          6960 rows per second
+== 4. findings seen again with nothing changed (only the time last seen is written), 100,000 per row, batches of 10,000
+the first time after the load                                      25908 rows per second, 3516 bytes of WAL per row; 0 inserted, 100000 updated (0% in place)
+the same findings once more                                        40234 rows per second, 3110 bytes of WAL per row; 0 inserted, 100000 updated (0% in place)
+once more, written only if last seen over an hour ago              145805 rows per second, 235 bytes of WAL per row; 0 inserted, 0 updated
+a mix: 90,000 seen again, 10,000 new                               27146 rows per second, 3072 bytes of WAL per row; 10000 inserted, 90000 updated (0% in place)
+== 5. two sessions at once, new findings, 5 batches of 10,000 each
+both together: 44083 rows per second
+at the end: 2530003 findings, table 958 MB, its 5 indexes 668 MB

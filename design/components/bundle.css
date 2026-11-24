@@ -224,9 +224,7 @@ body { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 1
 .smc-pagination-pages { display: flex; align-items: center; gap: var(--space-2); }
 .smc-page-btn { display: inline-flex; align-items: center; justify-content: center; min-width: var(--size-control-sm); height: var(--size-control-sm); box-sizing: border-box; padding: 0 var(--space-8); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; text-decoration: none; cursor: pointer; }
 .smc-page-btn:hover { background: var(--surface-raised); color: var(--text-primary); }
-.smc-page-btn[aria-current="page"] { background: var(--surface-selected); color: var(--text-primary); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line-strong); }
 .smc-page-btn:disabled, .smc-page-btn[aria-disabled="true"] { opacity: var(--opacity-disabled); cursor: not-allowed; pointer-events: none; }
-.smc-page-gap { padding: 0 var(--space-4); color: var(--text-muted); }
 
 /* ---------- Form fields ---------- */
 .smc-field { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
