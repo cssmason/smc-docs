@@ -12,8 +12,12 @@ tags:
   - name: core
     description: >-
       Shared kernel. Zones, network segments, who may see which zones, the audit trail, who is signed in with
-      which roles, how far the subscribers of events are behind, and the data sources with the runs that bring
-      their data in.
+      which roles, how far the subscribers of events are behind, the data sources with the runs that bring
+      their data in, and the asset inventory.
+  - name: workflow
+    description: >-
+      Tasks: who a piece of work is assigned to, when it is due, how far it is. The groups tasks go to, the
+      rules that pick a group and the policy that gives the due date.
 paths:
   /api/v1/zones:
     get:
@@ -2003,6 +2007,929 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/tasks:
+    get:
+      operationId: listTasks
+      description: >-
+        Lists the tasks the caller may see, one page at a time: the tasks of the zones in their data scope, and
+        the tasks assigned to a group they are in. Unfinished tasks by due date when nothing else is asked, so
+        the overdue ones come first. Reading the list is recorded.
+      tags: [workflow]
+      x-smc-permission: workflow:read
+      x-smc-read-audit:
+        targetKind: task
+        ids: /items/*/id
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: state
+          in: query
+          required: false
+          description: Only tasks in these states. Open, in progress and pending confirmation when left out.
+          schema:
+            type: array
+            maxItems: 5
+            items:
+              $ref: "#/components/schemas/TaskState"
+        - name: priority
+          in: query
+          required: false
+          description: Only tasks of these priorities. Given once for each priority.
+          schema:
+            type: array
+            maxItems: 4
+            items:
+              $ref: "#/components/schemas/TaskPriority"
+        - name: zoneId
+          in: query
+          required: false
+          description: Only tasks of these zones. Zones under them are not included unless named too.
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: string
+              format: uuid
+        - name: assigneeGroupId
+          in: query
+          required: false
+          description: Only tasks assigned to these groups.
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              type: string
+              format: uuid
+        - name: isAssignedToMyGroups
+          in: query
+          required: false
+          description: True for the tasks assigned to a group the caller is in.
+          schema:
+            type: boolean
+        - name: isAssignedToMe
+          in: query
+          required: false
+          description: True for the tasks that name the caller as the person who handles them.
+          schema:
+            type: boolean
+        - name: isOverdue
+          in: query
+          required: false
+          description: True for tasks past their due date that are open or in progress, false for the others.
+          schema:
+            type: boolean
+        - name: isEscalationDue
+          in: query
+          required: false
+          description: True for overdue tasks that are also past the days of grace.
+          schema:
+            type: boolean
+        - name: isByDefaultRule
+          in: query
+          required: false
+          description: True for tasks that went to their group because no other assignment rule matched.
+          schema:
+            type: boolean
+        - name: dueBefore
+          in: query
+          required: false
+          description: Only tasks due before this moment.
+          schema:
+            type: string
+            format: date-time
+        - name: dueAfter
+          in: query
+          required: false
+          description: Only tasks due at or after this moment.
+          schema:
+            type: string
+            format: date-time
+        - name: number
+          in: query
+          required: false
+          description: Only the task with this number, such as TK-2026-0042.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 30
+            pattern: "^[A-Za-z0-9-]+$"
+        - name: sort
+          in: query
+          required: false
+          description: The order of the list. By due date, the earliest first, when left out.
+          schema:
+            $ref: "#/components/schemas/TaskSort"
+      responses:
+        "200":
+          description: One page of tasks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createTask
+      description: >-
+        Opens a task by hand: what is to be done, in which zone, on which assets, how urgent. The zone must be in
+        the data scope of the caller and every asset must lie in that zone or under it. The assignment rules
+        decide which group the task goes to and the due policy decides when it is due. Code task.zone-retired
+        answers 409; task.zone-not-found and task.asset-not-found answer 422.
+      tags: [workflow]
+      x-smc-permission: workflow:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewTask"
+      responses:
+        "201":
+          description: The task that was opened
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/tasks/{taskId}:
+    get:
+      operationId: getTask
+      description: >-
+        Gives one task: what is to be done, its assets, why it went to its group and how its due date was worked
+        out. A task the caller may not see answers 404 like one that does not exist (code task.not-found).
+        Reading it is recorded.
+      tags: [workflow]
+      x-smc-permission: workflow:read
+      x-smc-read-audit:
+        targetKind: task
+        ids: /id
+        zone: /zoneId
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+      responses:
+        "200":
+          description: The task
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateTask
+      description: >-
+        Changes what a task says: its title, its description, its assets. The zone of the task must be in the
+        data scope of the caller; a member of the assigned group without that scope answers 403 (code
+        task.zone-scope-required). Code task.finished answers 409; task.asset-not-found answers 422.
+      tags: [workflow]
+      x-smc-permission: workflow:write
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/TaskPatch"
+      responses:
+        "200":
+          description: The task after the change
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/tasks/{taskId}/priority:
+    put:
+      operationId: setTaskPriority
+      description: >-
+        Changes how urgent a task is, with a reason. The due date is worked out again from the day it has been
+        counted from; the task keeps what the due date was before. Needs the zone of the task in the data scope
+        of the caller (code task.zone-scope-required, 403). Codes task.finished and task-priority.unchanged
+        answer 409.
+      tags: [workflow]
+      x-smc-permission: workflow:write
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskPrioritySetting"
+      responses:
+        "200":
+          description: The task with its new priority and due date
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/tasks/{taskId}/assignment:
+    put:
+      operationId: assignTask
+      description: >-
+        Gives a task to another group, with a reason: either the group named, or the group the assignment rules
+        pick now. The person who handled it so far is cleared. Needs the zone of the task in the data scope of
+        the caller (code task.zone-scope-required, 403). A task that waits for confirmation is reviewed first
+        (code task-assignment.pending-confirmation, 409). Codes task.finished, task-assignment.unchanged and
+        task-assignment.group-disabled answer 409; task-assignment.target-invalid and
+        task-assignment.group-not-found answer 422.
+      tags: [workflow]
+      x-smc-permission: workflow:write
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskAssignmentRequest"
+      responses:
+        "200":
+          description: The task with its new group
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/tasks/{taskId}/assignee:
+    put:
+      operationId: setTaskAssignee
+      description: >-
+        Names the person of the assigned group who handles the task. A member of the group may only name
+        themselves (code task-assignee.only-self, 403); a caller with the zone of the task in their data scope
+        may name any member. Code task.finished answers 409; task-assignee.not-in-group answers 422.
+      tags: [workflow]
+      x-smc-permission: workflow:write
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskAssigneeSetting"
+      responses:
+        "200":
+          description: The task with the person named
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+    delete:
+      operationId: clearTaskAssignee
+      description: >-
+        Takes the person off a task; it stays with the group. A member of the group may only take themselves off
+        (code task-assignee.only-self, 403). Code task-assignee.not-found answers 404 when nobody is named;
+        task.finished answers 409.
+      tags: [workflow]
+      x-smc-permission: workflow:write
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: Nobody is named any more
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/tasks/{taskId}/progress-reports:
+    post:
+      operationId: reportTaskProgress
+      description: >-
+        Reports how far a task is: work has started, or the work is done. A task reported as done waits for
+        somebody to confirm it and is not overdue while it waits. Open to the members of the assigned group and
+        to callers with the zone of the task in their data scope. Codes task.finished and
+        task-progress.state-not-allowed answer 409.
+      tags: [workflow]
+      x-smc-permission: workflow:write
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewTaskProgressReport"
+      responses:
+        "200":
+          description: The task in its new state
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/tasks/{taskId}/reviews:
+    post:
+      operationId: reviewTask
+      description: >-
+        Answers a task that was reported as done: confirmed closes it, returned sends it back to in progress
+        with a comment. Needs the zone of the task in the data scope of the caller (code
+        task.zone-scope-required, 403), and the caller must not be the person who reported it as done (code
+        task-review.own-report, 403). Code task-review.not-pending answers 409; task-review.comment-required
+        answers 422.
+      tags: [workflow]
+      x-smc-permission: workflow:write
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewTaskReview"
+      responses:
+        "200":
+          description: The task after the review
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/tasks/{taskId}/cancellation:
+    post:
+      operationId: cancelTask
+      description: >-
+        Cancels a task that should not be done after all, with a reason. A cancelled task is not counted as
+        done. Needs the zone of the task in the data scope of the caller (code task.zone-scope-required, 403).
+        Cancelling a cancelled task changes nothing. Code task.finished answers 409 for a closed task.
+      tags: [workflow]
+      x-smc-permission: workflow:write
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskCancellation"
+      responses:
+        "200":
+          description: The task, cancelled
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/tasks/{taskId}/activities:
+    get:
+      operationId: listTaskActivities
+      description: >-
+        Lists what happened to a task, the newest first: who opened it, every time it changed hands, priority or
+        state, with the reason given, and the comments people left.
+      tags: [workflow]
+      x-smc-permission: workflow:read
+      x-smc-read-audit:
+        targetKind: task
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of activities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskActivityList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/tasks/{taskId}/comments:
+    post:
+      operationId: createTaskComment
+      description: >-
+        Leaves a comment on a task. Open to everybody who may see the task and holds the permission; a comment
+        can also be left on a finished task. Comments are shown as plain text and cannot be changed afterwards.
+      tags: [workflow]
+      x-smc-permission: workflow:write
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewTaskComment"
+      responses:
+        "201":
+          description: The comment, as an activity of the task
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskActivity"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/assignee-groups:
+    get:
+      operationId: listAssigneeGroups
+      description: >-
+        Lists the groups a task may be assigned to, by name. They are groups of the identity provider that an
+        administrator registered here. Groups are not under any zone.
+      tags: [workflow]
+      x-smc-permission: workflow:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: isEnabled
+          in: query
+          required: false
+          description: True for the groups tasks may be assigned to now, false for the disabled ones.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of groups
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssigneeGroupList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createAssigneeGroup
+      description: >-
+        Registers a group of the identity provider as one tasks may be assigned to. Whether the group exists
+        there cannot be checked. Code assignee-group.ref-taken answers 409.
+      tags: [workflow]
+      x-smc-permission: workflow:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewAssigneeGroup"
+      responses:
+        "201":
+          description: The group that was registered
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssigneeGroup"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/assignee-groups/{groupId}:
+    patch:
+      operationId: updateAssigneeGroup
+      description: >-
+        Renames a group or disables it. A disabled group takes no new tasks; the tasks it has stay with it. The
+        built-in group and the group of the default assignment rule cannot be disabled (codes
+        assignee-group.built-in and assignee-group.default-rule-group, 409). Code assignee-group.not-found
+        answers 404.
+      tags: [workflow]
+      x-smc-permission: workflow:admin
+      parameters:
+        - $ref: "#/components/parameters/AssigneeGroupId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/AssigneeGroupPatch"
+      responses:
+        "200":
+          description: The group after the change
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssigneeGroup"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/assignment-rules:
+    get:
+      operationId: listAssignmentRules
+      description: >-
+        Lists the assignment rules in the order they are tried, the default rule last. The first enabled rule a
+        task meets decides its group. Rules are not under any zone.
+      tags: [workflow]
+      x-smc-permission: workflow:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentRuleList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createAssignmentRule
+      description: >-
+        Adds an assignment rule; it is tried after the rules there are and before the default rule. Tasks that
+        exist keep their group. Code assignment-rule.group-disabled answers 409;
+        assignment-rule.condition-empty, assignment-rule.zone-not-found and assignment-rule.group-not-found
+        answer 422.
+      tags: [workflow]
+      x-smc-permission: workflow:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewAssignmentRule"
+      responses:
+        "201":
+          description: The rule that was added
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentRule"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/assignment-rules/{ruleId}:
+    patch:
+      operationId: updateAssignmentRule
+      description: >-
+        Changes an assignment rule: its name, its condition, its group, whether it is tried. Of the default rule
+        only the name and the group can be changed (code assignment-rule.default-rule, 409). Tasks that exist
+        keep their group. Code assignment-rule.not-found answers 404; assignment-rule.group-disabled answers
+        409; assignment-rule.condition-empty, assignment-rule.zone-not-found and
+        assignment-rule.group-not-found answer 422.
+      tags: [workflow]
+      x-smc-permission: workflow:admin
+      parameters:
+        - $ref: "#/components/parameters/AssignmentRuleId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/AssignmentRulePatch"
+      responses:
+        "200":
+          description: The rule after the change
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignmentRule"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+    delete:
+      operationId: deleteAssignmentRule
+      description: >-
+        Removes an assignment rule. The tasks it assigned keep their group. The default rule cannot be removed
+        (code assignment-rule.default-rule, 409). Code assignment-rule.not-found answers 404.
+      tags: [workflow]
+      x-smc-permission: workflow:admin
+      parameters:
+        - $ref: "#/components/parameters/AssignmentRuleId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The rule is gone
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/assignment-rule-order:
+    put:
+      operationId: reorderAssignmentRules
+      description: >-
+        Puts the assignment rules into a new order. The request names every rule but the default one, each once,
+        in the order they are to be tried; the default rule stays last. Code assignment-rule-order.mismatch
+        answers 422 when a rule is missing, named twice or unknown.
+      tags: [workflow]
+      x-smc-permission: workflow:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentRuleOrder"
+      responses:
+        "204":
+          description: The rules are in the new order
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/due-policies:
+    get:
+      operationId: listDuePolicies
+      description: >-
+        Lists the due policy: how many days a task of each priority gets, for every zone and for the zones that
+        have a number of their own. A task gets the smallest number among its zone, the zones above it and the
+        line for every zone. Policies are not under any zone.
+      tags: [workflow]
+      x-smc-permission: workflow:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: zoneId
+          in: query
+          required: false
+          description: Only the lines made for this zone.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of lines
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DuePolicyList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createDuePolicy
+      description: >-
+        Gives a zone a number of days of its own for one priority. It can only be shorter than what the zones
+        above it and the line for every zone give (code due-policy.longer-than-above, 422). Due dates that were
+        worked out before stay as they are. Code due-policy.exists answers 409; due-policy.zone-not-found
+        answers 422.
+      tags: [workflow]
+      x-smc-permission: workflow:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewDuePolicy"
+      responses:
+        "201":
+          description: The line that was added
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DuePolicy"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/due-policies/{policyId}:
+    patch:
+      operationId: updateDuePolicy
+      description: >-
+        Changes the days and the days of grace of one line. A line of a zone can only be shorter than what
+        stands above it (code due-policy.longer-than-above, 422). Due dates that were worked out before stay as
+        they are. Code due-policy.not-found answers 404.
+      tags: [workflow]
+      x-smc-permission: workflow:admin
+      parameters:
+        - $ref: "#/components/parameters/DuePolicyId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/DuePolicyPatch"
+      responses:
+        "200":
+          description: The line after the change
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DuePolicy"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+    delete:
+      operationId: deleteDuePolicy
+      description: >-
+        Removes the line of a zone; its tasks get what stands above it from then on. The four lines for every
+        zone cannot be removed (code due-policy.built-in, 409). Code due-policy.not-found answers 404.
+      tags: [workflow]
+      x-smc-permission: workflow:admin
+      parameters:
+        - $ref: "#/components/parameters/DuePolicyId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The line is gone
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
 components:
   parameters:
     OccurredAfter:
@@ -2117,6 +3044,38 @@ components:
       in: path
       required: true
       description: Identifier of the rule.
+      schema:
+        type: string
+        format: uuid
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      description: Identifier of the task.
+      schema:
+        type: string
+        format: uuid
+    AssigneeGroupId:
+      name: groupId
+      in: path
+      required: true
+      description: Identifier of the group tasks are assigned to.
+      schema:
+        type: string
+        format: uuid
+    AssignmentRuleId:
+      name: ruleId
+      in: path
+      required: true
+      description: Identifier of the assignment rule.
+      schema:
+        type: string
+        format: uuid
+    DuePolicyId:
+      name: policyId
+      in: path
+      required: true
+      description: Identifier of the line of the due policy.
       schema:
         type: string
         format: uuid
@@ -4482,6 +5441,770 @@ components:
           maximum: 10000
         isTotalSizeCapped:
           type: boolean
+    TaskState:
+      type: string
+      enum: [open, in-progress, pending-confirmation, closed, cancelled]
+    TaskPriority:
+      type: string
+      enum: [critical, high, medium, low]
+    TaskSort:
+      type: string
+      enum: [dueAt, "-dueAt", "-createdAt", "-updatedAt"]
+    TaskProgressState:
+      description: in-progress when work has started, pending-confirmation when the work is done.
+      type: string
+      enum: [in-progress, pending-confirmation]
+    TaskReviewOutcome:
+      type: string
+      enum: [confirmed, returned]
+    AssigneeGroupReference:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    AssignmentRuleReference:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    TaskAssignment:
+      description: Who a task is with, and why.
+      type: object
+      required: [group, isByDefaultRule, assignedBy, assignedAt]
+      properties:
+        group:
+          $ref: "#/components/schemas/AssigneeGroupReference"
+        assigneeUser:
+          description: The person of the group who handles the task, by the identifier the platform knows them by.
+          type: string
+        assigneeUserName:
+          type: string
+        rule:
+          description: The assignment rule that picked the group. Left out when a person picked it.
+          $ref: "#/components/schemas/AssignmentRuleReference"
+        isByDefaultRule:
+          description: True when the group was picked because no other rule matched.
+          type: boolean
+        reason:
+          description: The reason the person gave who picked the group. Left out when a rule picked it.
+          type: string
+        assignedBy:
+          description: Who made the assignment, a person or the background job that applied a rule.
+          type: string
+        assignedByName:
+          type: string
+        assignedAt:
+          type: string
+          format: date-time
+    TaskDue:
+      description: When a task is due and how that was worked out.
+      type: object
+      required: [dueAt, countedFromAt, days, graceDays, escalationDueAt, policyId]
+      properties:
+        dueAt:
+          type: string
+          format: date-time
+        countedFromAt:
+          description: The moment the days are counted from.
+          type: string
+          format: date-time
+        days:
+          description: The days the due policy gave, in calendar days.
+          type: integer
+          minimum: 1
+        graceDays:
+          type: integer
+          minimum: 0
+        escalationDueAt:
+          description: The due date plus the days of grace. An unfinished task past it is due for escalation.
+          type: string
+          format: date-time
+        policyId:
+          description: The line of the due policy that gave the days.
+          type: string
+          format: uuid
+        policyZoneId:
+          description: The zone that line is made for. Left out for a line for every zone.
+          type: string
+          format: uuid
+    TaskAsset:
+      description: An asset a task is about, as it was named when it was put on the task.
+      type: object
+      required: [assetId, name]
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        assetType:
+          type: string
+    TaskSummary:
+      type: object
+      required:
+        - id
+        - number
+        - title
+        - state
+        - priority
+        - zoneId
+        - assigneeGroup
+        - isByDefaultRule
+        - dueAt
+        - isOverdue
+        - isEscalationDue
+        - assetCount
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          description: The number people say, such as TK-2026-0042.
+          type: string
+        title:
+          type: string
+        state:
+          type: string
+          x-extensible-enum: [open, in-progress, pending-confirmation, closed, cancelled]
+        priority:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        zoneId:
+          type: string
+          format: uuid
+        assigneeGroup:
+          $ref: "#/components/schemas/AssigneeGroupReference"
+        assigneeUser:
+          type: string
+        assigneeUserName:
+          type: string
+        isByDefaultRule:
+          type: boolean
+        dueAt:
+          type: string
+          format: date-time
+        isOverdue:
+          description: True for a task that is open or in progress and past its due date.
+          type: boolean
+        isEscalationDue:
+          description: True for an overdue task that is also past its days of grace.
+          type: boolean
+        assetCount:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    TaskList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskSummary"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    Task:
+      type: object
+      required:
+        - id
+        - number
+        - title
+        - kind
+        - state
+        - priority
+        - zoneId
+        - assignment
+        - due
+        - assets
+        - isOverdue
+        - isEscalationDue
+        - isInScope
+        - createdBy
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        kind:
+          description: manual for a task a person opened.
+          type: string
+          x-extensible-enum: [manual]
+        state:
+          type: string
+          x-extensible-enum: [open, in-progress, pending-confirmation, closed, cancelled]
+        priority:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        zoneId:
+          type: string
+          format: uuid
+        assignment:
+          $ref: "#/components/schemas/TaskAssignment"
+        due:
+          $ref: "#/components/schemas/TaskDue"
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskAsset"
+        isOverdue:
+          type: boolean
+        isEscalationDue:
+          type: boolean
+        isInScope:
+          description: >-
+            True when the zone of the task is in the data scope of the caller. False for a caller who sees the
+            task only because it is assigned to a group they are in.
+          type: boolean
+        reportedDoneBy:
+          description: Who last reported the task as done. Only present while it waits for confirmation.
+          type: string
+        reportedDoneByName:
+          type: string
+        closedAt:
+          type: string
+          format: date-time
+        closeReason:
+          type: string
+          x-extensible-enum: [completed, cancelled]
+        createdBy:
+          type: string
+        createdByName:
+          type: string
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    NewTask:
+      type: object
+      additionalProperties: false
+      required: [title, zoneId, priority]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        zoneId:
+          type: string
+          format: uuid
+        priority:
+          $ref: "#/components/schemas/TaskPriority"
+        assetIds:
+          description: The assets the task is about. Each must lie in the zone of the task or under it.
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+    TaskPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: [string, "null"]
+          minLength: 1
+          maxLength: 4000
+        assetIds:
+          description: The whole list of assets the task is about from now on. An empty list takes them all off.
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+    TaskPrioritySetting:
+      type: object
+      additionalProperties: false
+      required: [priority, reason]
+      properties:
+        priority:
+          $ref: "#/components/schemas/TaskPriority"
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    TaskAssignmentRequest:
+      description: Give exactly one of assigneeGroupId and isByRules.
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        assigneeGroupId:
+          description: The group the task goes to.
+          type: string
+          format: uuid
+        isByRules:
+          description: True to let the assignment rules pick the group as they stand now.
+          type: boolean
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    TaskAssigneeSetting:
+      type: object
+      additionalProperties: false
+      required: [subject]
+      properties:
+        subject:
+          description: The person, by the identifier the platform knows them by.
+          type: string
+          minLength: 1
+          maxLength: 255
+    NewTaskProgressReport:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state:
+          $ref: "#/components/schemas/TaskProgressState"
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    NewTaskReview:
+      type: object
+      additionalProperties: false
+      required: [outcome]
+      properties:
+        outcome:
+          $ref: "#/components/schemas/TaskReviewOutcome"
+        comment:
+          description: What is still missing. Needed when the outcome is returned.
+          type: string
+          minLength: 1
+          maxLength: 2000
+    TaskCancellation:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    NewTaskComment:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+    TaskActivityDetails:
+      description: What an activity changed. Only the properties that fit its kind are present.
+      type: object
+      properties:
+        fromState:
+          type: string
+        toState:
+          type: string
+        fromGroup:
+          $ref: "#/components/schemas/AssigneeGroupReference"
+        toGroup:
+          $ref: "#/components/schemas/AssigneeGroupReference"
+        rule:
+          $ref: "#/components/schemas/AssignmentRuleReference"
+        isByDefaultRule:
+          type: boolean
+        assigneeUser:
+          type: string
+        assigneeUserName:
+          type: string
+        fromPriority:
+          type: string
+        toPriority:
+          type: string
+        fromDueAt:
+          type: string
+          format: date-time
+        toDueAt:
+          type: string
+          format: date-time
+        outcome:
+          type: string
+          x-extensible-enum: [confirmed, returned]
+    TaskActivity:
+      type: object
+      required: [id, kind, actor, occurredAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          x-extensible-enum:
+            - opened
+            - comment
+            - assigned
+            - assignee-set
+            - assignee-cleared
+            - priority-changed
+            - progress-reported
+            - reviewed
+            - cancelled
+            - changed
+            - asset-replaced
+        actor:
+          description: Who did it, a person or a background job.
+          type: string
+        actorName:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+        body:
+          description: The comment, or the reason given.
+          type: string
+        details:
+          $ref: "#/components/schemas/TaskActivityDetails"
+    TaskActivityList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskActivity"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    AssigneeGroup:
+      type: object
+      required: [id, name, isEnabled, isBuiltIn, knownMemberCount, version, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        groupRef:
+          description: The group as the identity provider names it. Left out for the built-in group.
+          type: string
+        name:
+          description: The name shown in SMC.
+          type: string
+        isEnabled:
+          description: False for a group that takes no new tasks.
+          type: boolean
+        isBuiltIn:
+          description: >-
+            True for the group that comes with SMC and has no members: the place tasks wait until somebody gives
+            them to a real group. It cannot be disabled.
+          type: boolean
+        knownMemberCount:
+          description: How many people who have signed in were in the group when they last did.
+          type: integer
+          minimum: 0
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    AssigneeGroupList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssigneeGroup"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    NewAssigneeGroup:
+      type: object
+      additionalProperties: false
+      required: [groupRef, name]
+      properties:
+        groupRef:
+          description: The group as the identity provider names it, exactly.
+          type: string
+          minLength: 1
+          maxLength: 255
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+    AssigneeGroupPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        isEnabled:
+          type: boolean
+    AssignmentRuleConditionInput:
+      description: >-
+        When a rule applies to a task. Every part that is given must hold; a part holds when one of its values
+        fits. A rule that is not the default rule needs at least one part.
+      type: object
+      additionalProperties: false
+      properties:
+        zoneIds:
+          description: The zone of the task is one of these zones or lies under one of them.
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+        assetTypes:
+          description: The task has assets and every one of them is of one of these types.
+          type: array
+          minItems: 1
+          maxItems: 15
+          items:
+            $ref: "#/components/schemas/AssetType"
+        ownerUnits:
+          description: >-
+            The task has assets and every one of them belongs to one of these units. Width and case are ignored.
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+    AssignmentRuleCondition:
+      type: object
+      properties:
+        zoneIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        assetTypes:
+          type: array
+          items:
+            type: string
+        ownerUnits:
+          type: array
+          items:
+            type: string
+    AssignmentRule:
+      type: object
+      required: [id, position, name, isDefault, isEnabled, hasProblem, condition, assigneeGroup, version, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        position:
+          description: The place of the rule in the order the rules are tried, from 1.
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        isDefault:
+          description: True for the rule that takes every task no other rule matched.
+          type: boolean
+        isEnabled:
+          type: boolean
+        hasProblem:
+          description: True when the group of the rule is disabled. Such a rule is skipped.
+          type: boolean
+        condition:
+          $ref: "#/components/schemas/AssignmentRuleCondition"
+        assigneeGroup:
+          $ref: "#/components/schemas/AssigneeGroupReference"
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    AssignmentRuleList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentRule"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    NewAssignmentRule:
+      type: object
+      additionalProperties: false
+      required: [name, condition, assigneeGroupId]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        condition:
+          $ref: "#/components/schemas/AssignmentRuleConditionInput"
+        assigneeGroupId:
+          type: string
+          format: uuid
+        isEnabled:
+          description: True when left out.
+          type: boolean
+    AssignmentRulePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        condition:
+          description: The whole condition from now on.
+          $ref: "#/components/schemas/AssignmentRuleConditionInput"
+        assigneeGroupId:
+          type: string
+          format: uuid
+        isEnabled:
+          type: boolean
+    AssignmentRuleOrder:
+      type: object
+      additionalProperties: false
+      required: [ruleIds]
+      properties:
+        ruleIds:
+          description: Every rule but the default one, in the order they are to be tried.
+          type: array
+          maxItems: 500
+          items:
+            type: string
+            format: uuid
+    DuePolicy:
+      description: One line of the due policy.
+      type: object
+      required: [id, priority, days, graceDays, isBuiltIn, isEffective, version, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        priority:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        zoneId:
+          description: >-
+            The zone the line is made for; it also holds for the zones under it. Left out for every zone.
+          type: string
+          format: uuid
+        days:
+          description: Calendar days from the moment the task is counted from.
+          type: integer
+          minimum: 1
+        graceDays:
+          description: Days after the due date before the task is due for escalation.
+          type: integer
+          minimum: 0
+        isBuiltIn:
+          description: True for the four lines for every zone. They can be changed but not removed.
+          type: boolean
+        isEffective:
+          description: False when a line above gives fewer days, so that this line never decides.
+          type: boolean
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    DuePolicyList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DuePolicy"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    NewDuePolicy:
+      type: object
+      additionalProperties: false
+      required: [priority, zoneId, days]
+      properties:
+        priority:
+          $ref: "#/components/schemas/TaskPriority"
+        zoneId:
+          type: string
+          format: uuid
+        days:
+          type: integer
+          minimum: 1
+          maximum: 3650
+        graceDays:
+          description: 0 when left out.
+          type: integer
+          minimum: 0
+          maximum: 365
+    DuePolicyPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        days:
+          type: integer
+          minimum: 1
+          maximum: 3650
+        graceDays:
+          type: integer
+          minimum: 0
+          maximum: 365
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)

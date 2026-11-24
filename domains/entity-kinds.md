@@ -25,5 +25,9 @@
 | `asset` | 資產 | `core` | `/assets/{id}` | FEAT-0007（草稿） |
 | `asset-classification-rule` | 把來源的寫法轉成類型或作業系統家族的規則 | `core` | | FEAT-0007（草稿） |
 | `asset-merge-candidate` | 可能是同一台的一對資產 | `core` | | FEAT-0008（草稿） |
+| `task` | 任務 | `workflow` | `/tasks/{id}` | FEAT-0009（草稿） |
+| `assignee-group` | 可以被指派任務的群組 | `workflow` | | FEAT-0009（草稿） |
+| `assignment-rule` | 指派規則 | `workflow` | | FEAT-0009（草稿） |
+| `due-policy` | 期限政策的一列 | `workflow` | | FEAT-0009（草稿） |
 
-先保留、還沒有規格的三個代碼：`control`（控制項）、`exception-request`（例外）、`task`（任務）。它們和資產、發現是有自己頁面的五種實體（MODEL-C04），各自的規格會把那一列加進表裡；在那之前契約和事件用到它們，檢查會擋下。
+先保留、還沒有規格的兩個代碼：`control`（控制項）、`exception-request`（例外）。它們和資產、發現、任務是有自己頁面的五種實體（MODEL-C04），各自的規格會把那一列加進表裡；在那之前契約和事件用到它們，檢查會擋下。
