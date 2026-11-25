@@ -24,7 +24,9 @@ tags:
       that somebody else approves, the zones a control is in force in and the values each zone sets. The
       frameworks controls are mapped to, with their requirements. The configurations devices are evaluated
       from, the platforms they are read as, and what evaluation found for each device and control. The runs of
-      evaluation, and the trial that says what a change would find before it is approved.
+      evaluation, and the trial that says what a change would find before it is approved. The compliance rate:
+      how many of the results that count pass, for everything a caller sees and for each zone, control,
+      framework and requirement.
   - name: report
     description: >-
       The overview a person sees first: which widgets it shows and in what order, for one person and as the
@@ -4550,78 +4552,16 @@ paths:
           description: The order of the list. The most severe control first when left out.
           schema:
             $ref: "#/components/schemas/EvaluationResultSort"
-        - name: controlId
-          in: query
-          required: false
-          description: Only the results of this control.
-          schema:
-            type: string
-            format: uuid
-        - name: assetId
-          in: query
-          required: false
-          description: Only the results of this device.
-          schema:
-            type: string
-            format: uuid
-        - name: outcome
-          in: query
-          required: false
-          description: Only results with these outcomes. Given once for each outcome.
-          schema:
-            type: array
-            maxItems: 3
-            items:
-              $ref: "#/components/schemas/EvaluationOutcome"
-        - name: errorReason
-          in: query
-          required: false
-          description: Only results that could not be evaluated for these reasons. Given once for each reason.
-          schema:
-            type: array
-            maxItems: 4
-            items:
-              $ref: "#/components/schemas/EvaluationErrorReason"
-        - name: ruleType
-          in: query
-          required: false
-          description: Only results of controls of these rule types. Given once for each type.
-          schema:
-            type: array
-            maxItems: 3
-            items:
-              $ref: "#/components/schemas/ControlRuleType"
-        - name: severity
-          in: query
-          required: false
-          description: Only results of controls of these severities. Given once for each severity.
-          schema:
-            type: array
-            maxItems: 4
-            items:
-              $ref: "#/components/schemas/ControlSeverity"
-        - name: isObserved
-          in: query
-          required: false
-          description: True for results of controls that only observe, false for results that count.
-          schema:
-            type: boolean
-        - name: isStale
-          in: query
-          required: false
-          description: True for results that rest on a configuration no longer fresh, false for the others.
-          schema:
-            type: boolean
-        - name: zoneId
-          in: query
-          required: false
-          description: Only devices of these zones. Zones under them are not included unless named too.
-          schema:
-            type: array
-            maxItems: 100
-            items:
-              type: string
-              format: uuid
+        - $ref: "#/components/parameters/EvaluationResultControlIdFilter"
+        - $ref: "#/components/parameters/EvaluationResultAssetIdFilter"
+        - $ref: "#/components/parameters/EvaluationResultOutcomeFilter"
+        - $ref: "#/components/parameters/EvaluationResultErrorReasonFilter"
+        - $ref: "#/components/parameters/EvaluationResultRuleTypeFilter"
+        - $ref: "#/components/parameters/EvaluationResultSeverityFilter"
+        - $ref: "#/components/parameters/EvaluationResultIsObservedFilter"
+        - $ref: "#/components/parameters/EvaluationResultIsStaleFilter"
+        - $ref: "#/components/parameters/EvaluationResultFrameworkIdFilter"
+        - $ref: "#/components/parameters/EvaluationResultZoneIdFilter"
         - $ref: "#/components/parameters/WithinZoneId"
         - $ref: "#/components/parameters/ZoneEnvironmentFilter"
         - $ref: "#/components/parameters/ZoneCloudProviderFilter"
@@ -4900,6 +4840,178 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/v1/evaluation-result-counts:
+    get:
+      operationId: countEvaluationResults
+      description: >-
+        Counts what evaluation found for the devices in the data scope of the caller, with the parameters the
+        list of results takes: the results counted are the ones that list gives. The total is exact, however
+        many there are. With groupBy the count of each group comes with it, the largest first. Nothing of a
+        result is given, so a count is not recorded as a read.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-count-of: listEvaluationResults
+      parameters:
+        - $ref: "#/components/parameters/EvaluationResultControlIdFilter"
+        - $ref: "#/components/parameters/EvaluationResultAssetIdFilter"
+        - $ref: "#/components/parameters/EvaluationResultOutcomeFilter"
+        - $ref: "#/components/parameters/EvaluationResultErrorReasonFilter"
+        - $ref: "#/components/parameters/EvaluationResultRuleTypeFilter"
+        - $ref: "#/components/parameters/EvaluationResultSeverityFilter"
+        - $ref: "#/components/parameters/EvaluationResultIsObservedFilter"
+        - $ref: "#/components/parameters/EvaluationResultIsStaleFilter"
+        - $ref: "#/components/parameters/EvaluationResultFrameworkIdFilter"
+        - $ref: "#/components/parameters/EvaluationResultZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - name: groupBy
+          in: query
+          required: false
+          description: >-
+            Also count each group of this kind. A zone counts the results of the zone itself, without the zones
+            under it.
+          schema:
+            $ref: "#/components/schemas/EvaluationResultCountGroupBy"
+        - $ref: "#/components/parameters/GroupLimit"
+      responses:
+        "200":
+          description: How many results match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/compliance-rates:
+    get:
+      operationId: listComplianceRates
+      description: >-
+        Lists the compliance rate of each group of one kind, over the results getComplianceRate counts with
+        the same parameters: zones, controls, rule types, severities, frameworks, or the requirements of one
+        framework. The group with the lowest rate comes first unless another order is asked for; groups with
+        nothing evaluated come last. A group is listed when the caller sees at least one result of it. A zone
+        stands for its own devices, without the zones under it. A result counts for every framework and
+        every requirement its control is mapped to, a requirement taking in the requirements under it, so
+        the groups of those two kinds overlap. Grouping by requirement needs frameworkId; code
+        compliance-rate.framework-required answers 422 without it.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      parameters:
+        - name: groupBy
+          in: query
+          required: true
+          description: What the groups are.
+          schema:
+            $ref: "#/components/schemas/ComplianceRateGroupBy"
+        - name: sort
+          in: query
+          required: false
+          description: The order of the groups. The lowest rate first when left out.
+          schema:
+            $ref: "#/components/schemas/ComplianceRateSort"
+        - $ref: "#/components/parameters/ComplianceRateControlIdFilter"
+        - $ref: "#/components/parameters/EvaluationResultRuleTypeFilter"
+        - $ref: "#/components/parameters/EvaluationResultSeverityFilter"
+        - $ref: "#/components/parameters/EvaluationResultFrameworkIdFilter"
+        - $ref: "#/components/parameters/ComplianceRateRequirementIdFilter"
+        - $ref: "#/components/parameters/EvaluationResultZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of groups
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceRateList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/compliance-rates/overall:
+    get:
+      operationId: getComplianceRate
+      description: >-
+        Says how the devices in the data scope of the caller stand against the controls: of the results that
+        count, how many pass and how many fail. The compliance rate is the first out of the two together.
+        Results that could not be evaluated, and results of controls that only observe, are outside the rate
+        and counted beside it. The parameters narrow the results looked at. Only counts are given, so reading
+        them is not recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-rate-groups: listComplianceRates
+      parameters:
+        - $ref: "#/components/parameters/ComplianceRateControlIdFilter"
+        - $ref: "#/components/parameters/EvaluationResultRuleTypeFilter"
+        - $ref: "#/components/parameters/EvaluationResultSeverityFilter"
+        - $ref: "#/components/parameters/EvaluationResultFrameworkIdFilter"
+        - $ref: "#/components/parameters/ComplianceRateRequirementIdFilter"
+        - $ref: "#/components/parameters/EvaluationResultZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: The counts the rate is made of
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceRate"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/zone-compliance-rates:
+    get:
+      operationId: listZoneComplianceRates
+      description: >-
+        Lists the zones right under one zone, or the zones at the top of the tree, by name, each with the
+        compliance rate of its devices and of the devices of every zone under it, whole and for each rule
+        type. Only what is in the data scope of the caller is counted. A zone above the scope is listed by
+        name, with the numbers of the zones the caller has under it; a zone the caller sees nothing under is
+        not listed. When the zone asked for has results of its own, it comes first as a row for those
+        alone. The parameters narrow the results as they do for getComplianceRate. A zone that does not
+        exist, or that the caller does not see, has no zones under it.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      parameters:
+        - name: parentZoneId
+          in: query
+          required: false
+          description: The zone whose zones are listed. The zones at the top of the tree when left out.
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/ComplianceRateControlIdFilter"
+        - $ref: "#/components/parameters/EvaluationResultRuleTypeFilter"
+        - $ref: "#/components/parameters/EvaluationResultSeverityFilter"
+        - $ref: "#/components/parameters/EvaluationResultFrameworkIdFilter"
+        - $ref: "#/components/parameters/ComplianceRateRequirementIdFilter"
+        - $ref: "#/components/parameters/EvaluationResultZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of zones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneComplianceRateList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   parameters:
     OccurredAfter:
@@ -5299,6 +5411,122 @@ components:
       schema:
         type: string
         format: uuid
+    EvaluationResultControlIdFilter:
+      name: controlId
+      in: query
+      required: false
+      description: Only the results of this control.
+      schema:
+        type: string
+        format: uuid
+    EvaluationResultAssetIdFilter:
+      name: assetId
+      in: query
+      required: false
+      description: Only the results of this device.
+      schema:
+        type: string
+        format: uuid
+    EvaluationResultOutcomeFilter:
+      name: outcome
+      in: query
+      required: false
+      description: Only results with these outcomes. Given once for each outcome.
+      schema:
+        type: array
+        maxItems: 3
+        items:
+          $ref: "#/components/schemas/EvaluationOutcome"
+    EvaluationResultErrorReasonFilter:
+      name: errorReason
+      in: query
+      required: false
+      description: Only results that could not be evaluated for these reasons. Given once for each reason.
+      schema:
+        type: array
+        maxItems: 5
+        items:
+          $ref: "#/components/schemas/EvaluationErrorReason"
+    EvaluationResultRuleTypeFilter:
+      name: ruleType
+      in: query
+      required: false
+      description: Only results of controls of these rule types. Given once for each type.
+      schema:
+        type: array
+        maxItems: 3
+        items:
+          $ref: "#/components/schemas/ControlRuleType"
+    EvaluationResultSeverityFilter:
+      name: severity
+      in: query
+      required: false
+      description: Only results of controls of these severities. Given once for each severity.
+      schema:
+        type: array
+        maxItems: 4
+        items:
+          $ref: "#/components/schemas/ControlSeverity"
+    EvaluationResultIsObservedFilter:
+      name: isObserved
+      in: query
+      required: false
+      description: True for results of controls that only observe, false for results that count.
+      schema:
+        type: boolean
+    EvaluationResultIsStaleFilter:
+      name: isStale
+      in: query
+      required: false
+      description: True for results that rest on a configuration no longer fresh, false for the others.
+      schema:
+        type: boolean
+    EvaluationResultFrameworkIdFilter:
+      name: frameworkId
+      in: query
+      required: false
+      description: >-
+        Only results of controls mapped to a requirement of this framework. A framework that does not exist
+        narrows the result to nothing.
+      schema:
+        type: string
+        format: uuid
+    EvaluationResultZoneIdFilter:
+      name: zoneId
+      in: query
+      required: false
+      description: Only devices of these zones. Zones under them are not included unless named too.
+      schema:
+        type: array
+        maxItems: 100
+        items:
+          type: string
+          format: uuid
+    ComplianceRateControlIdFilter:
+      name: controlId
+      in: query
+      required: false
+      description: Only the results of these controls. Given once for each control.
+      schema:
+        type: array
+        maxItems: 50
+        items:
+          type: string
+          format: uuid
+    ComplianceRateRequirementIdFilter:
+      name: requirementId
+      in: query
+      required: false
+      description: >-
+        Only results of controls mapped to one of these requirements or to a requirement under one of them.
+        Given once for each requirement. When the rates are grouped by requirement, the groups are the
+        requirements named here.
+      schema:
+        type: array
+        maxItems: 50
+        items:
+          type: string
+          format: uuid
     IfMatch:
       name: If-Match
       in: header
@@ -8510,11 +8738,17 @@ components:
       properties:
         key:
           description: >-
-            What the items of the group have in common, a code or the identifier of a zone or of an assignee
-            group. Left out for the group of items that have no value, such as assets without a type.
+            What the items of the group have in common, a code or the identifier of a zone, of an assignee
+            group or of a control. Left out for the group of items that have no value, such as assets without
+            a type.
           type: string
         name:
-          description: The name of the zone or of the assignee group, when the caller may see it. Left out for a code.
+          description: >-
+            The name of the zone, of the assignee group or of the control, when the caller may see it. Left out
+            for a code.
+          type: string
+        code:
+          description: The code of the control, for a group that is a control.
           type: string
         count:
           type: integer
@@ -8543,7 +8777,9 @@ components:
           type: string
           format: date-time
     WidgetKind:
-      description: The kinds of widget an overview may show. What each one counts is in domains/widgets.md.
+      description: >-
+        The kinds of widget an overview may show. What each one counts is in domains/widgets.md. Most show a
+        count; compliance-rate shows a rate.
       type: string
       enum:
         - assets
@@ -8558,6 +8794,9 @@ components:
         - my-tasks-open
         - my-tasks-due-soon
         - my-tasks-overdue
+        - compliance-rate
+        - evaluation-results-failing
+        - evaluation-results-unevaluated
     WidgetBreakdown:
       description: What a widget may split its number by.
       type: string
@@ -8567,6 +8806,11 @@ components:
         - assignee-group
         - priority
         - state
+        - rule-type
+        - severity
+        - control
+        - framework
+        - error-reason
     DashboardWidgetInput:
       type: object
       additionalProperties: false
@@ -8610,6 +8854,9 @@ components:
             - my-tasks-open
             - my-tasks-due-soon
             - my-tasks-overdue
+            - compliance-rate
+            - evaluation-results-failing
+            - evaluation-results-unevaluated
         breakdown:
           type: string
           x-extensible-enum:
@@ -8618,6 +8865,11 @@ components:
             - assignee-group
             - priority
             - state
+            - rule-type
+            - severity
+            - control
+            - framework
+            - error-reason
     Dashboard:
       type: object
       required:
@@ -11180,6 +11432,213 @@ components:
           maximum: 10000
         isTotalSizeCapped:
           type: boolean
+    EvaluationResultCountGroupBy:
+      type: string
+      enum:
+        - severity
+        - rule-type
+        - zone
+        - control
+        - outcome
+        - error-reason
+    ComplianceRateGroupBy:
+      description: >-
+        What the compliance rate is given for. A zone stands for its own devices. Frameworks and requirements
+        overlap: a result counts for each one its control is mapped to.
+      type: string
+      enum:
+        - zone
+        - control
+        - rule-type
+        - severity
+        - framework
+        - requirement
+    ComplianceRateSort:
+      description: >-
+        rate puts the lowest rate first, groups with nothing evaluated last, and among equal rates the group
+        with more fails. -failCount puts the most fails first, and among equal counts the lower rate.
+      type: string
+      enum: [rate, "-failCount"]
+    ComplianceCounts:
+      description: >-
+        How a set of results stands. The compliance rate is passCount out of passCount and failCount together;
+        there is no rate when both are 0. The other four counts are outside the rate.
+      type: object
+      required:
+        - passCount
+        - failCount
+        - errorCount
+        - observedPassCount
+        - observedFailCount
+        - observedErrorCount
+      properties:
+        passCount:
+          description: Results that pass, of controls whose results count.
+          type: integer
+          minimum: 0
+        failCount:
+          description: Results that fail, of controls whose results count.
+          type: integer
+          minimum: 0
+        errorCount:
+          description: Results that could not be evaluated, of controls whose results count.
+          type: integer
+          minimum: 0
+        observedPassCount:
+          description: Results that pass, of controls that only observe.
+          type: integer
+          minimum: 0
+        observedFailCount:
+          description: Results that would fail, of controls that only observe.
+          type: integer
+          minimum: 0
+        observedErrorCount:
+          description: Results that could not be evaluated, of controls that only observe.
+          type: integer
+          minimum: 0
+    ComplianceRate:
+      type: object
+      required:
+        - counts
+        - hasAny
+        - countedAt
+      properties:
+        counts:
+          $ref: "#/components/schemas/ComplianceCounts"
+        hasAny:
+          description: >-
+            False when the caller sees no result at all in the zones the request asks for, whatever its other
+            conditions are.
+          type: boolean
+        countedAt:
+          type: string
+          format: date-time
+        sources:
+          $ref: "#/components/schemas/CountSources"
+    ComplianceRateGroup:
+      type: object
+      required:
+        - key
+        - counts
+      properties:
+        key:
+          description: >-
+            The identifier of the zone, control, framework or requirement, or the code of the rule type or
+            severity.
+          type: string
+        code:
+          description: The code of the control, framework or requirement. Left out for the other kinds.
+          type: string
+        name:
+          description: >-
+            The name of the zone, control or framework, or the title of the requirement when it has one. Left
+            out for a type or severity.
+          type: string
+        ruleType:
+          description: For a control, its rule type.
+          type: string
+          x-extensible-enum: [fw, acl, cfg]
+        severity:
+          description: For a control, its severity.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        counts:
+          $ref: "#/components/schemas/ComplianceCounts"
+    ComplianceRateList:
+      type: object
+      required:
+        - items
+        - totalSize
+        - isTotalSizeCapped
+        - countedAt
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComplianceRateGroup"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+        countedAt:
+          type: string
+          format: date-time
+    ZoneComplianceRateCell:
+      type: object
+      required:
+        - ruleType
+        - counts
+      properties:
+        ruleType:
+          type: string
+          x-extensible-enum: [fw, acl, cfg]
+        counts:
+          $ref: "#/components/schemas/ComplianceCounts"
+    ZoneComplianceRate:
+      type: object
+      required:
+        - zoneId
+        - name
+        - isInScope
+        - isSelf
+        - childCount
+        - counts
+        - byRuleType
+      properties:
+        zoneId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        parentId:
+          type: string
+          format: uuid
+        isInScope:
+          description: False for a zone above the data scope of the caller, which is known by name only.
+          type: boolean
+        isSelf:
+          description: >-
+            True for the row of the zone that was asked for: the counts are those of its own devices, without
+            the zones under it.
+          type: boolean
+        childCount:
+          description: How many zones right under it would be listed for it. 0 for the row of the zone itself.
+          type: integer
+          minimum: 0
+        counts:
+          $ref: "#/components/schemas/ComplianceCounts"
+        byRuleType:
+          description: The same counts for each rule type that has a result, the types in a fixed order.
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneComplianceRateCell"
+    ZoneComplianceRateList:
+      type: object
+      required:
+        - items
+        - totalSize
+        - isTotalSizeCapped
+        - countedAt
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneComplianceRate"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+        countedAt:
+          type: string
+          format: date-time
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)

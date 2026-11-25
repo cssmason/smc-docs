@@ -426,6 +426,45 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { \$ref: '#/components/schemas/CountResult' } } } }
         "401": $problem
         "403": $problem
+  /api/v1/selftest-item-rate:
+    get:
+      operationId: getSelftestItemRate
+      description: selftest
+      tags: [$mod]
+      x-smc-permission: $mod:read
+      x-smc-rate-groups: listSelftestItemRates
+      parameters:
+        - { name: scope, in: query, required: false, schema: { type: string, maxLength: 50 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { passCount: { type: integer } } } } } }
+        "401": $problem
+        "403": $problem
+  /api/v1/selftest-item-rates:
+    get:
+      operationId: listSelftestItemRates
+      description: selftest
+      tags: [$mod]
+      x-smc-permission: $mod:read
+      parameters:
+        - { name: pageSize, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: pageToken, in: query, required: false, schema: { type: string } }
+        - { name: groupBy, in: query, required: true, schema: { \$ref: '#/components/schemas/SelftestKind' } }
+        - { name: scope, in: query, required: false, schema: { type: string, maxLength: 50 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, totalSize, isTotalSizeCapped]
+                properties:
+                  items: { type: array, items: { type: object, properties: { id: { type: string } } } }
+                  nextPageToken: { type: string }
+                  totalSize: { type: integer, minimum: 0, maximum: 10000 }
+                  isTotalSizeCapped: { type: boolean }
+        "401": $problem
+        "403": $problem
   /api/v1/selftest-hooks:
     post:
       operationId: receiveSelftestHook
@@ -469,6 +508,11 @@ YAML
     refused "的權限不一樣" "權限和清單不同的筆數操作"
     edit 's/    SelftestWidget: /    WidgetKind: /'
     refused "小工具「selftest-widget」不在" "契約有、清單沒有的小工具"
+    # a rate and the list that splits it look at the same things: same conditions, same permission
+    edit '/operationId: listSelftestItemRates/,/responses:/{/name: scope,/d;}'
+    refused "的條件「scope」listSelftestItemRates 不收" "分開看時少收一個條件的比率操作"
+    edit "/operationId: getSelftestItemRate/,/x-smc-rate-groups/{s/x-smc-permission: $mod:read/x-smc-permission: $mod:write/;}"
+    refused "看得到比率的人" "權限和分開看的清單不同的比率操作"
   fi
 
   # contracts/conventions.md: problem shape, pagination of list operations, closed request bodies
