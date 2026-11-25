@@ -1,0 +1,26 @@
+== the scope as a set to join with (condition in the query)
+query  zones | query, set          
+list   1     | 1404 tps 0.712 ms   
+list   20    | 1213 tps 0.825 ms   
+list   200   | 1199 tps 0.834 ms   
+type   1     | 312 tps 3.208 ms    
+type   20    | 865 tps 1.155 ms    
+type   200   | 1033 tps 0.968 ms   
+count  1     | 364 tps 2.750 ms    
+count  20    | 50 tps 19.880 ms    
+count  200   | 335 tps 2.982 ms    
+like   1     | 1631 tps 0.613 ms   
+like   20    | 176 tps 5.693 ms    
+like   200   | 172 tps 5.830 ms    
+== the cost of setting the scope itself (BEGIN, SET LOCAL ROLE, set_config, SELECT 1, COMMIT)
+zones 1    5144 tps 0.194 ms
+zones 20   5330 tps 0.188 ms
+zones 200  5438 tps 0.184 ms
+== a view owned by the owner over the table with the policy (what another module reads)
+without FORCE, 20 zones in scope: rows the view returns = 2000000 (in scope: 70688)
+with FORCE, 20 zones in scope:    rows the view returns = 70688
+with FORCE, no scope set:         rows the view returns = 0
+with FORCE, the owner itself, no scope set (a migration): rows = 0
+with FORCE, the owner turns it off inside its transaction: rows = 2000000
+view with FORCE: list  2668 tps 0.375 ms (20 zones)  2766 tps 0.362 ms (200 zones)
+view with FORCE: like  158 tps 6.344 ms (20 zones)  17 tps 60.517 ms (200 zones)

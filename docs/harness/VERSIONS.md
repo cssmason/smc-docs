@@ -48,5 +48,5 @@ harness-v1 建置與驗證（Phase 3，2026-10-11）時實際使用的版本。�
 
 | 項目 | 版本 |
 |---|---|
-| Spectral CLI | 6.17.0（`scripts/check.sh` 以 npx 固定版本執行） |
+| Spectral CLI | 6.17.0。整棵相依樹（242 個套件）連同雜湊鎖在 `tools/spectral/package-lock.json`，`scripts/check.sh` 用 `npm ci --ignore-scripts` 安裝到 repo 以外的快取 |
 | oasdiff | 1.33.0 |
