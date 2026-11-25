@@ -23,7 +23,8 @@ tags:
       The standard devices are held to. The controls of the rule library and their versions, the changes to them
       that somebody else approves, the zones a control is in force in and the values each zone sets. The
       frameworks controls are mapped to, with their requirements. The configurations devices are evaluated
-      from, the platforms they are read as, and what evaluation found for each device and control.
+      from, the platforms they are read as, and what evaluation found for each device and control. The runs of
+      evaluation, and the trial that says what a change would find before it is approved.
   - name: report
     description: >-
       The overview a person sees first: which widgets it shows and in what order, for one person and as the
@@ -3587,8 +3588,9 @@ paths:
     post:
       operationId: submitControlChange
       description: >-
-        Hands a draft in for approval. The content is checked again against what holds at that moment. Only
-        the author may: code control-change.not-author answers 403, and so does
+        Hands a draft in for approval. The content is checked again against what holds at that moment. A
+        trial of the change starts by itself, so that whoever decides sees what it would find. Only the
+        author may: code control-change.not-author answers 403, and so does
         control-change.zone-scope-required when a zone of the change is no longer in their data scope. Codes
         control-change.not-draft, control-change.stale, control-change.pending-exists, control.code-taken and
         control.retired answer 409; control-change.no-change and control-change.content-invalid answer 422.
@@ -4413,6 +4415,12 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: isStale
+          in: query
+          required: false
+          description: True for snapshots taken longer ago than a configuration stays fresh, false for the others.
+          schema:
+            type: boolean
         - name: zoneId
           in: query
           required: false
@@ -4598,6 +4606,12 @@ paths:
           description: True for results of controls that only observe, false for results that count.
           schema:
             type: boolean
+        - name: isStale
+          in: query
+          required: false
+          description: True for results that rest on a configuration no longer fresh, false for the others.
+          schema:
+            type: boolean
         - name: zoneId
           in: query
           required: false
@@ -4688,6 +4702,204 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/Unprocessable"
+  /api/v1/evaluation-runs:
+    get:
+      operationId: listEvaluationRuns
+      description: >-
+        Lists the evaluation runs, the one started last first: why each ran, how many devices it took and what
+        came of them. A run names devices and zones by identifier only.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: trigger
+          in: query
+          required: false
+          description: Only runs started for these reasons. Given once for each reason.
+          schema:
+            type: array
+            maxItems: 6
+            items:
+              $ref: "#/components/schemas/EvaluationRunTrigger"
+        - name: state
+          in: query
+          required: false
+          description: Only runs in these states. Given once for each state.
+          schema:
+            type: array
+            maxItems: 3
+            items:
+              $ref: "#/components/schemas/EvaluationRunState"
+      responses:
+        "200":
+          description: One page of runs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvaluationRunList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createEvaluationRun
+      description: >-
+        Asks for one device, or the devices of a zone and of the zones under it, to be evaluated again now. The
+        answer comes before the work is done; getEvaluationRun says how far it is. The device or the zone must
+        be in the data scope of the caller; codes evaluation-run.asset-not-found and
+        evaluation-run.zone-not-found answer 422 otherwise, and evaluation-run.target-invalid when both or
+        neither is named. Code evaluation-run.already-running answers 409 while a run the caller asked for is
+        not finished.
+      tags: [compliance]
+      x-smc-permission: compliance:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewEvaluationRun"
+      responses:
+        "202":
+          description: The run that was started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvaluationRun"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/evaluation-runs/{runId}:
+    get:
+      operationId: getEvaluationRun
+      description: Gives one evaluation run and how far it is. Code evaluation-run.not-found answers 404.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      parameters:
+        - $ref: "#/components/parameters/EvaluationRunId"
+      responses:
+        "200":
+          description: The run
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvaluationRun"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/control-changes/{changeId}/trial:
+    get:
+      operationId: getControlChangeTrial
+      description: >-
+        Gives the last trial of a change: how far it is and, for the devices in the data scope of the caller,
+        how many would fail or pass differently than they do now. Code control-change.not-found answers 404,
+        also for the draft of somebody else; code control-change-trial.not-found answers 404 when the change
+        was never tried.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeId"
+      responses:
+        "200":
+          description: The trial
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChangeTrial"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: startControlChangeTrial
+      description: >-
+        Works out what the change would find if it were in force: every device the control would apply to is
+        evaluated against the content and the zone values of the change, from the configuration kept for it,
+        and compared with its result now. Nothing of it counts and no finding follows. The answer comes before
+        the work is done. A new trial replaces the one before. Code control-change-trial.running answers 409
+        while one runs, control-change-trial.change-decided once the change is approved or rejected, and
+        control-change-trial.not-applicable for a retirement.
+      tags: [compliance]
+      x-smc-permission: compliance:write
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeId"
+      responses:
+        "202":
+          description: The trial that was started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChangeTrial"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/control-changes/{changeId}/trial/results:
+    get:
+      operationId: listControlChangeTrialResults
+      description: >-
+        Lists, for the devices in the data scope of the caller, what the last trial of a change found: the
+        outcome a device has now and the one it would have. Devices that would newly fail come first. Reading
+        the list is recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: asset
+        ids: /items/*/assetId
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: transition
+          in: query
+          required: false
+          description: Only devices whose outcome would move in these ways. Given once for each way.
+          schema:
+            type: array
+            maxItems: 6
+            items:
+              $ref: "#/components/schemas/TrialTransition"
+        - name: zoneId
+          in: query
+          required: false
+          description: Only devices of these zones. Zones under them are not included unless named too.
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: string
+              format: uuid
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: One page of trial results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChangeTrialResultList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
   parameters:
     OccurredAfter:
@@ -5075,6 +5287,13 @@ components:
         format: uuid
     EvaluationResultId:
       name: resultId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    EvaluationRunId:
+      name: runId
       in: path
       required: true
       schema:
@@ -9819,9 +10038,10 @@ components:
     EvaluationErrorReason:
       description: >-
         Why a device could not be evaluated for a control. check-missing means the control has checks, none of
-        them for the platform of the device.
+        them for the platform of the device. config-stale means the configuration kept for the device was
+        taken too long ago to speak for it.
       type: string
-      enum: [platform-unknown, config-unreadable, check-missing, parameter-missing]
+      enum: [platform-unknown, config-unreadable, check-missing, parameter-missing, config-stale]
     EvaluationResultSort:
       description: >-
         -severity puts the results of the most severe controls first, -outcomeChangedAt the results whose
@@ -10219,6 +10439,7 @@ components:
         - receivedAt
         - lineCount
         - dataSourceId
+        - isStale
         - passCount
         - failCount
         - errorCount
@@ -10262,6 +10483,11 @@ components:
           description: Since when the source no longer gives a configuration for the device.
           type: string
           format: date-time
+        isStale:
+          description: >-
+            True when the configuration was taken longer ago than one stays fresh. The results still stand
+            until it is too old to speak for the device at all.
+          type: boolean
         evaluatedAt:
           description: When the device was last evaluated from this snapshot.
           type: string
@@ -10492,9 +10718,17 @@ components:
           x-extensible-enum: [pass, fail, error]
         errorReason:
           type: string
-          x-extensible-enum: [platform-unknown, config-unreadable, check-missing, parameter-missing]
+          x-extensible-enum:
+            - platform-unknown
+            - config-unreadable
+            - check-missing
+            - parameter-missing
+            - config-stale
         isObserved:
           description: True when the control only observed at the time, so that nothing follows from a fail.
+          type: boolean
+        isStale:
+          description: True when the result rests on a configuration no longer fresh.
           type: boolean
         evaluatedAt:
           description: When the device was last evaluated. The result held then, whenever it was first found.
@@ -10592,8 +10826,15 @@ components:
           x-extensible-enum: [pass, fail, error]
         errorReason:
           type: string
-          x-extensible-enum: [platform-unknown, config-unreadable, check-missing, parameter-missing]
+          x-extensible-enum:
+            - platform-unknown
+            - config-unreadable
+            - check-missing
+            - parameter-missing
+            - config-stale
         isObserved:
+          type: boolean
+        isStale:
           type: boolean
         evaluatedAt:
           type: string
@@ -10652,7 +10893,12 @@ components:
           x-extensible-enum: [pass, fail, error]
         errorReason:
           type: string
-          x-extensible-enum: [platform-unknown, config-unreadable, check-missing, parameter-missing]
+          x-extensible-enum:
+            - platform-unknown
+            - config-unreadable
+            - check-missing
+            - parameter-missing
+            - config-stale
         missingParameters:
           type: array
           items:
@@ -10668,6 +10914,272 @@ components:
         evidenceCount:
           type: integer
           minimum: 0
+    EvaluationRunTrigger:
+      description: >-
+        Why a run started. snapshot for configurations that arrived, asset for a device that changed, platform
+        for a platform that was defined or changed, control for an approved change to a control or to the rule
+        of a zone, manual for a request of a person, schedule for the daily run of everything.
+      type: string
+      enum: [snapshot, asset, platform, control, manual, schedule]
+    EvaluationRunState:
+      type: string
+      enum: [queued, running, finished]
+    TrialTransition:
+      description: >-
+        How the outcome of a device would move. newly-failing and newly-passing change sides; still-failing and
+        still-passing stay; not-evaluated covers a device that cannot be evaluated under the change;
+        no-longer-applicable a device the control would stop applying to.
+      type: string
+      enum: [newly-failing, newly-passing, still-failing, still-passing, not-evaluated, no-longer-applicable]
+    NewEvaluationRun:
+      description: What to evaluate again. Exactly one of the two is given.
+      type: object
+      additionalProperties: false
+      properties:
+        assetId:
+          description: One device.
+          type: string
+          format: uuid
+        zoneId:
+          description: The devices of this zone and of the zones under it.
+          type: string
+          format: uuid
+    EvaluationRun:
+      type: object
+      required:
+        - id
+        - trigger
+        - state
+        - createdAt
+        - deviceCount
+        - evaluatedCount
+        - passCount
+        - failCount
+        - errorCount
+        - findingsOpenedCount
+        - findingsResolvedCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        trigger:
+          type: string
+          x-extensible-enum: [snapshot, asset, platform, control, manual, schedule]
+        state:
+          type: string
+          x-extensible-enum: [queued, running, finished]
+        requestedBy:
+          description: Who asked for it, for a manual run.
+          type: string
+        requestedByName:
+          type: string
+        assetId:
+          description: The device, for a run about one device.
+          type: string
+          format: uuid
+        zoneId:
+          description: The zone, for a run about a zone and the zones under it.
+          type: string
+          format: uuid
+        controlId:
+          description: The control, for a run after a change to it.
+          type: string
+          format: uuid
+        ingestRunId:
+          description: The batch, for a run after configurations arrived.
+          type: string
+          format: uuid
+        platformId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        startedAt:
+          description: When the devices to evaluate were worked out.
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        deviceCount:
+          description: How many devices the run takes. 0 until they are worked out.
+          type: integer
+          minimum: 0
+        evaluatedCount:
+          description: How many of them are done.
+          type: integer
+          minimum: 0
+        passCount:
+          description: How many results of the devices done are a pass.
+          type: integer
+          minimum: 0
+        failCount:
+          type: integer
+          minimum: 0
+        errorCount:
+          type: integer
+          minimum: 0
+        findingsOpenedCount:
+          type: integer
+          minimum: 0
+        findingsResolvedCount:
+          type: integer
+          minimum: 0
+    EvaluationRunList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvaluationRun"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ControlChangeTrial:
+      type: object
+      required:
+        - id
+        - changeId
+        - state
+        - isOutdated
+        - startedBy
+        - createdAt
+        - deviceCount
+        - evaluatedCount
+        - newlyFailingCount
+        - newlyPassingCount
+        - stillFailingCount
+        - stillPassingCount
+        - notEvaluatedCount
+        - noLongerApplicableCount
+        - isPartial
+      properties:
+        id:
+          type: string
+          format: uuid
+        changeId:
+          type: string
+          format: uuid
+        state:
+          type: string
+          x-extensible-enum: [queued, running, finished]
+        isOutdated:
+          description: >-
+            True when the change or the control was changed after the trial started, or the trial is more
+            than a day old, so that the numbers may no longer describe what approving would do.
+          type: boolean
+        startedBy:
+          type: string
+        startedByName:
+          type: string
+        isAutomatic:
+          description: True for the trial that started by itself when the change was handed in.
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        deviceCount:
+          description: How many devices the trial takes, whatever the data scope of the caller.
+          type: integer
+          minimum: 0
+        evaluatedCount:
+          description: How many of them are done.
+          type: integer
+          minimum: 0
+        newlyFailingCount:
+          description: Devices in the data scope of the caller that pass now, or have no result, and would fail.
+          type: integer
+          minimum: 0
+        newlyPassingCount:
+          type: integer
+          minimum: 0
+        stillFailingCount:
+          type: integer
+          minimum: 0
+        stillPassingCount:
+          type: integer
+          minimum: 0
+        notEvaluatedCount:
+          type: integer
+          minimum: 0
+        noLongerApplicableCount:
+          type: integer
+          minimum: 0
+        isPartial:
+          description: True when the trial took devices outside the data scope of the caller, which are not counted.
+          type: boolean
+    ControlChangeTrialResult:
+      type: object
+      required: [assetId, zoneId, transition, outcomeAfter, evidenceCount]
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        zoneId:
+          type: string
+          format: uuid
+        transition:
+          type: string
+          x-extensible-enum:
+            - newly-failing
+            - newly-passing
+            - still-failing
+            - still-passing
+            - not-evaluated
+            - no-longer-applicable
+        outcomeBefore:
+          description: The outcome the device has now. Absent when it has no result for the control.
+          type: string
+          x-extensible-enum: [pass, fail, error]
+        outcomeAfter:
+          description: The outcome it would have. none when the control would no longer apply to it.
+          type: string
+          x-extensible-enum: [pass, fail, error, none]
+        errorReason:
+          type: string
+          x-extensible-enum:
+            - platform-unknown
+            - config-unreadable
+            - check-missing
+            - parameter-missing
+            - config-stale
+        evidenceCount:
+          description: >-
+            In how many places a rule would not be met. The lines themselves are given by tryControlCheck for
+            one device.
+          type: integer
+          minimum: 0
+        snapshotId:
+          type: string
+          format: uuid
+    ControlChangeTrialResultList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlChangeTrialResult"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)
