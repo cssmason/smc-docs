@@ -22,7 +22,8 @@ tags:
     description: >-
       The standard devices are held to. The controls of the rule library and their versions, the changes to them
       that somebody else approves, the zones a control is in force in and the values each zone sets. The
-      frameworks controls are mapped to, with their requirements.
+      frameworks controls are mapped to, with their requirements. The configurations devices are evaluated
+      from, the platforms they are read as, and what evaluation found for each device and control.
   - name: report
     description: >-
       The overview a person sees first: which widgets it shows and in what order, for one person and as the
@@ -3198,6 +3199,27 @@ paths:
             True for controls mapped to no requirement of any framework in use, false for the others.
           schema:
             type: boolean
+        - name: mode
+          in: query
+          required: false
+          description: Only controls in these modes. Given once for each mode.
+          schema:
+            type: array
+            maxItems: 2
+            items:
+              $ref: "#/components/schemas/ControlMode"
+        - name: isObservationOverdue
+          in: query
+          required: false
+          description: True for controls that still only observe after the day they were to observe until.
+          schema:
+            type: boolean
+        - name: hasChecks
+          in: query
+          required: false
+          description: True for controls with a check for at least one platform, false for controls with none.
+          schema:
+            type: boolean
         - name: sort
           in: query
           required: false
@@ -3432,9 +3454,9 @@ paths:
         control, a new version of a control, the rules of zones for it, or several of these to take effect
         together. A retirement takes a control out of use. Nothing takes effect before somebody else approves
         it. The author needs every zone named in their data scope. Content that does not hold answers 422 with
-        code control-change.content-invalid and one entry in errors for each part, see the specification of
-        FEAT-0011 for the codes of the entries. Codes control.code-taken, control.retired and
-        control-change.stale answer 409.
+        code control-change.content-invalid and one entry in errors for each part. The codes of the entries
+        are in the specification of FEAT-0011 and, for checks and observing, in that of FEAT-0013. Codes
+        control.code-taken, control.retired and control-change.stale answer 409.
       tags: [compliance]
       x-smc-permission: compliance:write
       requestBody:
@@ -4221,6 +4243,451 @@ paths:
           $ref: "#/components/responses/PreconditionFailed"
         "428":
           $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/config-platforms:
+    get:
+      operationId: listConfigPlatforms
+      description: >-
+        Lists the platforms configurations are read as, by code. A platform says how the text of a device is
+        laid out and which words in it stand before a secret. The checks of controls are written for platforms.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of platforms
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigPlatformList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createConfigPlatform
+      description: >-
+        Defines a platform. Configurations kept so far as of an unknown platform, which their source calls by
+        one of the source names given, are read again as this one and evaluated. Code
+        config-platform.code-taken answers 409, code config-platform.source-name-taken answers 422.
+      tags: [compliance]
+      x-smc-permission: compliance:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewConfigPlatform"
+      responses:
+        "201":
+          description: The platform
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigPlatform"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/config-platforms/{platformId}:
+    get:
+      operationId: getConfigPlatform
+      description: Gives one platform. Code config-platform.not-found answers 404.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      parameters:
+        - $ref: "#/components/parameters/PlatformId"
+      responses:
+        "200":
+          description: The platform
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigPlatform"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateConfigPlatform
+      description: >-
+        Changes the name or the source names of a platform, or adds to the words and the beginnings of lines
+        that stand before a secret. Those two lists only grow; code config-platform.secret-rule-removed answers
+        422 when an entry is left out. The configurations kept for the platform are masked again with the
+        longer lists and evaluated again. The code, the structure and the comment marks stay as they were
+        made. Code config-platform.source-name-taken answers 422.
+      tags: [compliance]
+      x-smc-permission: compliance:admin
+      parameters:
+        - $ref: "#/components/parameters/PlatformId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/ConfigPlatformPatch"
+      responses:
+        "200":
+          description: The platform as changed
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigPlatform"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/config-snapshots:
+    get:
+      operationId: listConfigSnapshots
+      description: >-
+        Lists, for the devices in the data scope of the caller, the configuration each is evaluated from: when
+        it was taken from the device, as which platform it is read, whether it could be read, and how many
+        results it gave. The one taken last comes first. The text is not in the list. Reading the list is
+        recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: config-snapshot
+        ids: /items/*/id
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: assetId
+          in: query
+          required: false
+          description: Only the snapshot of this device.
+          schema:
+            type: string
+            format: uuid
+        - name: platform
+          in: query
+          required: false
+          description: Only snapshots read as one of these platforms, by code. Given once for each platform.
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              type: string
+              minLength: 1
+              maxLength: 40
+        - name: readStatus
+          in: query
+          required: false
+          description: Only snapshots in these states of reading. Given once for each state.
+          schema:
+            type: array
+            maxItems: 3
+            items:
+              $ref: "#/components/schemas/ConfigReadStatus"
+        - name: dataSourceId
+          in: query
+          required: false
+          description: Only snapshots this source gave.
+          schema:
+            type: string
+            format: uuid
+        - name: zoneId
+          in: query
+          required: false
+          description: Only devices of these zones. Zones under them are not included unless named too.
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: string
+              format: uuid
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: One page of snapshots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigSnapshotList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/config-snapshots/{snapshotId}/text:
+    get:
+      operationId: getConfigSnapshotText
+      description: >-
+        Gives a run of lines of the configuration a device is evaluated from, as it is kept: every password,
+        key and community string is a marker, the text that came was never stored. An answer holds at most
+        2,000 lines; nextLine says where to go on. The snapshot must be in the data scope of the caller; code
+        config-snapshot.not-found answers 404 otherwise. Every reading is recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:admin
+      x-smc-read-audit:
+        targetKind: config-snapshot
+        ids: /id
+        zone: /zoneId
+      parameters:
+        - $ref: "#/components/parameters/SnapshotId"
+        - name: fromLine
+          in: query
+          required: false
+          description: The number of the first line to give, counted from 1. The first line when left out.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - name: lineLimit
+          in: query
+          required: false
+          description: How many lines to give at most.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2000
+            default: 500
+      responses:
+        "200":
+          description: The lines
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigSnapshotText"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/unmatched-config-snapshots:
+    get:
+      operationId: listUnmatchedConfigSnapshots
+      description: >-
+        Lists the configurations for which no device of the inventory was found, the one received last first,
+        with what the source calls the device. Either nothing in the inventory has its serial number, name or
+        address, or more than one device has. They are not evaluated. They are kept
+        under the built-in zone for what is not placed yet, so that only a caller with that zone in their data
+        scope sees any. Reading the list is recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:admin
+      x-smc-read-audit:
+        targetKind: config-snapshot
+        ids: /items/*/id
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: dataSourceId
+          in: query
+          required: false
+          description: Only configurations this source gave.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of unmatched configurations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnmatchedConfigSnapshotList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/evaluation-results:
+    get:
+      operationId: listEvaluationResults
+      description: >-
+        Lists what evaluation found, one result for a device and a control in force for it: pass, fail, or
+        not evaluated and why. Only devices in the data scope of the caller. The evidence is not in the list.
+        Reading the list is recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: evaluation-result
+        ids: /items/*/id
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: sort
+          in: query
+          required: false
+          description: The order of the list. The most severe control first when left out.
+          schema:
+            $ref: "#/components/schemas/EvaluationResultSort"
+        - name: controlId
+          in: query
+          required: false
+          description: Only the results of this control.
+          schema:
+            type: string
+            format: uuid
+        - name: assetId
+          in: query
+          required: false
+          description: Only the results of this device.
+          schema:
+            type: string
+            format: uuid
+        - name: outcome
+          in: query
+          required: false
+          description: Only results with these outcomes. Given once for each outcome.
+          schema:
+            type: array
+            maxItems: 3
+            items:
+              $ref: "#/components/schemas/EvaluationOutcome"
+        - name: errorReason
+          in: query
+          required: false
+          description: Only results that could not be evaluated for these reasons. Given once for each reason.
+          schema:
+            type: array
+            maxItems: 4
+            items:
+              $ref: "#/components/schemas/EvaluationErrorReason"
+        - name: ruleType
+          in: query
+          required: false
+          description: Only results of controls of these rule types. Given once for each type.
+          schema:
+            type: array
+            maxItems: 3
+            items:
+              $ref: "#/components/schemas/ControlRuleType"
+        - name: severity
+          in: query
+          required: false
+          description: Only results of controls of these severities. Given once for each severity.
+          schema:
+            type: array
+            maxItems: 4
+            items:
+              $ref: "#/components/schemas/ControlSeverity"
+        - name: isObserved
+          in: query
+          required: false
+          description: True for results of controls that only observe, false for results that count.
+          schema:
+            type: boolean
+        - name: zoneId
+          in: query
+          required: false
+          description: Only devices of these zones. Zones under them are not included unless named too.
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: string
+              format: uuid
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: One page of results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvaluationResultList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/evaluation-results/{resultId}:
+    get:
+      operationId: getEvaluationResult
+      description: >-
+        Gives one result with what it rests on: the version of the control, the values that held in the zone
+        of the device and which level set them, what each rule looked at, and the lines of the configuration
+        that count against the device. The device must be in the data scope of the caller; code
+        evaluation-result.not-found answers 404 otherwise. Reading it is recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: evaluation-result
+        ids: /id
+        zone: /zoneId
+      parameters:
+        - $ref: "#/components/parameters/EvaluationResultId"
+      responses:
+        "200":
+          description: The result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvaluationResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/control-check-trials:
+    post:
+      operationId: tryControlCheck
+      description: >-
+        GET with body payload - no resources created. Runs the rules of a check against the configuration of
+        one device with the values given, and answers what evaluation would find: the outcome, what each rule
+        looked at, and the lines that count against the device. Nothing is kept and no finding follows. The
+        snapshot must be in the data scope of the caller; code config-snapshot.not-found answers 404
+        otherwise. Rules that do not hold answer 422 with code control-check-trial.content-invalid and one
+        entry in errors for each part, see the specification of FEAT-0013. Reading the lines is recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:write
+      x-smc-read-audit:
+        targetKind: config-snapshot
+        ids: /snapshotId
+        zone: /zoneId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ControlCheckTrial"
+      responses:
+        "200":
+          description: What evaluation would find
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlCheckTrialResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
 components:
   parameters:
     OccurredAfter:
@@ -4587,6 +5054,27 @@ components:
         format: uuid
     ControlMappingId:
       name: mappingId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PlatformId:
+      name: platformId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SnapshotId:
+      name: snapshotId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    EvaluationResultId:
+      name: resultId
       in: path
       required: true
       schema:
@@ -8111,6 +8599,23 @@ components:
           maxItems: 20
           items:
             $ref: "#/components/schemas/ControlParameterInput"
+        checks:
+          description: >-
+            How devices are checked: a set of rules for each platform. A platform is named in one set only. A
+            control without checks is evaluated nowhere.
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/ControlCheckInput"
+        mode:
+          description: Whether what the control finds counts. enforce when left out.
+          $ref: "#/components/schemas/ControlMode"
+        observeUntil:
+          description: >-
+            The last day the control is meant to only observe, at most 90 days ahead. Given with the mode
+            observe and only then. Nothing changes by itself when the day has passed.
+          type: string
+          format: date
     ZoneRuleValueInput:
       type: object
       additionalProperties: false
@@ -8253,7 +8758,7 @@ components:
           $ref: "#/components/schemas/ParameterValue"
     ControlDefinition:
       type: object
-      required: [name, ruleType, severity, assetTypes, isBoundEverywhere, parameters]
+      required: [name, ruleType, severity, assetTypes, isBoundEverywhere, parameters, checks, mode]
       properties:
         name:
           type: string
@@ -8278,6 +8783,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ControlParameter"
+        checks:
+          description: How devices are checked, a set of rules for each platform. Empty when nothing is checked.
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlCheck"
+        mode:
+          type: string
+          x-extensible-enum: [enforce, observe]
+        observeUntil:
+          description: The last day the control is meant to only observe.
+          type: string
+          format: date
     ControlSummary:
       type: object
       required:
@@ -8291,6 +8808,9 @@ components:
         - isBoundEverywhere
         - boundZoneCount
         - hasPendingChange
+        - mode
+        - isObservationOverdue
+        - checkPlatforms
         - updatedAt
       properties:
         id:
@@ -8326,6 +8846,20 @@ components:
           description: To how many requirements of frameworks in use the control is mapped.
           type: integer
           minimum: 0
+        mode:
+          type: string
+          x-extensible-enum: [enforce, observe]
+        observeUntil:
+          type: string
+          format: date
+        isObservationOverdue:
+          description: True when the control still only observes after the day it was to observe until.
+          type: boolean
+        checkPlatforms:
+          description: The codes of the platforms the control has a check for. Empty when nothing is checked.
+          type: array
+          items:
+            type: string
         updatedAt:
           type: string
           format: date-time
@@ -8390,6 +8924,9 @@ components:
           description: To how many requirements of frameworks in use the control is mapped.
           type: integer
           minimum: 0
+        isObservationOverdue:
+          description: True when the control still only observes after the day it was to observe until.
+          type: boolean
         retiredAt:
           type: string
           format: date-time
@@ -8642,6 +9179,7 @@ components:
         - droppedValueCount
         - zonesNewlyInForceCount
         - zonesNoLongerInForceCount
+        - observedFailCount
         - isPartial
       properties:
         overshadowedCount:
@@ -8665,6 +9203,13 @@ components:
           minimum: 0
         zonesNoLongerInForceCount:
           description: In how many zones the control would stop being in force.
+          type: integer
+          minimum: 0
+        observedFailCount:
+          description: >-
+            How many devices fail the control at the moment while it only observes. A change that makes it
+            enforce lets each of them become a finding the next time the device is evaluated. 0 for a control
+            that enforces already.
           type: integer
           minimum: 0
         isPartial:
@@ -9234,6 +9779,895 @@ components:
           maximum: 10000
         isTotalSizeCapped:
           type: boolean
+    ControlMode:
+      description: >-
+        Whether what a control finds counts. Under observe its results are shown and nothing follows from them:
+        no finding, no task.
+      type: string
+      enum: [enforce, observe]
+    ControlCheckExpectation:
+      description: >-
+        What a line rule asks of the lines its pattern selects. present asks for at least one that meets the
+        conditions, absent for none at all, each for every one of them to meet the conditions.
+      type: string
+      enum: [present, absent, each]
+    ControlCheckOperator:
+      description: >-
+        How a captured value is compared. gte, lte, eq and ne take a whole number. in and not-in take a list of
+        words. within and outside take a list of networks; within holds when the value lies in one of them,
+        outside when it shares no address with any. has-all, has-none and only take a list of words and
+        compare the rest of a line. A value that cannot be read the way the comparison needs does not meet the
+        condition.
+      type: string
+      enum: [gte, lte, eq, ne, in, not-in, within, outside, has-all, has-none, only]
+    ConfigStructure:
+      description: >-
+        How the text of a configuration is laid out. indented puts a line under the nearest line above it that
+        is indented less, braced puts the lines between braces under the line that opens them, flat has no
+        blocks.
+      type: string
+      enum: [indented, braced, flat]
+    ConfigReadStatus:
+      description: >-
+        Whether a configuration could be laid out in blocks. platform-unknown means no platform is defined for
+        what the source calls it.
+      type: string
+      enum: [readable, unreadable, platform-unknown]
+    EvaluationOutcome:
+      type: string
+      enum: [pass, fail, error]
+    EvaluationErrorReason:
+      description: >-
+        Why a device could not be evaluated for a control. check-missing means the control has checks, none of
+        them for the platform of the device.
+      type: string
+      enum: [platform-unknown, config-unreadable, check-missing, parameter-missing]
+    EvaluationResultSort:
+      description: >-
+        -severity puts the results of the most severe controls first, -outcomeChangedAt the results whose
+        outcome changed last.
+      type: string
+      enum: ["-severity", "-outcomeChangedAt"]
+    ControlCheckConditionInput:
+      description: >-
+        One condition on a value the pattern of the rule captures. The value is compared with a parameter of
+        the control or with a fixed value; exactly one of the two is given.
+      type: object
+      additionalProperties: false
+      required: [capture, operator]
+      properties:
+        capture:
+          description: The name a placeholder of the pattern gives the value.
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: "^[a-z][A-Za-z0-9]*$"
+        operator:
+          $ref: "#/components/schemas/ControlCheckOperator"
+        parameter:
+          description: The name of a parameter of the control whose value in the zone of the device is used.
+          type: string
+          minLength: 1
+          maxLength: 40
+        value:
+          description: A fixed value, of the type the operator takes.
+          $ref: "#/components/schemas/ParameterValueInput"
+    ControlLineRuleInput:
+      description: >-
+        One rule about the lines of a configuration. A pattern is matched against a whole line, word by word.
+        A word stands for itself. A placeholder in angle brackets stands for a value of a type, with a name
+        before a colon when a condition refers to it, as in exec-timeout <minutes:int> <rest>. The types are
+        int, word, ip, cidr, netmask, wildcard, secret, default-secret and rest.
+      type: object
+      additionalProperties: false
+      required: [expect, line]
+      properties:
+        label:
+          description: What the rule is about, shown with its evidence.
+          type: string
+          minLength: 1
+          maxLength: 200
+        within:
+          description: >-
+            Patterns for the first lines of the blocks to look in, the outermost first. Every block that fits
+            is looked at by itself. The top level of the configuration when left out.
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        having:
+          description: Only blocks that hold a line for each of these patterns.
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        lacking:
+          description: Only blocks that hold no line for any of these patterns.
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        expect:
+          $ref: "#/components/schemas/ControlCheckExpectation"
+        line:
+          description: The pattern that selects lines, among the lines directly in the block.
+          type: string
+          minLength: 1
+          maxLength: 200
+        where:
+          description: The conditions a selected line has to meet. Not given with absent.
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/ControlCheckConditionInput"
+        whenTrue:
+          description: The name of a yes-or-no parameter. The rule is checked only where its value is true.
+          type: string
+          minLength: 1
+          maxLength: 40
+        whenFalse:
+          description: The name of a yes-or-no parameter. The rule is checked only where its value is false.
+          type: string
+          minLength: 1
+          maxLength: 40
+    ControlCheckInput:
+      description: The rules for the platforms named. A device passes when every rule checked for it is met.
+      type: object
+      additionalProperties: false
+      required: [platforms, rules]
+      properties:
+        platforms:
+          description: The codes of the platforms the rules are written for.
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+        rules:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ControlLineRuleInput"
+    ControlCheckTrialValue:
+      type: object
+      additionalProperties: false
+      required: [name, value]
+      properties:
+        name:
+          description: The name the rules call the parameter.
+          type: string
+          minLength: 1
+          maxLength: 40
+        value:
+          $ref: "#/components/schemas/ParameterValueInput"
+    ControlCheckTrial:
+      type: object
+      additionalProperties: false
+      required: [snapshotId, rules]
+      properties:
+        snapshotId:
+          description: The snapshot to run the rules against.
+          type: string
+          format: uuid
+        rules:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ControlLineRuleInput"
+        parameterValues:
+          description: >-
+            The values to use for the parameters the rules name. The type of a parameter is the type of the
+            value given. A parameter the rules name and no value is given for makes the outcome error.
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ControlCheckTrialValue"
+    NewConfigPlatform:
+      type: object
+      additionalProperties: false
+      required: [code, name, structure]
+      properties:
+        code:
+          description: What checks call the platform. It stays once the platform is made.
+          type: string
+          minLength: 2
+          maxLength: 40
+          pattern: "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        structure:
+          $ref: "#/components/schemas/ConfigStructure"
+        commentPrefixes:
+          description: >-
+            What a line that is a comment begins with. Such lines are kept and never checked. An exclamation
+            mark and a number sign when left out.
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            minLength: 1
+            maxLength: 3
+        sourceNames:
+          description: >-
+            What sources call the platform, compared without regard to case. A name belongs to one platform.
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+        secretWords:
+          description: >-
+            Words that stand before a secret on this platform, beyond the ones every platform has. Everything
+            after such a word on a line is replaced by a marker before the text is stored. A word also counts
+            as the last part of a longer word joined to it by a hyphen or an underscore.
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            minLength: 2
+            maxLength: 40
+            pattern: "^[a-z0-9][a-z0-9_-]*$"
+        secretLinePrefixes:
+          description: >-
+            Beginnings of lines whose remainder holds a secret although no word says so, as whole words.
+            Everything after such a beginning is replaced by a marker before the text is stored.
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+    ConfigPlatformPatch:
+      description: The properties to change. A list is given whole.
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        sourceNames:
+          type: [array, "null"]
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+        secretWords:
+          description: Every word the platform has, and the new ones.
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            minLength: 2
+            maxLength: 40
+            pattern: "^[a-z0-9][a-z0-9_-]*$"
+        secretLinePrefixes:
+          description: Every beginning the platform has, and the new ones.
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+    ControlCheckCondition:
+      type: object
+      required: [capture, operator]
+      properties:
+        capture:
+          type: string
+        operator:
+          type: string
+          x-extensible-enum: [gte, lte, eq, ne, in, not-in, within, outside, has-all, has-none, only]
+        parameter:
+          type: string
+        value:
+          $ref: "#/components/schemas/ParameterValue"
+    ControlLineRule:
+      type: object
+      required: [expect, line, within, having, lacking, where]
+      properties:
+        label:
+          type: string
+        within:
+          type: array
+          items:
+            type: string
+        having:
+          type: array
+          items:
+            type: string
+        lacking:
+          type: array
+          items:
+            type: string
+        expect:
+          type: string
+          x-extensible-enum: [present, absent, each]
+        line:
+          type: string
+        where:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlCheckCondition"
+        whenTrue:
+          type: string
+        whenFalse:
+          type: string
+    ControlCheck:
+      type: object
+      required: [platforms, rules]
+      properties:
+        platforms:
+          type: array
+          items:
+            type: string
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlLineRule"
+    ConfigPlatform:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - structure
+        - commentPrefixes
+        - sourceNames
+        - secretWords
+        - secretLinePrefixes
+        - isBuiltIn
+        - snapshotCount
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        structure:
+          type: string
+          x-extensible-enum: [indented, braced, flat]
+        commentPrefixes:
+          type: array
+          items:
+            type: string
+        sourceNames:
+          type: array
+          items:
+            type: string
+        secretWords:
+          description: The words of this platform. The ones every platform has are not repeated here.
+          type: array
+          items:
+            type: string
+        secretLinePrefixes:
+          type: array
+          items:
+            type: string
+        isBuiltIn:
+          description: True for the platforms that come with the system. They are changed like any other.
+          type: boolean
+        snapshotCount:
+          description: How many devices are read as this platform at the moment, whatever the data scope.
+          type: integer
+          minimum: 0
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ConfigPlatformList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfigPlatform"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ConfigLine:
+      type: object
+      required: [lineNumber, text]
+      properties:
+        lineNumber:
+          description: The number of the line in the text as it came, counted from 1.
+          type: integer
+          minimum: 1
+        text:
+          description: The line as it is kept, secrets replaced by markers, cut after 300 characters.
+          type: string
+        isCut:
+          description: True when the line is longer than what is given.
+          type: boolean
+    ConfigSnapshotSummary:
+      type: object
+      required:
+        - id
+        - assetId
+        - zoneId
+        - readStatus
+        - collectedAt
+        - receivedAt
+        - lineCount
+        - dataSourceId
+        - passCount
+        - failCount
+        - errorCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        zoneId:
+          description: The zone of the device.
+          type: string
+          format: uuid
+        platform:
+          description: The code of the platform the text is read as. Absent while no platform fits.
+          type: string
+        sourcePlatform:
+          description: What the source calls the platform.
+          type: string
+        readStatus:
+          type: string
+          x-extensible-enum: [readable, unreadable, platform-unknown]
+        collectedAt:
+          description: When the configuration was taken from the device, as the source says.
+          type: string
+          format: date-time
+        receivedAt:
+          description: When this content first arrived here.
+          type: string
+          format: date-time
+        lineCount:
+          type: integer
+          minimum: 0
+        dataSourceId:
+          type: string
+          format: uuid
+        sourceGoneAt:
+          description: Since when the source no longer gives a configuration for the device.
+          type: string
+          format: date-time
+        evaluatedAt:
+          description: When the device was last evaluated from this snapshot.
+          type: string
+          format: date-time
+        passCount:
+          type: integer
+          minimum: 0
+        failCount:
+          type: integer
+          minimum: 0
+        errorCount:
+          type: integer
+          minimum: 0
+    ConfigSnapshotList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfigSnapshotSummary"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ConfigSnapshotText:
+      type: object
+      required: [id, assetId, zoneId, lineCount, fromLine, lines]
+      properties:
+        id:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        lineCount:
+          description: How many lines the whole text has.
+          type: integer
+          minimum: 0
+        fromLine:
+          type: integer
+          minimum: 1
+        lines:
+          description: The lines with their indentation, comments and empty lines included.
+          type: array
+          items:
+            type: string
+        nextLine:
+          description: The number of the line after the last one given. Absent at the end of the text.
+          type: integer
+          minimum: 2
+    UnmatchedConfigSnapshot:
+      type: object
+      required: [id, zoneId, dataSourceId, deviceName, collectedAt, receivedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        zoneId:
+          description: The built-in zone for what is not placed yet.
+          type: string
+          format: uuid
+        dataSourceId:
+          type: string
+          format: uuid
+        deviceName:
+          description: What the source calls the device.
+          type: string
+        serialNumber:
+          type: string
+        managementAddress:
+          type: string
+        sourcePlatform:
+          type: string
+        collectedAt:
+          type: string
+          format: date-time
+        receivedAt:
+          type: string
+          format: date-time
+    UnmatchedConfigSnapshotList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnmatchedConfigSnapshot"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    EvaluationParameter:
+      description: The value a parameter had for the device when it was evaluated.
+      type: object
+      required: [name, value, setBy]
+      properties:
+        name:
+          type: string
+        value:
+          $ref: "#/components/schemas/ParameterValue"
+        setBy:
+          description: >-
+            Where the value comes from. default is the value of the control, zone the value one zone sets,
+            combined a value several levels add up to.
+          type: string
+          x-extensible-enum: [default, zone, combined]
+        setByZoneId:
+          description: The zone that set the value, when one zone did.
+          type: string
+          format: uuid
+    EvaluationRuleOutcome:
+      description: What one rule of the check looked at.
+      type: object
+      required: [index, isSkipped]
+      properties:
+        index:
+          description: The place of the rule in the check, counted from 0.
+          type: integer
+          minimum: 0
+        label:
+          type: string
+        isSkipped:
+          description: True when the rule was not checked because of the value of a yes-or-no parameter.
+          type: boolean
+        blockCount:
+          description: >-
+            In how many places the rule looked. 0 means the configuration has no block of the kind the rule
+            asks about, so there was nothing to check.
+          type: integer
+          minimum: 0
+        lineCount:
+          description: How many lines the pattern of the rule selected.
+          type: integer
+          minimum: 0
+        isMet:
+          type: boolean
+    EvaluationEvidence:
+      description: One place where a rule is not met.
+      type: object
+      required: [ruleIndex, kind, expected, lines, lineCount]
+      properties:
+        ruleIndex:
+          type: integer
+          minimum: 0
+        kind:
+          description: >-
+            missing when a line that has to be there is not, wrong-value when lines are there and do not meet
+            the conditions, unexpected when a line is there that must not be.
+          type: string
+          x-extensible-enum: [missing, wrong-value, unexpected]
+        expected:
+          description: What the rule asks for, with the values that held for the device.
+          type: string
+        block:
+          description: The first line of the block the rule looked in. Absent at the top level.
+          $ref: "#/components/schemas/ConfigLine"
+        lines:
+          description: The first five lines that count against the device. Empty when a line is missing.
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfigLine"
+        lineCount:
+          description: How many lines count against the device in this place.
+          type: integer
+          minimum: 0
+    EvaluationResultSummary:
+      type: object
+      required:
+        - id
+        - controlId
+        - controlCode
+        - controlName
+        - controlVersion
+        - ruleType
+        - severity
+        - assetId
+        - zoneId
+        - outcome
+        - isObserved
+        - evaluatedAt
+        - outcomeChangedAt
+        - evidenceCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        controlId:
+          type: string
+          format: uuid
+        controlCode:
+          type: string
+        controlName:
+          type: string
+        controlVersion:
+          description: The number of the version of the control the device was evaluated against.
+          type: integer
+          minimum: 1
+        ruleType:
+          type: string
+          x-extensible-enum: [fw, acl, cfg]
+        severity:
+          description: The severity the control states, an input to scoring and not a score.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        assetId:
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        zoneId:
+          description: The zone of the device, whose values were used.
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          x-extensible-enum: [pass, fail, error]
+        errorReason:
+          type: string
+          x-extensible-enum: [platform-unknown, config-unreadable, check-missing, parameter-missing]
+        isObserved:
+          description: True when the control only observed at the time, so that nothing follows from a fail.
+          type: boolean
+        evaluatedAt:
+          description: When the device was last evaluated. The result held then, whenever it was first found.
+          type: string
+          format: date-time
+        outcomeChangedAt:
+          description: Since when the outcome is what it is.
+          type: string
+          format: date-time
+        snapshotId:
+          type: string
+          format: uuid
+        collectedAt:
+          description: When the configuration evaluated was taken from the device.
+          type: string
+          format: date-time
+        evidenceCount:
+          description: In how many places a rule is not met.
+          type: integer
+          minimum: 0
+        findingId:
+          description: The finding registered for the fail, while there is one.
+          type: string
+          format: uuid
+    EvaluationResultList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvaluationResultSummary"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    EvaluationResult:
+      type: object
+      required:
+        - id
+        - controlId
+        - controlCode
+        - controlName
+        - controlVersion
+        - ruleType
+        - severity
+        - assetId
+        - zoneId
+        - outcome
+        - isObserved
+        - evaluatedAt
+        - outcomeChangedAt
+        - parameters
+        - missingParameters
+        - rules
+        - evidence
+        - evidenceCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        controlId:
+          type: string
+          format: uuid
+        controlCode:
+          type: string
+        controlName:
+          type: string
+        controlVersion:
+          type: integer
+          minimum: 1
+        ruleType:
+          type: string
+          x-extensible-enum: [fw, acl, cfg]
+        severity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        assetId:
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        zoneId:
+          type: string
+          format: uuid
+        platform:
+          description: The code of the platform the configuration was read as.
+          type: string
+        outcome:
+          type: string
+          x-extensible-enum: [pass, fail, error]
+        errorReason:
+          type: string
+          x-extensible-enum: [platform-unknown, config-unreadable, check-missing, parameter-missing]
+        isObserved:
+          type: boolean
+        evaluatedAt:
+          type: string
+          format: date-time
+        outcomeChangedAt:
+          type: string
+          format: date-time
+        snapshotId:
+          type: string
+          format: uuid
+        collectedAt:
+          type: string
+          format: date-time
+        parameters:
+          description: The values the rules used, each with the level that set it.
+          type: array
+          items:
+            $ref: "#/components/schemas/EvaluationParameter"
+        missingParameters:
+          description: The names of parameters the rules need and that have no value in the zone of the device.
+          type: array
+          items:
+            type: string
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvaluationRuleOutcome"
+        evidence:
+          description: The first twenty places where a rule is not met.
+          type: array
+          items:
+            $ref: "#/components/schemas/EvaluationEvidence"
+        evidenceCount:
+          type: integer
+          minimum: 0
+        findingId:
+          type: string
+          format: uuid
+    ControlCheckTrialResult:
+      type: object
+      required: [snapshotId, assetId, zoneId, outcome, missingParameters, rules, evidence, evidenceCount]
+      properties:
+        snapshotId:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        platform:
+          type: string
+        outcome:
+          type: string
+          x-extensible-enum: [pass, fail, error]
+        errorReason:
+          type: string
+          x-extensible-enum: [platform-unknown, config-unreadable, check-missing, parameter-missing]
+        missingParameters:
+          type: array
+          items:
+            type: string
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvaluationRuleOutcome"
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvaluationEvidence"
+        evidenceCount:
+          type: integer
+          minimum: 0
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)

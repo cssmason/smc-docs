@@ -36,5 +36,9 @@
 | `zone-rule` | 區域規則：一個區域自己對一個控制項訂的事，綁不綁、參數的值 | `compliance` | | FEAT-0011（草稿） |
 | `framework` | 框架：一套成組的要求，外部標準或內部政策 | `compliance` | `/frameworks/{id}` | FEAT-0012（草稿） |
 | `framework-requirement` | 條文：框架裡的一條 | `compliance` | | FEAT-0012（草稿） |
+| `config-platform` | 平台：一種設定檔的寫法，怎麼分區塊、哪些字後面是密碼 | `compliance` | | FEAT-0013（草稿） |
+| `config-snapshot` | 設定快照：一台設備目前拿來評估的那一份設定，遮過密碼之後的 | `compliance` | | FEAT-0013（草稿） |
+| `evaluation-result` | 評估結果：一台設備對一條控制項，合格、不合格或評估不了 | `compliance` | | FEAT-0013（草稿） |
+| `evaluation-run` | 一次評估：為什麼跑、評了幾台、幾個不合格 | `compliance` | | FEAT-0013（草稿） |
 
 先保留、還沒有規格的一個代碼：`exception-request`（例外）。它和資產、發現、任務、控制項是有自己頁面的五種實體（MODEL-C04），它的規格會把那一列加進表裡；在那之前契約和事件用到它，檢查會擋下。
