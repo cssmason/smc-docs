@@ -1,0 +1,35 @@
+== 0. rules a caller reads: through the table (policy) / through the function / expected (in scope + above), of 12,000
+leaf: 30 / 90 / 30 + 60
+branch: 330 / 360 / 330 + 30
+top: 3000 / 3000 / 3000 + 0
+all: 12000 / 12000 / 12000 + 0
+nobody: 0 / 0 / 0 + 0
+== 1. what must not be read
+leaf, a rule of the zone next to it, through the function: 0 rows
+leaf, the rules of the zone above it, through the function: 30 rows (the table: 0)
+branch, the rules of another branch under the same top: 0 rows
+no scope set at all, through the function: 0 rows
+another module account calls the function: refused: permission denied for schema m8
+== 2. writing a rule
+leaf writes a rule for its own zone: written
+leaf writes a rule for the zone above: refused: new row violates row-level security policy for table "zone_rule"
+leaf changes the rules of the zone above: 0 rows changed
+== 3. what the table of changes refuses by itself
+the author is taken from the transaction: user-a
+no actor in the transaction: refused: null value in column "created_by" of relation "control_change" violates not-null constraint
+the author decides their own change: refused: new row for relation "control_change" violates check constraint "control_change_decided_by_check"
+somebody else decides it: 1 row decided
+two drafts for one control: 2 drafts
+a second change handed in for the same control: refused: duplicate key value violates unique constraint "control_change_proposed_control_key"
+a second new control handed in with the same code: refused: duplicate key value violates unique constraint "control_change_proposed_code_key"
+== 3b. a draft whose author lost one of its zones
+the draft carries: 2 rules
+the author, with only one of the two zones left, sees: 1 rule
+the author clears the rules of the draft: 1 rule stays, the one out of scope
+the author throws the draft away: 0 rules left of it
+== 4. how long the reads take
+                                                    leaf                  branch                top                   all                   
+every rule along the chain of one zone (function)   1605 tps 0.623 ms     1580 tps 0.633 ms     1148 tps 0.871 ms     687 tps 1.455 ms      
+every rule for one control (function)               1592 tps 0.628 ms     1528 tps 0.655 ms     1073 tps 0.932 ms     646 tps 1.548 ms      
+everything in sight (function)                      753 tps 1.328 ms      761 tps 1.314 ms      512 tps 1.953 ms      244 tps 4.098 ms      
+everything in scope (the table, policy only)        3611 tps 0.277 ms     3281 tps 0.305 ms     2216 tps 0.451 ms     927 tps 1.079 ms      
