@@ -1,0 +1,61 @@
+# 小工具的清單
+
+總覽上能放的小工具都在這裡：每一種算什麼、點下去是哪一張清單。小工具只有這一份清單；`scripts/check.sh` 拿它和契約比對，前端和後端的測試照它寫。
+
+- **讀者。** 做總覽的人（前端照它送請求、連到清單；後端照它存每天的快照）、想知道「這個數字怎麼算」的人、要加一種小工具的人。
+- **資料範圍。** MVP-3 的十二種，跟著 FEAT-0010 的草稿進來，還沒核定。合規、違規、例外、弱點的小工具由各自的里程碑加（元件頁 `report/dashboard.md` 的 DASH-C13 到 DASH-C16）。
+
+## 一種小工具是什麼
+
+一種小工具是「一張清單加一組條件」。
+
+- **數字**是這組條件在那張清單裡的筆數，由清單旁邊的筆數操作算（契約上標著 `x-smc-count-of` 的操作）。筆數操作收的條件和清單完全一樣，`scripts/check.sh` 會比。
+- **點下去**是帶著同一組條件開那張清單。數字和清單對不起來只有一種情況：清單的總筆數最多數到一萬（API-35），小工具的數字是實際的筆數。
+- **分開看**是把同一個數字照一個分類拆開：每一類幾筆，最多的排前面。點其中一類，就是在條件上多加那一類。「依區域」列的是每個區域自己的，不含下層。
+- 環境範圍（頂部列，FEAT-0002）會再加上它自己的條件（API-39）。「跟環境範圍」寫「否」的小工具不加：它算的東西不屬於任何環境。
+
+## 清單
+
+「條件」是送給筆數操作的條件，寫成 `名稱=值`；沒有寫的就是那張清單預設的樣子。「存快照」寫「否」的是因人而異的數字，每天的快照不存。
+
+| 代碼 | 名稱 | 筆數操作 | 條件 | 可以分 | 跟環境範圍 | 存快照 | 還要 |
+|---|---|---|---|---|---|---|---|
+| `assets` | 資產 | `countAssets` | | `asset-type`、`zone` | 是 | 是 | |
+| `assets-unzoned` | 未分區的資產 | `countAssets` | `isUnzoned=true` | `asset-type` | 否 | 是 | 資料範圍裡有「未分區」的人才看得到這一種 |
+| `assets-single-source` | 只有一個來源的資產 | `countAssets` | `isSingleSource=true` | `asset-type`、`zone` | 是 | 是 | |
+| `data-sources-stale` | 過期的來源 | `countDataSources` | `isStale=true`、`isEnabled=true` | | 否 | 是 | |
+| `tasks-open` | 未完成的任務 | `countTasks` | | `assignee-group`、`zone`、`priority`、`state` | 是 | 是 | |
+| `tasks-overdue` | 逾期的任務 | `countTasks` | `isOverdue=true` | `assignee-group`、`zone`、`priority` | 是 | 是 | |
+| `tasks-escalation-due` | 要升級的任務 | `countTasks` | `isEscalationDue=true` | `assignee-group`、`zone`、`priority` | 是 | 是 | |
+| `tasks-due-soon` | 七天內到期的任務 | `countTasks` | `dueWithinDays=7` | `assignee-group`、`zone`、`priority` | 是 | 是 | |
+| `tasks-by-default-rule` | 落到預設規則的任務 | `countTasks` | `isByDefaultRule=true` | `zone`、`priority` | 是 | 是 | |
+| `my-tasks-open` | 我的群組的任務 | `countTasks` | `isAssignedToMyGroups=true` | `assignee-group`、`priority`、`state` | 是 | 否 | |
+| `my-tasks-due-soon` | 我的群組七天內到期的任務 | `countTasks` | `isAssignedToMyGroups=true`、`dueWithinDays=7` | `priority` | 是 | 否 | |
+| `my-tasks-overdue` | 我的群組逾期的任務 | `countTasks` | `isAssignedToMyGroups=true`、`isOverdue=true` | `priority` | 是 | 否 | |
+
+## 定義
+
+每一種小工具在畫面上都查得到這三欄（DASH-C07）。
+
+| 代碼 | 算什麼 | 不算什麼 | 資料的時間 |
+|---|---|---|---|
+| `assets` | 資料範圍內在用的資產，和來源不再回報、可能已不存在的資產 | 已經退場的；已經併入別台的 | 送資產的來源裡，最久沒更新的那一個最後一次成功的時間；有來源過期時標出來 |
+| `assets-unzoned` | 主要位址不在任何網段裡的資產 | 手動指定了區域的（它算在那個區域） | 同上 |
+| `assets-single-source` | 還在回報它的來源只有一個的資產 | 沒有任何來源回報、只靠人手動加的；手動改過的值不算一個來源 | 同上 |
+| `data-sources-stale` | 在用、有預期的更新間隔、超過間隔沒有成功匯入的來源 | 停用的來源；沒有預期間隔的來源（人整理的清單） | 數的那一刻 |
+| `tasks-open` | 還沒開始、處理中、等確認的任務：自己資料範圍內的區域的，加上派給自己群組的 | 已經結束的；已經取消的 | 數的那一刻 |
+| `tasks-overdue` | 還沒開始或處理中，而且過了到期的時刻 | 等確認的（回報做完之後不算逾期）；已經結束或取消的 | 數的那一刻 |
+| `tasks-escalation-due` | 逾期，而且過了到期的時刻加上寬限期 | 還在寬限期內的 | 數的那一刻 |
+| `tasks-due-soon` | 還沒開始或處理中、還沒逾期、七天（168 小時）內到期 | 已經逾期的（它在「逾期的任務」）；等確認的 | 數的那一刻 |
+| `tasks-by-default-rule` | 未完成，而且是因為沒有指派規則符合才派到現在這個群組 | 之後被人改派過的 | 數的那一刻 |
+| `my-tasks-open` | 未完成，而且派給我所在的群組 | 派給別的群組、只因為在我的資料範圍內才看得到的 | 數的那一刻 |
+| `my-tasks-due-soon` | 派給我所在的群組、還沒逾期、七天內到期 | 同「七天內到期的任務」 | 數的那一刻 |
+| `my-tasks-overdue` | 派給我所在的群組，而且逾期 | 同「逾期的任務」 | 數的那一刻 |
+
+## 加一種小工具
+
+1. 它算的東西要有一張清單，條件在那張清單上篩得出來。篩不出來就先替清單加條件：數字點不進清單的小工具不做。
+2. 那張清單要有筆數操作：契約裡在清單旁邊加一個 `count…` 的操作，標 `x-smc-count-of`，條件引用和清單同一組參數。
+3. 在上面兩張表各加一列，在契約的 `WidgetKind` 和 `DashboardWidget` 加這個代碼。新的分類另外加進 `WidgetBreakdown` 和那個筆數操作的 `groupBy`。
+4. 存快照的，由擁有資料的模組提供這個數字每個區域的值（FEAT-0010〈每天的快照〉）。
+5. 兩邊的測試照這兩張表寫：後端驗「數字等於清單的總筆數」，前端驗「送出的條件就是表上寫的」。
