@@ -437,6 +437,7 @@
 | `/observeUntil` | `control.observe-until-invalid` | 日期不在明天到 90 天後之間；或 `mode` 是 `enforce` 卻給了日期 |
 
 - 一組超過二十條、超過十組、樣式超過 200 個字元，由平台照契約回 400。
+- 規則裡空的 `within`、`having`、`lacking`、`where` 等於沒寫：`absent` 的規則帶空的 `where` 不算錯。回應裡這四個清單一定在，原樣送回來要收得下（FEAT-0017 的草稿靠這一點把讀出來的規則庫匯回去）。
 - 拿掉一個參數，而檢查還在用它：`control.check-parameter-unknown`。所以參數和用到它的檢查要在同一次變更裡一起改。
 - 檢查用的網段參數照 FEAT-0011 的規則（沒有主機位元）；設定裡讀到的位址不要求，讀成它所在的網段。
 
