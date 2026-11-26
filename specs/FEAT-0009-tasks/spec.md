@@ -4,7 +4,7 @@
 
 **這是這個元件的第一份規格，做 MVP-3 的那一半。** 任務排在產生發現的元件前面（路線圖 X-01），所以先用人手動開的任務把指派、期限和處理的流程做起來；等 MVP-4 有了第一批評估結果，再接上「由發現開任務」。
 
-| | 這一份 | 第二份（MVP-4，還沒寫） |
+| | 這一份 | 第二份（FEAT-0016，草稿） |
 |---|---|---|
 | 元件頁的編號 | TASK-C01 到 C09 | TASK-C10 到 C13 |
 | 內容 | 手動開任務；可以指派的群組；指派規則和預設規則；期限政策、到期日、逾期；處理的人看得到派給自己群組的任務、回報進度、留言；確認做完；改派、取消 | 從發現開任務、分組、自動開、發現解決後自動結束 |
@@ -253,7 +253,7 @@ open、in-progress、pending-confirmation ──取消（要寫理由）──�
 都在 `workflow` schema。欄位照元件頁〈資料模型〉和 `docs/data-design.md`，下面只寫和元件頁不一樣的地方。
 
 - **`workflow.task`**：狀態的代碼是 `open`、`in-progress`、`pending-confirmation`、`closed`、`cancelled`（元件頁的 `claimed` 改叫 `pending-confirmation`：`claimed` 也有「認領」的意思，會和「我來做」混在一起）。`assignee_group` 改成指到 `workflow.assignee_group` 的識別碼。多了：指派的理由、誰派的、什麼時候；起算的時刻、天數、寬限期、決定的那一列；誰回報做完的；`created_by`。`kind` 這一份只有 `manual`；`grouping_key` 留到第二份。
-- **`workflow.task_asset`**（元件頁是 `task_item`）：任務、資產的識別碼、抄下來的名稱和類型、資產當時的版本。第二份把它擴成元件頁的 `task_item`（加上發現和每一筆自己的期限）。
+- **`workflow.task_asset`**（元件頁是 `task_item`）：任務、資產的識別碼、抄下來的名稱和類型、資產當時的版本。第二份把它擴成元件頁的 `task_item`（加上發現和每一筆自己的期限）：FEAT-0016 的草稿就是這樣做的，表名是 `workflow.task_item`。這一份還沒實作的話直接用那個名字。
 - **`workflow.task_activity`**（元件頁是 `task_comment`）：見上一節。
 - **`workflow.assignee_group`**（元件頁沒有）、**`workflow.assignment_rule`**、**`workflow.due_policy`**：見各節。`due_policy` 的 `escalate_to` 留到通知的功能。`workflow.grouping_rule` 是第二份的。
 - **範圍**：`workflow.task` 的 row policy 是「區域在 `app.zones` 裡，或群組是呼叫者的群組之一」，兩個條件都用「只算一次」的寫法。`task_asset` 和 `task_activity` 的 policy 只寫「它的任務看得到」：它們不會被直接搜尋，不用自己帶區域（和資產的位址不一樣，那張表會被直接查）。群組、規則、政策三張表不加 policy。
@@ -362,7 +362,7 @@ smc-backend 平台層的工作，不是 `/implement` 的票：
 
 ## Out of Scope
 
-- **由發現開任務、分組、自動開、發現解決後自動結束（TASK-C10 到 C13）。** 第二份，MVP-4。這一份的任務都是人開的。
+- **由發現開任務、分組、自動開、發現解決後自動結束（TASK-C10 到 C13）。** 第二份，FEAT-0016（草稿）。這一份的任務都是人開的。
 - **通知和升級的對象（TASK-C14）。** 等通知的寄送（X-04、BASE-07）。這一份只在畫面上標。
 - **改了期限政策之後重算已經有的任務（TASK-Q13）。** 最晚在 `scoring` 上線時要有。
 - **任務的事件。** 還沒有訂閱的人。
