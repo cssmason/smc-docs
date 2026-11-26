@@ -29,6 +29,7 @@
 | `assignee-group` | 可以被指派任務的群組 | `workflow` | | FEAT-0009（草稿） |
 | `assignment-rule` | 指派規則 | `workflow` | | FEAT-0009（草稿） |
 | `due-policy` | 期限政策的一列 | `workflow` | | FEAT-0009（草稿） |
+| `grouping-rule` | 分組規則：一種發現怎麼變成任務，從哪個嚴重度起自動開、一張任務最多幾筆 | `workflow` | | FEAT-0016（草稿） |
 | `dashboard-default` | 一個角色預設的總覽版面 | `report` | | FEAT-0010（草稿） |
 | `metric-snapshot` | 某一天存下來的一個數字，每個區域各一筆 | `report` | | FEAT-0010（草稿） |
 | `control` | 控制項：規則庫裡的一條 | `compliance` | `/controls/{id}` | FEAT-0011（草稿） |

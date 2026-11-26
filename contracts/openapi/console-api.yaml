@@ -17,7 +17,8 @@ tags:
   - name: workflow
     description: >-
       Tasks: who a piece of work is assigned to, when it is due, how far it is. The groups tasks go to, the
-      rules that pick a group and the policy that gives the due date.
+      rules that pick a group and the policy that gives the due date. The findings that are still open as tasks
+      keep track of them, the tasks opened from them, and the rule that says when a finding gets one by itself.
   - name: compliance
     description: >-
       The standard devices are held to. The controls of the rule library and their versions, the changes to them
@@ -2042,6 +2043,9 @@ paths:
         - $ref: "#/components/parameters/TaskDueAfterFilter"
         - $ref: "#/components/parameters/TaskDueWithinDaysFilter"
         - $ref: "#/components/parameters/TaskNumberFilter"
+        - $ref: "#/components/parameters/TaskKindFilter"
+        - $ref: "#/components/parameters/TaskSubjectIdFilter"
+        - $ref: "#/components/parameters/TaskIsConfirmationStaleFilter"
         - name: sort
           in: query
           required: false
@@ -2097,8 +2101,10 @@ paths:
       operationId: getTask
       description: >-
         Gives one task: what is to be done, its assets, why it went to its group and how its due date was worked
-        out. A task the caller may not see answers 404 like one that does not exist (code task.not-found).
-        Reading it is recorded.
+        out. For a task opened from findings also what the findings are about, as the module that owns it
+        describes it now, how they were grouped and how many are left; the findings themselves are a list of
+        their own. A task the caller may not see answers 404 like one that does not exist (code
+        task.not-found). Reading it is recorded.
       tags: [workflow]
       x-smc-permission: workflow:read
       x-smc-read-audit:
@@ -2128,7 +2134,9 @@ paths:
       description: >-
         Changes what a task says: its title, its description, its assets. The zone of the task must be in the
         data scope of the caller; a member of the assigned group without that scope answers 403 (code
-        task.zone-scope-required). Code task.finished answers 409; task.asset-not-found answers 422.
+        task.zone-scope-required). A task opened from findings holds what its findings say: giving assetIds
+        for it answers 409 (code task.findings-derived). Code task.finished answers 409; task.asset-not-found
+        answers 422.
       tags: [workflow]
       x-smc-permission: workflow:write
       parameters:
@@ -2170,8 +2178,9 @@ paths:
       description: >-
         Changes how urgent a task is, with a reason. The due date is worked out again from the day it has been
         counted from; the task keeps what the due date was before. Needs the zone of the task in the data scope
-        of the caller (code task.zone-scope-required, 403). Codes task.finished and task-priority.unchanged
-        answer 409.
+        of the caller (code task.zone-scope-required, 403). A task opened from findings takes its priority
+        from the most severe finding left in it and cannot be given another (code task-priority.derived, 409).
+        Codes task.finished and task-priority.unchanged answer 409.
       tags: [workflow]
       x-smc-permission: workflow:write
       parameters:
@@ -2210,7 +2219,8 @@ paths:
       operationId: assignTask
       description: >-
         Gives a task to another group, with a reason: either the group named, or the group the assignment rules
-        pick now. The person who handled it so far is cleared. Needs the zone of the task in the data scope of
+        pick now. The person who handled it so far is cleared. A task opened from findings keeps taking the
+        new findings of its kind after it changed hands. Needs the zone of the task in the data scope of
         the caller (code task.zone-scope-required, 403). A task that waits for confirmation is reviewed first
         (code task-assignment.pending-confirmation, 409). Codes task.finished, task-assignment.unchanged and
         task-assignment.group-disabled answer 409; task-assignment.target-invalid and
@@ -2361,8 +2371,9 @@ paths:
         Answers a task that was reported as done: confirmed closes it, returned sends it back to in progress
         with a comment. Needs the zone of the task in the data scope of the caller (code
         task.zone-scope-required, 403), and the caller must not be the person who reported it as done (code
-        task-review.own-report, 403). Code task-review.not-pending answers 409; task-review.comment-required
-        answers 422.
+        task-review.own-report, 403). A task opened from findings is not confirmed by a person: it closes by
+        itself once none of its findings is left open (code task-review.finding-task, 409); it may still be
+        returned. Code task-review.not-pending answers 409; task-review.comment-required answers 422.
       tags: [workflow]
       x-smc-permission: workflow:write
       parameters:
@@ -2398,8 +2409,10 @@ paths:
       operationId: cancelTask
       description: >-
         Cancels a task that should not be done after all, with a reason. A cancelled task is not counted as
-        done. Needs the zone of the task in the data scope of the caller (code task.zone-scope-required, 403).
-        Cancelling a cancelled task changes nothing. Code task.finished answers 409 for a closed task.
+        done. The findings still open in a task opened from findings leave it and wait without a task again;
+        they are not given a new one by themselves. Needs the zone of the task in the data scope of the caller
+        (code task.zone-scope-required, 403). Cancelling a cancelled task changes nothing. Code task.finished
+        answers 409 for a closed task.
       tags: [workflow]
       x-smc-permission: workflow:write
       parameters:
@@ -2478,6 +2491,45 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TaskActivity"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/tasks/{taskId}/findings:
+    get:
+      operationId: listTaskFindings
+      description: >-
+        Lists the findings of a task opened from findings, the ones still open first and among them the one due
+        first: the device, the severity, the day each is due, whether it is resolved or has left the task, and
+        whether it was seen again in data taken after the task was reported as done. Open to everybody who may
+        see the task. A task opened by hand has none. Code task.not-found answers 404. Reading the list is
+        recorded.
+      tags: [workflow]
+      x-smc-permission: workflow:read
+      x-smc-read-audit:
+        targetKind: task
+      parameters:
+        - $ref: "#/components/parameters/TaskId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: state
+          in: query
+          required: false
+          description: Only findings in these states. Every state when left out.
+          schema:
+            type: array
+            maxItems: 3
+            items:
+              $ref: "#/components/schemas/TaskFindingState"
+      responses:
+        "200":
+          description: One page of findings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskFindingList"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -2858,6 +2910,209 @@ paths:
           $ref: "#/components/responses/PreconditionFailed"
         "428":
           $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/tracked-findings:
+    get:
+      operationId: listTrackedFindings
+      description: >-
+        Lists the findings that are still open as the task module keeps track of them, one page at a time: what
+        each is about, its severity, the day it is due and the task it is in, if any. Only findings of the zones
+        in the data scope of the caller; a caller who sees tasks only through a group sees none here. The one
+        due first comes first when nothing else is asked. Reading the list is recorded.
+      tags: [workflow]
+      x-smc-permission: workflow:read
+      x-smc-read-audit:
+        targetKind: finding
+        ids: /items/*/findingId
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - $ref: "#/components/parameters/TrackedFindingHasTaskFilter"
+        - $ref: "#/components/parameters/TrackedFindingKindFilter"
+        - $ref: "#/components/parameters/TrackedFindingSubjectIdFilter"
+        - $ref: "#/components/parameters/TrackedFindingSeverityFilter"
+        - $ref: "#/components/parameters/TrackedFindingIdFilter"
+        - $ref: "#/components/parameters/TrackedFindingIsOverdueFilter"
+        - $ref: "#/components/parameters/TrackedFindingZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - name: sort
+          in: query
+          required: false
+          description: The order of the list. By due date, the earliest first, when left out.
+          schema:
+            $ref: "#/components/schemas/TrackedFindingSort"
+      responses:
+        "200":
+          description: One page of findings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrackedFindingList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/tracked-finding-counts:
+    get:
+      operationId: countTrackedFindings
+      description: >-
+        Counts the open findings the caller may see that match, with the parameters the list of tracked findings
+        takes: the findings counted are the ones that list gives. The total is exact, however many there are.
+        With groupBy the count of each group comes with it, the largest first. Nothing of a finding is given, so
+        a count is not recorded as a read.
+      tags: [workflow]
+      x-smc-permission: workflow:read
+      x-smc-count-of: listTrackedFindings
+      parameters:
+        - $ref: "#/components/parameters/TrackedFindingHasTaskFilter"
+        - $ref: "#/components/parameters/TrackedFindingKindFilter"
+        - $ref: "#/components/parameters/TrackedFindingSubjectIdFilter"
+        - $ref: "#/components/parameters/TrackedFindingSeverityFilter"
+        - $ref: "#/components/parameters/TrackedFindingIdFilter"
+        - $ref: "#/components/parameters/TrackedFindingIsOverdueFilter"
+        - $ref: "#/components/parameters/TrackedFindingZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - name: groupBy
+          in: query
+          required: false
+          description: >-
+            Also count each group of this kind. A zone counts the findings of the zone itself, without the zones
+            under it.
+          schema:
+            $ref: "#/components/schemas/TrackedFindingCountGroupBy"
+        - $ref: "#/components/parameters/GroupLimit"
+      responses:
+        "200":
+          description: How many findings match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/finding-task-batch-previews:
+    post:
+      operationId: previewFindingTaskBatch
+      description: >-
+        GET with body payload - no resources created. Says what opening tasks from these findings would do:
+        the tasks that would take them, each with its zone, the group the assignment rules pick, how many of
+        the findings it takes, its priority and due date, and whether it is a task that is there already.
+        Findings the caller may not see and findings that are in a task are named as skipped. Nothing is kept.
+      tags: [workflow]
+      x-smc-permission: workflow:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FindingTaskBatchPreviewRequest"
+      responses:
+        "200":
+          description: What opening tasks from these findings would do
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingTaskBatchPreview"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/finding-task-batches:
+    post:
+      operationId: createFindingTaskBatch
+      description: >-
+        Opens tasks from findings a person picked. Findings about the same thing, in the same zone, that the
+        assignment rules give to the same group go into one task; an unfinished task of that kind takes them
+        instead of a new one. Each finding must be in the data scope of the caller and in no task; the others
+        are skipped and named, and do not fail the request. Sending the same findings again opens nothing.
+        The priority and the due date of a task follow its findings.
+      tags: [workflow]
+      x-smc-permission: workflow:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewFindingTaskBatch"
+      responses:
+        "200":
+          description: The tasks that took the findings, and the findings that were skipped
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingTaskBatch"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/grouping-rules:
+    get:
+      operationId: listGroupingRules
+      description: >-
+        Lists the grouping rules, one for each kind of finding: from which severity a finding of that kind gets
+        a task without a person opening one, and how many open findings one task takes. Grouping rules are not
+        under any zone.
+      tags: [workflow]
+      x-smc-permission: workflow:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of grouping rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupingRuleList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/grouping-rules/{ruleId}:
+    patch:
+      operationId: updateGroupingRule
+      description: >-
+        Changes from which severity findings of one kind get a task by themselves, and how many open findings
+        one task takes. The change counts for findings that arrive or change severity from now on; findings
+        that wait without a task stay as they are, and tasks that are there keep what they hold. Code
+        grouping-rule.not-found answers 404.
+      tags: [workflow]
+      x-smc-permission: workflow:admin
+      parameters:
+        - $ref: "#/components/parameters/GroupingRuleId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/GroupingRulePatch"
+      responses:
+        "200":
+          description: The grouping rule after the change
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupingRule"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
   /api/v1/asset-counts:
     post:
       operationId: countAssets
@@ -2950,6 +3205,9 @@ paths:
         - $ref: "#/components/parameters/TaskDueAfterFilter"
         - $ref: "#/components/parameters/TaskDueWithinDaysFilter"
         - $ref: "#/components/parameters/TaskNumberFilter"
+        - $ref: "#/components/parameters/TaskKindFilter"
+        - $ref: "#/components/parameters/TaskSubjectIdFilter"
+        - $ref: "#/components/parameters/TaskIsConfirmationStaleFilter"
         - name: groupBy
           in: query
           required: false
@@ -5527,6 +5785,105 @@ components:
         items:
           type: string
           format: uuid
+    TaskKindFilter:
+      name: kind
+      in: query
+      required: false
+      description: Only tasks of these kinds, opened by hand or from findings. Given once for each kind.
+      schema:
+        type: array
+        maxItems: 2
+        items:
+          $ref: "#/components/schemas/TaskKind"
+    TaskSubjectIdFilter:
+      name: subjectId
+      in: query
+      required: false
+      description: Only tasks from findings about this thing, such as one control.
+      schema:
+        type: string
+        format: uuid
+    TaskIsConfirmationStaleFilter:
+      name: isConfirmationStale
+      in: query
+      required: false
+      description: >-
+        True for tasks from findings that were reported as done and have waited longer than the platform allows
+        without their findings being resolved or seen again.
+      schema:
+        type: boolean
+    GroupingRuleId:
+      name: ruleId
+      in: path
+      required: true
+      description: The grouping rule.
+      schema:
+        type: string
+        format: uuid
+    TrackedFindingHasTaskFilter:
+      name: hasTask
+      in: query
+      required: false
+      description: False for the findings that are in no task, true for the ones in an unfinished task.
+      schema:
+        type: boolean
+    TrackedFindingKindFilter:
+      name: findingKind
+      in: query
+      required: false
+      description: Only findings of these kinds. Given once for each kind.
+      schema:
+        type: array
+        maxItems: 10
+        items:
+          $ref: "#/components/schemas/FindingKind"
+    TrackedFindingSubjectIdFilter:
+      name: subjectId
+      in: query
+      required: false
+      description: Only findings about this thing, such as one control.
+      schema:
+        type: string
+        format: uuid
+    TrackedFindingSeverityFilter:
+      name: severity
+      in: query
+      required: false
+      description: Only findings of these severities. Given once for each severity.
+      schema:
+        type: array
+        maxItems: 4
+        items:
+          $ref: "#/components/schemas/FindingSeverity"
+    TrackedFindingIdFilter:
+      name: findingId
+      in: query
+      required: false
+      description: Only these findings. Given once for each finding, at most fifty.
+      schema:
+        type: array
+        maxItems: 50
+        items:
+          type: string
+          format: uuid
+    TrackedFindingIsOverdueFilter:
+      name: isOverdue
+      in: query
+      required: false
+      description: True for findings past their own due date, false for the others.
+      schema:
+        type: boolean
+    TrackedFindingZoneIdFilter:
+      name: zoneId
+      in: query
+      required: false
+      description: Only findings of these zones. Zones under them are not included unless named too.
+      schema:
+        type: array
+        maxItems: 100
+        items:
+          type: string
+          format: uuid
     IfMatch:
       name: If-Match
       in: header
@@ -8033,6 +8390,7 @@ components:
         - id
         - number
         - title
+        - kind
         - state
         - priority
         - zoneId
@@ -8041,6 +8399,7 @@ components:
         - dueAt
         - isOverdue
         - isEscalationDue
+        - isConfirmationStale
         - assetCount
         - createdAt
         - updatedAt
@@ -8053,6 +8412,9 @@ components:
           type: string
         title:
           type: string
+        kind:
+          type: string
+          x-extensible-enum: [manual, finding]
         state:
           type: string
           x-extensible-enum: [open, in-progress, pending-confirmation, closed, cancelled]
@@ -8079,7 +8441,18 @@ components:
         isEscalationDue:
           description: True for an overdue task that is also past its days of grace.
           type: boolean
+        isConfirmationStale:
+          type: boolean
         assetCount:
+          description: How many assets a task opened by hand names. Zero for a task opened from findings.
+          type: integer
+          minimum: 0
+        findingCount:
+          description: Only for a task opened from findings. Its findings, resolved ones included.
+          type: integer
+          minimum: 0
+        openFindingCount:
+          description: Only for a task opened from findings. How many of its findings are still open.
           type: integer
           minimum: 0
         createdAt:
@@ -8119,6 +8492,7 @@ components:
         - assets
         - isOverdue
         - isEscalationDue
+        - isConfirmationStale
         - isInScope
         - createdBy
         - version
@@ -8135,9 +8509,9 @@ components:
         description:
           type: string
         kind:
-          description: manual for a task a person opened.
+          description: manual for a task a person opened by hand, finding for a task opened from findings.
           type: string
-          x-extensible-enum: [manual]
+          x-extensible-enum: [manual, finding]
         state:
           type: string
           x-extensible-enum: [open, in-progress, pending-confirmation, closed, cancelled]
@@ -8152,12 +8526,21 @@ components:
         due:
           $ref: "#/components/schemas/TaskDue"
         assets:
+          description: The assets of a task opened by hand. Empty for a task opened from findings.
           type: array
           items:
             $ref: "#/components/schemas/TaskAsset"
+        finding:
+          description: Only for a task opened from findings.
+          $ref: "#/components/schemas/TaskFindingGroup"
         isOverdue:
           type: boolean
         isEscalationDue:
+          type: boolean
+        isConfirmationStale:
+          description: >-
+            True for a task from findings that was reported as done and has waited longer than the platform
+            allows without its findings being resolved or seen again.
           type: boolean
         isInScope:
           description: >-
@@ -8169,12 +8552,19 @@ components:
           type: string
         reportedDoneByName:
           type: string
+        reportedDoneAt:
+          description: >-
+            When the task was last reported as done. A task from findings keeps it after it went back to in
+            progress, so that the findings seen again since then can be told.
+          type: string
+          format: date-time
         closedAt:
           type: string
           format: date-time
         closeReason:
+          description: no-open-findings for a task from findings that closed because none of them was left open.
           type: string
-          x-extensible-enum: [completed, cancelled]
+          x-extensible-enum: [completed, cancelled, no-open-findings]
         createdBy:
           type: string
         createdByName:
@@ -8344,6 +8734,20 @@ components:
         outcome:
           type: string
           x-extensible-enum: [confirmed, returned]
+        findingCount:
+          description: How many findings joined, were resolved, left or were seen again.
+          type: integer
+          minimum: 1
+        cause:
+          description: Why the priority or the due date of a task from findings moved, or why findings left it.
+          type: string
+          x-extensible-enum:
+            - findings-added
+            - findings-resolved
+            - findings-released
+            - severity-changed
+            - zone-changed
+            - task-cancelled
     TaskActivity:
       type: object
       required: [id, kind, actor, occurredAt]
@@ -8365,6 +8769,12 @@ components:
             - cancelled
             - changed
             - asset-replaced
+            - findings-added
+            - findings-resolved
+            - findings-released
+            - due-changed
+            - returned-by-findings
+            - closed-by-findings
         actor:
           description: Who did it, a person or a background job.
           type: string
@@ -8797,6 +9207,7 @@ components:
         - compliance-rate
         - evaluation-results-failing
         - evaluation-results-unevaluated
+        - findings-without-task
     WidgetBreakdown:
       description: What a widget may split its number by.
       type: string
@@ -8857,6 +9268,7 @@ components:
             - compliance-rate
             - evaluation-results-failing
             - evaluation-results-unevaluated
+            - findings-without-task
         breakdown:
           type: string
           x-extensible-enum:
@@ -11639,6 +12051,505 @@ components:
         countedAt:
           type: string
           format: date-time
+    TaskKind:
+      description: manual for a task a person opened by hand, finding for a task opened from findings.
+      type: string
+      enum: [manual, finding]
+    FindingKind:
+      description: The kinds of finding the platform knows.
+      type: string
+      enum: [compliance, connectivity, vulnerability]
+    FindingSeverity:
+      type: string
+      enum: [critical, high, medium, low]
+    TrackedFindingSort:
+      description: >-
+        dueAt for the one due first; severity for the most severe first, and among findings of one severity the
+        one due first.
+      type: string
+      enum: [dueAt, severity]
+    TrackedFindingCountGroupBy:
+      type: string
+      enum:
+        - severity
+        - zone
+    TaskFindingState:
+      description: >-
+        open while the finding is still there, resolved once it is gone, released when it left the task without
+        being resolved.
+      type: string
+      enum: [open, resolved, released]
+    FindingSubjectReference:
+      description: What a finding is about, such as the control a device does not meet.
+      type: object
+      required: [kind, id]
+      properties:
+        kind:
+          description: The kind of thing, by its code in the list of entity kinds.
+          type: string
+        id:
+          type: string
+          format: uuid
+    TaskReference:
+      type: object
+      required: [id, number, state]
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        state:
+          type: string
+          x-extensible-enum: [open, in-progress, pending-confirmation, closed, cancelled]
+    TrackedFinding:
+      description: An open finding as the task module keeps track of it.
+      type: object
+      required:
+        - findingId
+        - findingKind
+        - title
+        - zoneId
+        - subject
+        - severity
+        - severitySource
+        - firstSeenAt
+        - countedFromAt
+        - isRecurring
+        - dueAt
+        - dueDays
+        - isOverdue
+      properties:
+        findingId:
+          type: string
+          format: uuid
+        findingKind:
+          type: string
+          x-extensible-enum: [compliance, connectivity, vulnerability]
+        title:
+          type: string
+        zoneId:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        assetType:
+          type: string
+        subject:
+          $ref: "#/components/schemas/FindingSubjectReference"
+        severity:
+          description: The severity the due date goes by.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        severitySource:
+          description: >-
+            scored when the platform worked the severity out, reported when it is the one the source or the
+            control gave, none when the finding has neither and is treated as low.
+          type: string
+          x-extensible-enum: [scored, reported, none]
+        firstSeenAt:
+          description: When the platform saw the finding for the first time.
+          type: string
+          format: date-time
+        countedFromAt:
+          description: >-
+            The moment the days are counted from: when the finding was first seen, or when it came back after
+            it had been resolved.
+          type: string
+          format: date-time
+        isRecurring:
+          description: True for a finding that was resolved once and came back.
+          type: boolean
+        dueAt:
+          type: string
+          format: date-time
+        dueDays:
+          description: The days the due policy gave, in calendar days.
+          type: integer
+          minimum: 1
+        isOverdue:
+          description: True once the due date has passed.
+          type: boolean
+        task:
+          description: The unfinished task the finding is in. Left out for a finding in no task.
+          $ref: "#/components/schemas/TaskReference"
+    TrackedFindingList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrackedFinding"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    FindingTaskBatchPreviewRequest:
+      type: object
+      additionalProperties: false
+      required: [findingIds]
+      properties:
+        findingIds:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+    NewFindingTaskBatch:
+      type: object
+      additionalProperties: false
+      required: [findingIds]
+      properties:
+        findingIds:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+        description:
+          description: >-
+            What is to be done, put on every task this request opens. Tasks that are there keep theirs.
+          type: string
+          minLength: 1
+          maxLength: 4000
+    FindingTaskSkip:
+      description: A finding of the request that no task took.
+      type: object
+      required: [findingId, reason]
+      properties:
+        findingId:
+          type: string
+          format: uuid
+        reason:
+          description: >-
+            not-found for a finding that is not open any more, does not exist or lies outside the data scope of
+            the caller; already-in-task for one that is in an unfinished task.
+          type: string
+          x-extensible-enum: [not-found, already-in-task]
+        task:
+          description: The task the finding is in, when the reason is already-in-task.
+          $ref: "#/components/schemas/TaskReference"
+    FindingTaskPreview:
+      description: One task that would take findings of the request, a new one or one that is there.
+      type: object
+      required:
+        - findingKind
+        - subject
+        - title
+        - zoneId
+        - assigneeGroup
+        - isByDefaultRule
+        - findingCount
+        - priority
+        - dueAt
+        - isNew
+      properties:
+        findingKind:
+          type: string
+          x-extensible-enum: [compliance, connectivity, vulnerability]
+        subject:
+          $ref: "#/components/schemas/FindingSubjectReference"
+        title:
+          type: string
+        zoneId:
+          type: string
+          format: uuid
+        assigneeGroup:
+          description: >-
+            The group the assignment rules pick for these findings, or the group the task is with now.
+          $ref: "#/components/schemas/AssigneeGroupReference"
+        rule:
+          description: The assignment rule that picks the group. Left out for a task that is there already.
+          $ref: "#/components/schemas/AssignmentRuleReference"
+        isByDefaultRule:
+          type: boolean
+        findingCount:
+          description: How many findings of the request the task would take.
+          type: integer
+          minimum: 1
+        priority:
+          description: The priority the task would have with them.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        dueAt:
+          description: The due date the task would have with them.
+          type: string
+          format: date-time
+        isNew:
+          type: boolean
+        task:
+          description: The task that would take them. Left out for a new one.
+          $ref: "#/components/schemas/TaskReference"
+    FindingTaskBatchPreview:
+      type: object
+      required: [tasks, skipped]
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/FindingTaskPreview"
+        skipped:
+          type: array
+          items:
+            $ref: "#/components/schemas/FindingTaskSkip"
+    FindingTaskBatchTask:
+      description: A task that took findings of the request.
+      type: object
+      required: [task, zoneId, assigneeGroup, isNew, addedCount]
+      properties:
+        task:
+          $ref: "#/components/schemas/TaskReference"
+        zoneId:
+          type: string
+          format: uuid
+        assigneeGroup:
+          $ref: "#/components/schemas/AssigneeGroupReference"
+        isNew:
+          description: True for a task this request opened, false for one that was there and took more findings.
+          type: boolean
+        addedCount:
+          type: integer
+          minimum: 1
+    FindingTaskBatch:
+      type: object
+      required: [tasks, skipped]
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/FindingTaskBatchTask"
+        skipped:
+          type: array
+          items:
+            $ref: "#/components/schemas/FindingTaskSkip"
+    TaskFindingSubject:
+      description: >-
+        What the findings of a task are about, with what the module that owns it says about it. The text is
+        the one in force when the task is read; it is not kept on the task.
+      type: object
+      required: [kind, id, title, isDescribed]
+      properties:
+        kind:
+          type: string
+        id:
+          type: string
+          format: uuid
+        title:
+          description: The title the findings carry.
+          type: string
+        isDescribed:
+          description: >-
+            False when the module that owns the subject gave nothing; only kind, id and title are present then.
+          type: boolean
+        code:
+          description: The code people know it by, such as the code of a control.
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        remediation:
+          description: How to put it right, as the owner of the subject wrote it.
+          type: string
+    TaskFindingGroup:
+      description: What a task opened from findings holds and how its findings were grouped.
+      type: object
+      required: [findingKind, subject, groupedGroup, findingCount, openFindingCount, seenAfterReportCount]
+      properties:
+        findingKind:
+          type: string
+          x-extensible-enum: [compliance, connectivity, vulnerability]
+        subject:
+          $ref: "#/components/schemas/TaskFindingSubject"
+        groupedGroup:
+          description: >-
+            The group the assignment rules picked when the task was opened. New findings join the task when the
+            rules pick this group for them, whoever the task is with now.
+          $ref: "#/components/schemas/AssigneeGroupReference"
+        findingCount:
+          description: The findings of the task, resolved ones included, released ones not.
+          type: integer
+          minimum: 0
+        openFindingCount:
+          type: integer
+          minimum: 0
+        seenAfterReportCount:
+          description: >-
+            How many open findings were seen again in data taken after the task was last reported as done.
+          type: integer
+          minimum: 0
+    TaskFinding:
+      description: A finding of a task, with what it said when it joined and what became of it.
+      type: object
+      required:
+        - id
+        - findingId
+        - state
+        - severity
+        - severitySource
+        - firstSeenAt
+        - countedFromAt
+        - dueAt
+        - isOverdue
+        - isRecurring
+        - isSeenAfterReport
+      properties:
+        id:
+          type: string
+          format: uuid
+        findingId:
+          type: string
+          format: uuid
+        state:
+          type: string
+          x-extensible-enum: [open, resolved, released]
+        assetId:
+          type: string
+          format: uuid
+        assetName:
+          description: >-
+            The name of the device as it was when the finding joined, kept up while the task is unfinished.
+          type: string
+        assetType:
+          type: string
+        severity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        severitySource:
+          type: string
+          x-extensible-enum: [scored, reported, none]
+        firstSeenAt:
+          type: string
+          format: date-time
+        countedFromAt:
+          type: string
+          format: date-time
+        dueAt:
+          type: string
+          format: date-time
+        dueDays:
+          type: integer
+          minimum: 1
+        isOverdue:
+          description: True for an open finding past its own due date.
+          type: boolean
+        isRecurring:
+          description: True for a finding that was resolved once and came back.
+          type: boolean
+        resolvedAt:
+          type: string
+          format: date-time
+        releasedAt:
+          type: string
+          format: date-time
+        releaseReason:
+          description: >-
+            zone-changed when the finding moved to another zone, task-cancelled when the task was cancelled while
+            the finding was open.
+          type: string
+          x-extensible-enum: [zone-changed, task-cancelled]
+        lastSeenAt:
+          description: When the platform last saw the finding, as of the last time the task module looked.
+          type: string
+          format: date-time
+        sourceObservedAt:
+          description: >-
+            When the data the last judgement rests on was taken, as its source says. Left out when the source
+            gives no such time.
+          type: string
+          format: date-time
+        isSeenAfterReport:
+          description: >-
+            True for an open finding seen again in data taken after the task was last reported as done.
+          type: boolean
+    TaskFindingList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskFinding"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    GroupingRule:
+      description: How findings of one kind become tasks.
+      type: object
+      required: [id, findingKind, isAutoOpenEnabled, autoOpenFromSeverity, maxOpenFindings, version, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        findingKind:
+          type: string
+          x-extensible-enum: [compliance, connectivity, vulnerability]
+        isAutoOpenEnabled:
+          description: True when findings of this kind get a task without a person opening one.
+          type: boolean
+        autoOpenFromSeverity:
+          description: >-
+            The severity from which they do, this one and the ones above it. Kept while isAutoOpenEnabled is
+            false, and not used then.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        maxOpenFindings:
+          description: How many open findings one task takes before the next one is opened.
+          type: integer
+          minimum: 1
+          maximum: 200
+        updatedBy:
+          type: string
+        updatedByName:
+          type: string
+        version:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+    GroupingRuleList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/GroupingRule"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    GroupingRulePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        isAutoOpenEnabled:
+          type: boolean
+        autoOpenFromSeverity:
+          $ref: "#/components/schemas/FindingSeverity"
+        maxOpenFindings:
+          type: integer
+          minimum: 1
+          maximum: 200
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)
