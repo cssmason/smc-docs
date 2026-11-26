@@ -22,7 +22,8 @@ tags:
   - name: compliance
     description: >-
       The standard devices are held to. The controls of the rule library and their versions, the changes to them
-      that somebody else approves, the zones a control is in force in and the values each zone sets. The
+      that somebody else approves, one at a time or as a set made from a list of controls, the zones a control
+      is in force in and the values each zone sets. The
       frameworks controls are mapped to, with their requirements. The configurations devices are evaluated
       from, the platforms they are read as, and what evaluation found for each device and control. The runs of
       evaluation, and the trial that says what a change would find before it is approved. The compliance rate:
@@ -3651,7 +3652,8 @@ paths:
       operationId: listControlChanges
       description: >-
         Lists the changes to the rule library, the newest first, without their content. A draft is only seen
-        by its author; every other change by everybody who may read the library.
+        by its author; every other change by everybody who may read the library. The changes of a set are
+        listed too, each naming its set.
       tags: [compliance]
       x-smc-permission: compliance:read
       parameters:
@@ -3695,6 +3697,19 @@ paths:
           in: query
           required: false
           description: True for the changes the caller wrote, false for those of others.
+          schema:
+            type: boolean
+        - name: changeSetId
+          in: query
+          required: false
+          description: Only the changes of this set.
+          schema:
+            type: string
+            format: uuid
+        - name: isInChangeSet
+          in: query
+          required: false
+          description: True for the changes that belong to a set, false for those that stand alone.
           schema:
             type: boolean
       responses:
@@ -3783,7 +3798,8 @@ paths:
         zone no longer in the data scope of its author cannot be replaced, only thrown away: code
         control-change.zone-scope-required answers 403. The kind of a change and the control it is about stay
         as they were made. Content that does not hold answers 422 as for createControlChange; codes
-        control.code-taken, control.retired and control-change.stale answer 409.
+        control.code-taken, control.retired and control-change.stale answer 409. The content of a change that
+        belongs to a set is not replaced: code control-change.in-set answers 409.
       tags: [compliance]
       x-smc-permission: compliance:write
       parameters:
@@ -3823,7 +3839,8 @@ paths:
       operationId: deleteControlChange
       description: >-
         Throws a draft away. Only its author may, and only while it is a draft: code control-change.not-author
-        answers 403, control-change.not-draft 409.
+        answers 403, control-change.not-draft 409. A change that belongs to a set goes with its set only: code
+        control-change.in-set answers 409.
       tags: [compliance]
       x-smc-permission: compliance:write
       parameters:
@@ -3854,6 +3871,7 @@ paths:
         control-change.zone-scope-required when a zone of the change is no longer in their data scope. Codes
         control-change.not-draft, control-change.stale, control-change.pending-exists, control.code-taken and
         control.retired answer 409; control-change.no-change and control-change.content-invalid answer 422.
+        A change that belongs to a set is handed in with its set only: code control-change.in-set answers 409.
       tags: [compliance]
       x-smc-permission: compliance:write
       parameters:
@@ -3883,7 +3901,8 @@ paths:
       operationId: withdrawControlChange
       description: >-
         Takes back a change that waits for approval, so that it is a draft again. Only the author may: code
-        control-change.not-author answers 403, control-change.not-proposed 409.
+        control-change.not-author answers 403, control-change.not-proposed 409. A change that belongs to a set
+        is taken back with its set only: code control-change.in-set answers 409.
       tags: [compliance]
       x-smc-permission: compliance:write
       parameters:
@@ -3915,7 +3934,8 @@ paths:
         every zone of the change in their data scope (code control-change.zone-scope-required, 403). The
         content is checked once more against what holds now. Codes control-change.not-proposed,
         control-change.stale, control.code-taken and control.retired answer 409;
-        control-change.content-invalid answers 422.
+        control-change.content-invalid answers 422. A change that belongs to a set is decided with its set
+        only: code control-change.in-set answers 409.
       tags: [compliance]
       x-smc-permission: compliance:approve
       parameters:
@@ -3958,6 +3978,7 @@ paths:
         Rejects a change with a comment that says why; a rejected change stays as it is. The one who rejects
         must not be the author (code control-change.own-proposal, 403) and needs every zone of the change in
         their data scope (code control-change.zone-scope-required, 403). Code control-change.not-proposed
+        answers 409. A change that belongs to a set is decided with its set only: code control-change.in-set
         answers 409.
       tags: [compliance]
       x-smc-permission: compliance:approve
@@ -3992,6 +4013,378 @@ paths:
           $ref: "#/components/responses/PreconditionFailed"
         "428":
           $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/control-change-sets:
+    get:
+      operationId: listControlChangeSets
+      description: >-
+        Lists the sets of changes to the rule library, the newest first. A set holds changes to several
+        controls that are handed in and decided as one. A draft is only seen by its author; every other set
+        by everybody who may read the library.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: state
+          in: query
+          required: false
+          description: Only sets in these states. Given once for each state.
+          schema:
+            type: array
+            maxItems: 4
+            items:
+              $ref: "#/components/schemas/ControlChangeState"
+        - name: isMine
+          in: query
+          required: false
+          description: True for the sets the caller made, false for those of others.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of sets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChangeSetList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createControlChangeSet
+      description: >-
+        Makes a set of changes out of a list of controls, each with its code and its whole content, as a draft
+        only its author sees. An entry whose code is the code of a control becomes a change to that control,
+        written against the version it has now; an entry with a code nobody uses becomes a new control; an
+        entry that says what is in force already is left out and counted. Controls the list does not name stay
+        as they are. With observeNewUntil the new controls that have checks only observe until that day.
+        Nothing takes effect before the set is handed in and somebody else approves it. Either
+        every entry holds or nothing is kept: content that does not hold answers 422 with code
+        control-change-set.content-invalid and one entry in errors for each part, its pointer starting with
+        the place of the entry, as in /entries/3/definition/checks/0/platforms/1. The codes are those of
+        createControlChange, and control-change-set.code-repeated, control.retired and control.code-taken for
+        the code of an entry. A list in which every entry says what is in force answers 422 with code
+        control-change-set.no-change. Code control-change-set.too-many-drafts answers 409.
+      tags: [compliance]
+      x-smc-permission: compliance:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewControlChangeSet"
+      responses:
+        "201":
+          description: The draft set
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChangeSet"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/control-change-sets/{changeSetId}:
+    get:
+      operationId: getControlChangeSet
+      description: >-
+        Gives one set of changes: what it is, how many controls it makes and changes, who made and decided it
+        and, while it is not decided, how many of its changes would start to count once approved. The changes
+        themselves are listed by listControlChangeSetEntries and read one at a time with getControlChange.
+        Code control-change-set.not-found answers 404, also for the draft of somebody else.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeSetId"
+      responses:
+        "200":
+          description: The set
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChangeSet"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteControlChangeSet
+      description: >-
+        Throws a draft set away, with every change in it. Only its author may, and only while it is a draft:
+        code control-change-set.not-author answers 403, control-change-set.not-draft 409.
+      tags: [compliance]
+      x-smc-permission: compliance:write
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeSetId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The draft set is gone
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/control-change-sets/{changeSetId}/entries:
+    get:
+      operationId: listControlChangeSetEntries
+      description: >-
+        Lists the changes of a set in the order of the list the set was made from, without their content:
+        which control, whether it is new, which parts of its content change and, while the set is not decided,
+        what approving would start for it. Code control-change-set.not-found answers 404, also for the draft
+        of somebody else.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeSetId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: action
+          in: query
+          required: false
+          description: Only new controls, or only changes to controls there are. Given once for each.
+          schema:
+            type: array
+            maxItems: 2
+            items:
+              $ref: "#/components/schemas/ControlChangeSetEntryAction"
+        - name: changedPart
+          in: query
+          required: false
+          description: Only changes to controls there are that change one of these parts. Given once for each part.
+          schema:
+            type: array
+            maxItems: 10
+            items:
+              $ref: "#/components/schemas/ControlDefinitionPart"
+        - name: evaluationOnApproval
+          in: query
+          required: false
+          description: Only changes that would start this once approved. Given once for each value.
+          schema:
+            type: array
+            maxItems: 3
+            items:
+              $ref: "#/components/schemas/ControlEvaluationOnApproval"
+      responses:
+        "200":
+          description: One page of the changes of the set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChangeSetEntryList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/control-change-sets/{changeSetId}/submission:
+    post:
+      operationId: submitControlChangeSet
+      description: >-
+        Hands a draft set in for approval, every change in it at once. Each change is checked again against
+        what holds at that moment. No trial starts by itself; a trial of one change of the set is started with
+        startControlChangeTrial. Only the author may: code control-change-set.not-author answers 403. Code
+        control-change-set.not-draft answers 409. When a change of the set cannot wait for approval, the set
+        stays a draft and code control-change-set.entries-blocked answers 409 with one entry in errors for
+        each such change: its pointer is the place of the entry, as in /entries/3, its code one of
+        control-change.stale, control-change.pending-exists, control.code-taken and control.retired. Content
+        that no longer holds answers 422 with code control-change-set.content-invalid, as for
+        createControlChangeSet.
+      tags: [compliance]
+      x-smc-permission: compliance:write
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeSetId"
+      responses:
+        "200":
+          description: The set, waiting for approval
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChangeSet"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/control-change-sets/{changeSetId}/withdrawal:
+    post:
+      operationId: withdrawControlChangeSet
+      description: >-
+        Takes back a set that waits for approval, so that it and every change in it are drafts again. Only the
+        author may: code control-change-set.not-author answers 403, control-change-set.not-proposed 409.
+      tags: [compliance]
+      x-smc-permission: compliance:write
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeSetId"
+      responses:
+        "200":
+          description: The set, a draft again
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChangeSet"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/control-change-sets/{changeSetId}/approval:
+    post:
+      operationId: approveControlChangeSet
+      description: >-
+        Approves a set, with a comment; every change in it takes effect at once and together, or none does.
+        The approver approves the version of the set they read, given in If-Match, and must not be its author
+        (code control-change-set.own-proposal, 403). Each change is checked once more against what holds now.
+        One run of evaluation follows for the devices the controls of the set apply to. Code
+        control-change-set.not-proposed answers 409, control-change-set.entries-blocked 409 and
+        control-change-set.content-invalid 422 as for submitControlChangeSet.
+      tags: [compliance]
+      x-smc-permission: compliance:approve
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeSetId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ControlChangeDecision"
+      responses:
+        "200":
+          description: The set, approved and in force
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChangeSet"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/control-change-sets/{changeSetId}/rejection:
+    post:
+      operationId: rejectControlChangeSet
+      description: >-
+        Rejects a set with a comment that says why; the set and every change in it stay as they are, rejected.
+        The one who rejects must not be the author (code control-change-set.own-proposal, 403). Code
+        control-change-set.not-proposed answers 409.
+      tags: [compliance]
+      x-smc-permission: compliance:approve
+      parameters:
+        - $ref: "#/components/parameters/ControlChangeSetId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ControlChangeDecision"
+      responses:
+        "200":
+          description: The set, rejected
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlChangeSet"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/control-definitions:
+    get:
+      operationId: listControlDefinitions
+      description: >-
+        Lists the controls in use with their whole content in force, in the order of their codes: what a file
+        of the rule library is made of. The content of each has the shape createControlChangeSet takes, so
+        that what is read here can be handed back there. Retired controls are not listed. Reading it is
+        recorded for every control on the page.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: control
+        ids: /items/*/controlId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: ruleType
+          in: query
+          required: false
+          description: Only controls of these types. Given once for each type.
+          schema:
+            type: array
+            maxItems: 3
+            items:
+              $ref: "#/components/schemas/ControlRuleType"
+      responses:
+        "200":
+          description: One page of controls with their content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlDefinitionRecordList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /api/v1/frameworks:
     get:
       operationId: listFrameworks
@@ -5884,6 +6277,13 @@ components:
         items:
           type: string
           format: uuid
+    ControlChangeSetId:
+      name: changeSetId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     IfMatch:
       name: If-Match
       in: header
@@ -10125,6 +10525,10 @@ components:
           x-extensible-enum: [draft, proposed, approved, rejected]
         isNewControl:
           type: boolean
+        changeSetId:
+          description: The set the change belongs to. Such a change is handed in and decided with its set only.
+          type: string
+          format: uuid
         controlId:
           description: Left out for a new control that is not approved yet.
           type: string
@@ -10205,6 +10609,10 @@ components:
           x-extensible-enum: [draft, proposed, approved, rejected]
         isNewControl:
           type: boolean
+        changeSetId:
+          description: The set the change belongs to. Such a change is handed in and decided with its set only.
+          type: string
+          format: uuid
         controlId:
           description: Left out for a new control that is not approved yet.
           type: string
@@ -11649,6 +12057,10 @@ components:
           description: The control, for a run after a change to it.
           type: string
           format: uuid
+        changeSetId:
+          description: The set of changes, for a run after a set was approved. Such a run names no single control.
+          type: string
+          format: uuid
         ingestRunId:
           description: The batch, for a run after configurations arrived.
           type: string
@@ -12550,6 +12962,413 @@ components:
           type: integer
           minimum: 1
           maximum: 200
+    ControlChangeSetEntryAction:
+      description: What a change of a set does. create makes a new control, update changes one there is.
+      type: string
+      enum: [create, update]
+    ControlDefinitionPart:
+      description: >-
+        One part of the content of a control. mode stands for the mode and the day it is to observe until
+        together.
+      type: string
+      enum:
+        - name
+        - ruleType
+        - severity
+        - description
+        - remediation
+        - assetTypes
+        - isBoundEverywhere
+        - parameters
+        - checks
+        - mode
+    ControlEvaluationOnApproval:
+      description: >-
+        What approving a change would start for its control. enforce, devices are evaluated and what fails
+        becomes a finding. observe, devices are evaluated and nothing follows. none, no device is evaluated,
+        because the content has no checks or the control is in force in no zone.
+      type: string
+      enum: [enforce, observe, none]
+    NewControlChangeSetEntry:
+      type: object
+      additionalProperties: false
+      required: [code, definition]
+      properties:
+        code:
+          description: >-
+            The number people know the control by. The code of a control there is changes that control; a code
+            nobody uses makes a new one.
+          type: string
+          minLength: 3
+          maxLength: 30
+          pattern: "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$"
+        definition:
+          description: The content the control is to have, whole.
+          $ref: "#/components/schemas/ControlDefinitionInput"
+    NewControlChangeSet:
+      type: object
+      additionalProperties: false
+      required: [title, entries]
+      properties:
+        title:
+          description: What the set is, in the words of its author, such as the baseline of a year.
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          description: What whoever decides should know about the set as a whole.
+          type: string
+          minLength: 1
+          maxLength: 2000
+        sourceName:
+          description: The name of the file the list was read from. Shown with the set, used for nothing else.
+          type: string
+          minLength: 1
+          maxLength: 200
+        isNewOnly:
+          description: >-
+            True to refuse the list when one of its codes is the code of a control there is. For a list that
+            does not carry the whole content of each control, which would otherwise wipe what it leaves out.
+            False when left out.
+          type: boolean
+        observeNewUntil:
+          description: >-
+            Given to make every new control of the list that has checks only observe until this day, whatever
+            the list says about its mode. At most 90 days ahead. A control there is already keeps the mode the
+            list gives it.
+          type: string
+          format: date
+        entries:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/NewControlChangeSetEntry"
+    ControlChangeSetSummary:
+      type: object
+      required:
+        - id
+        - title
+        - state
+        - entryCount
+        - newControlCount
+        - changedControlCount
+        - createdBy
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        state:
+          type: string
+          x-extensible-enum: [draft, proposed, approved, rejected]
+        entryCount:
+          description: How many changes the set holds.
+          type: integer
+          minimum: 0
+        newControlCount:
+          type: integer
+          minimum: 0
+        changedControlCount:
+          type: integer
+          minimum: 0
+        createdBy:
+          type: string
+        createdByName:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        decidedBy:
+          type: string
+        decidedByName:
+          type: string
+        decidedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ControlChangeSetList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlChangeSetSummary"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ControlChangeSetEffect:
+      description: >-
+        What approving the set would start, counted over its changes as things stand now. The three numbers
+        add up to the number of changes.
+      type: object
+      required: [enforceCount, observeCount, noneCount, stopsEnforcingCount]
+      properties:
+        enforceCount:
+          description: Changes whose control would be evaluated and would open findings.
+          type: integer
+          minimum: 0
+        observeCount:
+          description: Changes whose control would be evaluated and only observed.
+          type: integer
+          minimum: 0
+        noneCount:
+          description: Changes whose control would be evaluated on no device.
+          type: integer
+          minimum: 0
+        stopsEnforcingCount:
+          description: >-
+            Changes to controls that open findings now and would no longer once approved. The findings they
+            have open would be resolved. Counted among the changes of the two numbers before it.
+          type: integer
+          minimum: 0
+    ControlChangedPartCount:
+      type: object
+      required: [part, count]
+      properties:
+        part:
+          type: string
+          x-extensible-enum:
+            - name
+            - ruleType
+            - severity
+            - description
+            - remediation
+            - assetTypes
+            - isBoundEverywhere
+            - parameters
+            - checks
+            - mode
+        count:
+          description: How many changes of the set to controls there are change this part.
+          type: integer
+          minimum: 1
+    ControlChangeSet:
+      type: object
+      required:
+        - id
+        - title
+        - state
+        - entryCount
+        - newControlCount
+        - changedControlCount
+        - unchangedCount
+        - changedPartCounts
+        - isNewOnly
+        - createdBy
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        sourceName:
+          type: string
+        state:
+          type: string
+          x-extensible-enum: [draft, proposed, approved, rejected]
+        entryCount:
+          description: How many changes the set holds, new controls and changed ones together.
+          type: integer
+          minimum: 0
+        newControlCount:
+          type: integer
+          minimum: 0
+        changedControlCount:
+          type: integer
+          minimum: 0
+        unchangedCount:
+          description: How many entries of the list were left out because they said what was in force.
+          type: integer
+          minimum: 0
+        changedPartCounts:
+          description: >-
+            For each part of the content that a change of the set to a control there is changes, how many of
+            them do. Parts no change touches are left out.
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlChangedPartCount"
+        isNewOnly:
+          type: boolean
+        observeNewUntil:
+          description: The day the new controls of the set that have checks were made to only observe until.
+          type: string
+          format: date
+        effect:
+          description: Only present while the set is a draft or waits for approval.
+          $ref: "#/components/schemas/ControlChangeSetEffect"
+        evaluationRunId:
+          description: For an approved set, the run of evaluation its approval started.
+          type: string
+          format: uuid
+        createdBy:
+          type: string
+        createdByName:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        decidedBy:
+          type: string
+        decidedByName:
+          type: string
+        decidedAt:
+          type: string
+          format: date-time
+        decisionComment:
+          type: string
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ControlChangeSetEntry:
+      type: object
+      required:
+        - position
+        - changeId
+        - action
+        - code
+        - name
+        - ruleType
+        - severity
+        - mode
+        - hasChecks
+        - changedParts
+      properties:
+        position:
+          description: >-
+            The place of the entry in the list the set was made from, counted from 0. Places of entries that
+            were left out stay empty.
+          type: integer
+          minimum: 0
+        changeId:
+          description: The change, to read its content with getControlChange.
+          type: string
+          format: uuid
+        action:
+          type: string
+          x-extensible-enum: [create, update]
+        controlId:
+          description: Left out for a new control that is not approved yet.
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          description: The name the change gives the control.
+          type: string
+        ruleType:
+          type: string
+          x-extensible-enum: [fw, acl, cfg]
+        severity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        mode:
+          type: string
+          x-extensible-enum: [enforce, observe]
+        hasChecks:
+          type: boolean
+        changedParts:
+          description: >-
+            For a change to a control there is, the parts of its content that differ from what was in force
+            when the set was made. Empty for a new control.
+          type: array
+          items:
+            type: string
+            x-extensible-enum:
+              - name
+              - ruleType
+              - severity
+              - description
+              - remediation
+              - assetTypes
+              - isBoundEverywhere
+              - parameters
+              - checks
+              - mode
+        evaluationNow:
+          description: >-
+            What holds for the control as things stand, in the same words as evaluationOnApproval; none for a
+            new control. Only present while the set is a draft or waits for approval.
+          type: string
+          x-extensible-enum: [enforce, observe, none]
+        evaluationOnApproval:
+          description: Only present while the set is a draft or waits for approval.
+          type: string
+          x-extensible-enum: [enforce, observe, none]
+    ControlChangeSetEntryList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlChangeSetEntry"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ControlDefinitionRecord:
+      type: object
+      required: [controlId, code, activeVersion, definition]
+      properties:
+        controlId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        activeVersion:
+          type: integer
+          minimum: 1
+        definition:
+          description: The content in force, whole.
+          $ref: "#/components/schemas/ControlDefinition"
+    ControlDefinitionRecordList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlDefinitionRecord"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)
