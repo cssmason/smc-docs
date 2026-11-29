@@ -128,7 +128,7 @@ MODEL-Q12（例外和任務要不要有給人講的編號）由例外和任務�
 **誰寫得了什麼。**
 
 - 一種發現只有產生它的模組登記得了、解決得了。資料庫的函數認不出是誰在呼叫，所以每一種發現一組入口，只授權給那個模組的帳號：`vuln` 登記不了 `compliance` 的發現。
-- 登記的入口寫不到 `severity`、`disposition`、`disposition_ref`：新的發現 `severity` 是空的、`disposition` 是 `none`。寫這三欄的入口各自跟著計分（MVP-7）和例外（MVP-6）的規格加，只授權給 `scoring` 和 `exception`。
+- 登記的入口寫不到 `severity`、`disposition`、`disposition_ref`：新的發現 `severity` 是空的、`disposition` 是 `none`。寫這三欄的入口各自跟著計分（MVP-7）和例外（MVP-6）的規格加，只授權給 `scoring` 和 `exception`。FEAT-0022 的草稿加了例外的那一個，並請這裡多三件事：`core.finding` 多一欄 `rate_effect`（被例外蓋住時，它在「計入例外的合規率」裡當作合格、不算，還是仍然不合格），`core.pub_finding` 一起給；處置變了發 `smc.core.finding-disposition-changed`；公開的型別多一個介面（暫名 `FindingAccessSource`），讓 `workflow` 替「任務上看得到的發現」作保。驗它們的是 AC-0022-20、AC-0022-50、AC-0022-51。
 - 人不能直接改發現的狀態（MODEL-Q04）：這份規格沒有任何改發現的 HTTP 操作。
 - 登記和解決不寫稽核紀錄。它們是評估或匯入的結果，一批記一筆（AUDIT-Q14），由產生的元件在自己的規格裡寫。
 

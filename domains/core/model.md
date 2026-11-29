@@ -62,6 +62,7 @@
 | `severity` | `text` | 嚴重度。只有 `scoring` 能寫（`AGENTS.md` 底線 5）；還沒算是空的（MODEL-Q05） |
 | `disposition` | `text` | 處置：`none`、`muted` 被降噪規則蓋住、`excepted` 有生效中的例外。只有 `exception` 能寫 |
 | `disposition_ref` | `uuid` | 是哪一條降噪規則或哪一張例外 |
+| `rate_effect` | `text` | 被例外蓋住時，這一筆在「計入例外的合規率」裡怎麼算：`compliant` 當作合格、`excluded` 不算、`none` 仍然不合格。沒有被例外蓋住時是空的。只有 `exception` 能寫。FEAT-0022 的草稿加的：`compliance` 不能讀 `exception`，效果要跟著發現走 |
 | `first_seen_at`、`last_seen_at` | `timestamptz` | SMC 第一次和最近一次看到它，用 SMC 的時鐘（DC-114） |
 | `opened_at` | `timestamptz` | 這一次從什麼時候開始還在：第一次看到的時刻，或解決之後又出現的那一刻。用 SMC 的時鐘。FEAT-0016 的草稿加的（MODEL-Q15） |
 | `source_observed_at` | `timestamptz` | 這個判斷根據的資料是什麼時候取的，來源說的；來源沒給就留空（DC-114）。FEAT-0016 的草稿加的（MODEL-Q15） |
