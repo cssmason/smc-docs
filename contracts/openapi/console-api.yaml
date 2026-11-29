@@ -34,7 +34,9 @@ tags:
       What may flow between zones. The zone matrix says for each pair of a source and a destination whether
       everything, only some services or nothing is let through; a cell holds for the zones under its pair,
       and a cell lower down can only be stricter. Changes to the matrix that somebody else approves, the
-      versions it has had, the templates it can be started from and the services that have a name.
+      versions it has had, the templates it can be started from and the services that have a name. The rules
+      of devices compared with the matrix: which zones of a device stand for which zones here, where each rule
+      falls, and the violations, each one rule letting through more than one cell allows.
   - name: report
     description: >-
       The overview a person sees first: which widgets it shows and in what order, for one person and as the
@@ -6413,6 +6415,487 @@ paths:
           $ref: "#/components/responses/PreconditionFailed"
         "428":
           $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/device-zone-maps/{assetId}:
+    get:
+      operationId: getDeviceZoneMap
+      description: >-
+        Gives, for one device, which of its own zones or interfaces stands for which zones here, and the names
+        its rules use with whether each is mapped. A device nobody mapped yet answers with no entries and
+        revision 0. The device must be in the data scope of the caller; code device-zone-map.asset-not-found
+        answers 404 otherwise. Reading it is recorded.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      x-smc-read-audit:
+        targetKind: device-zone-map
+        ids: /assetId
+        zone: /zoneId
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+      responses:
+        "200":
+          description: The map of the device
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceZoneMap"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: replaceDeviceZoneMap
+      description: >-
+        Replaces the map of one device, whole. Each entry names a zone or interface of the device and the
+        zones here, or outside, that lie behind it. Code device-zone-map.content-invalid answers 422 with an
+        entry in errors for each part that does not hold. The rules of the device are compared again after it.
+        The device must be in the data scope of the caller; code device-zone-map.asset-not-found answers 404
+        otherwise.
+      tags: [connectivity]
+      x-smc-permission: connectivity:write
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceZoneMapContent"
+      responses:
+        "200":
+          description: The map as replaced
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceZoneMap"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/device-comparisons:
+    get:
+      operationId: listDeviceComparisons
+      description: >-
+        Lists, for the devices in the data scope of the caller that have rules, how their rules stand against
+        the zone matrix: how many are within it, break it, could not be determined or let through what no
+        policy covers, and against which version they were compared. The device with the most rules that break
+        the matrix comes first.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: hasViolation
+          in: query
+          required: false
+          description: True for devices with a rule that breaks the matrix, false for the others.
+          schema:
+            type: boolean
+        - name: hasUndetermined
+          in: query
+          required: false
+          description: True for devices with a rule that could not be determined.
+          schema:
+            type: boolean
+        - name: hasUnmappedDeviceZone
+          in: query
+          required: false
+          description: True for devices whose rules use a zone of the device that nobody mapped.
+          schema:
+            type: boolean
+        - name: isPending
+          in: query
+          required: false
+          description: True for devices waiting to be compared again.
+          schema:
+            type: boolean
+        - name: zoneId
+          in: query
+          required: false
+          description: Only devices of these zones. Zones under them are not included unless named too.
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: string
+              format: uuid
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: One page of devices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceComparisonList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/device-comparisons/{assetId}:
+    get:
+      operationId: getDeviceComparison
+      description: >-
+        Gives how the rules of one device stand against the zone matrix, with the zones here the device lies
+        between and the names of its own zones nobody mapped. The device must be in the data scope of the
+        caller and have rules; code device-comparison.not-found answers 404 otherwise. Reading it is recorded.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      x-smc-read-audit:
+        targetKind: device-comparison
+        ids: /assetId
+        zone: /zoneId
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+      responses:
+        "200":
+          description: The comparison of the device
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceComparison"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/rule-comparisons:
+    get:
+      operationId: listRuleComparisons
+      description: >-
+        Lists rules of the devices in the data scope of the caller with how each stands against the zone
+        matrix: the outcome, why it could not be determined, and the zones its source and its destination fall
+        in. Ordered by device, then as the rules stand on the device. Reading the list is recorded.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      x-smc-read-audit:
+        targetKind: device-rule
+        ids: /items/*/ruleId
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: assetId
+          in: query
+          required: false
+          description: Only rules of this device.
+          schema:
+            type: string
+            format: uuid
+        - name: outcome
+          in: query
+          required: false
+          description: Only rules with one of these outcomes. Given once for each.
+          schema:
+            type: array
+            maxItems: 5
+            items:
+              $ref: "#/components/schemas/RuleComparisonOutcome"
+        - name: reason
+          in: query
+          required: false
+          description: Only rules that could not be determined, in whole or in part, for one of these reasons.
+          schema:
+            type: array
+            maxItems: 13
+            items:
+              $ref: "#/components/schemas/RuleUndeterminedReason"
+        - name: zoneId
+          in: query
+          required: false
+          description: Only devices of these zones. Zones under them are not included unless named too.
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: string
+              format: uuid
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: One page of rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RuleComparisonList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/matrix-violations:
+    get:
+      operationId: listMatrixViolations
+      description: >-
+        Lists the violations in the data scope of the caller. A violation is one rule of a device letting
+        through more than one cell of the zone matrix allows, or, where the matrix blocks what no cell covers,
+        more than nothing between two top zones. It belongs to the zone its traffic goes to, or to the zone it
+        comes from when it goes outside. The one found last comes first. Reading the list is recorded.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      x-smc-read-audit:
+        targetKind: matrix-violation
+        ids: /items/*/id
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: assetId
+          in: query
+          required: false
+          description: Only violations of rules of this device.
+          schema:
+            type: string
+            format: uuid
+        - name: ruleId
+          in: query
+          required: false
+          description: Only violations of this rule.
+          schema:
+            type: string
+            format: uuid
+        - name: sourceWithinZoneId
+          in: query
+          required: false
+          description: Only violations whose traffic comes from this zone or a zone under it.
+          schema:
+            type: string
+            format: uuid
+        - name: isSourceOutside
+          in: query
+          required: false
+          description: True for violations whose traffic comes from outside, false for the others.
+          schema:
+            type: boolean
+        - name: destinationWithinZoneId
+          in: query
+          required: false
+          description: Only violations whose traffic goes to this zone or a zone under it.
+          schema:
+            type: string
+            format: uuid
+        - name: isDestinationOutside
+          in: query
+          required: false
+          description: True for violations whose traffic goes outside, false for the others.
+          schema:
+            type: boolean
+        - name: basis
+          in: query
+          required: false
+          description: Only violations of a cell, or only those of what the matrix blocks where no cell applies.
+          schema:
+            type: array
+            maxItems: 2
+            items:
+              $ref: "#/components/schemas/MatrixViolationBasis"
+        - name: state
+          in: query
+          required: false
+          description: Only violations in these states. Given once for each.
+          schema:
+            type: array
+            maxItems: 2
+            items:
+              $ref: "#/components/schemas/MatrixViolationState"
+        - name: hasFinding
+          in: query
+          required: false
+          description: True for violations that are a finding, false for those only observed.
+          schema:
+            type: boolean
+        - name: zoneId
+          in: query
+          required: false
+          description: Only violations of these zones. Zones under them are not included unless named too.
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: string
+              format: uuid
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: One page of violations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixViolationList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/matrix-violations/{violationId}:
+    get:
+      operationId: getMatrixViolation
+      description: >-
+        Gives one violation with the rule as it was read, the zones its source and destination fall in, and
+        what the cell allows. The violation must be in the data scope of the caller; code
+        matrix-violation.not-found answers 404 otherwise. Reading it is recorded.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      x-smc-read-audit:
+        targetKind: matrix-violation
+        ids: /id
+        zone: /zoneId
+      parameters:
+        - $ref: "#/components/parameters/MatrixViolationId"
+      responses:
+        "200":
+          description: The violation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixViolation"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/zone-matrix-violation-summaries:
+    post:
+      operationId: summarizeZoneMatrixViolations
+      description: >-
+        GET with body payload - no resources created. Counts, for each pair of the sources and destinations
+        given, the violations in the data scope of the caller whose traffic comes from the source or a zone
+        under it and goes to the destination or a zone under it. Also says against which version of the matrix
+        devices are compared and how many still wait. Code zone-matrix-violation-summary.content-invalid
+        answers 422 with an entry in errors for each part that does not hold.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ZoneMatrixViolationSummaryRequest"
+      responses:
+        "200":
+          description: The counts for each pair
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneMatrixViolationSummary"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/matrix-comparison-runs:
+    get:
+      operationId: listMatrixComparisonRuns
+      description: >-
+        Lists the times rules were compared with the zone matrix, the newest first: what set each off, how many
+        devices it took and what it found. Only identifiers and numbers.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: trigger
+          in: query
+          required: false
+          description: Only runs set off by one of these. Given once for each.
+          schema:
+            type: array
+            maxItems: 7
+            items:
+              $ref: "#/components/schemas/MatrixComparisonTrigger"
+        - name: isFinished
+          in: query
+          required: false
+          description: True for runs that are done, false for those still going.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of runs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixComparisonRunList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createMatrixComparisonRun
+      description: >-
+        Asks for the rules of one device, or of every device in the data scope of the caller, to be compared
+        with the zone matrix again now. The answer comes before the work is done; getMatrixComparisonRun says
+        how far it is. Code matrix-comparison-run.asset-not-found answers 422 when the device named is not in
+        the data scope of the caller or has no rules. Code matrix-comparison-run.already-running answers 409
+        while a run the caller asked for is not finished.
+      tags: [connectivity]
+      x-smc-permission: connectivity:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewMatrixComparisonRun"
+      responses:
+        "202":
+          description: The run that was started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixComparisonRun"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/matrix-comparison-runs/{runId}:
+    get:
+      operationId: getMatrixComparisonRun
+      description: >-
+        Gives one run with how far it is. Code matrix-comparison-run.not-found answers 404 when there is no
+        such run.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      parameters:
+        - $ref: "#/components/parameters/MatrixComparisonRunId"
+      responses:
+        "200":
+          description: The run
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixComparisonRun"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
   parameters:
     OccurredAfter:
@@ -7050,6 +7533,20 @@ components:
         format: uuid
     DeviceRuleId:
       name: ruleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MatrixViolationId:
+      name: violationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MatrixComparisonRunId:
+      name: runId
       in: path
       required: true
       schema:
@@ -14303,6 +14800,12 @@ components:
         defaultPolicy:
           description: Given to change how pairs no cell applies to are taken.
           $ref: "#/components/schemas/MatrixDefaultPolicy"
+        enforcement:
+          description: Given to change whether violations count.
+          $ref: "#/components/schemas/MatrixEnforcement"
+        violationSeverity:
+          description: Given to change how grave a violation is held to be. It feeds the score; it is not the score.
+          $ref: "#/components/schemas/FindingSeverity"
         cells:
           type: array
           maxItems: 500
@@ -14325,6 +14828,10 @@ components:
           maxLength: 2000
         defaultPolicy:
           $ref: "#/components/schemas/MatrixDefaultPolicy"
+        enforcement:
+          $ref: "#/components/schemas/MatrixEnforcement"
+        violationSeverity:
+          $ref: "#/components/schemas/FindingSeverity"
         cells:
           type: array
           maxItems: 500
@@ -14421,6 +14928,9 @@ components:
           minimum: 0
         setsDefaultPolicy:
           type: boolean
+        setsEnforcement:
+          description: True when the change sets whether violations count or how grave they are held to be.
+          type: boolean
         resultVersion:
           description: For an approved change, the version of the matrix it made.
           type: integer
@@ -14487,6 +14997,20 @@ components:
         defaultPolicyBefore:
           type: string
           x-extensible-enum: [undefined, block]
+        enforcement:
+          description: Left out when the change does not set it.
+          type: string
+          x-extensible-enum: [observe, enforce]
+        enforcementBefore:
+          type: string
+          x-extensible-enum: [observe, enforce]
+        violationSeverity:
+          description: Left out when the change does not set it.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        violationSeverityBefore:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
         cells:
           type: array
           items:
@@ -14525,7 +15049,15 @@ components:
           format: date-time
     ZoneMatrix:
       type: object
-      required: [id, matrixVersion, defaultPolicy, cellCount, hasPendingChange, updatedAt]
+      required:
+        - id
+        - matrixVersion
+        - defaultPolicy
+        - enforcement
+        - violationSeverity
+        - cellCount
+        - hasPendingChange
+        - updatedAt
       properties:
         id:
           type: string
@@ -14537,6 +15069,14 @@ components:
         defaultPolicy:
           type: string
           x-extensible-enum: [undefined, block]
+        enforcement:
+          description: Whether violations count. observe until a change that sets enforce is approved.
+          type: string
+          x-extensible-enum: [observe, enforce]
+        violationSeverity:
+          description: How grave a violation is held to be. high until a change sets another.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
         cellCount:
           type: integer
           minimum: 0
@@ -15232,6 +15772,843 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DeviceRule"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    MatrixEnforcement:
+      description: >-
+        Whether what breaks the matrix counts. observe, violations are worked out and shown and no finding
+        follows. enforce, each violation is a finding.
+      type: string
+      enum: [observe, enforce]
+    RuleComparisonOutcome:
+      description: >-
+        How a rule stands against the matrix. within, nothing it lets through breaks a cell. violating, it
+        breaks at least one. undetermined, all or part of it could not be placed and no violation was found
+        in the rest. uncovered, it breaks nothing and lets through traffic no policy covers. not-compared, it
+        is switched off or does not allow.
+      type: string
+      enum: [within, violating, undetermined, uncovered, not-compared]
+    RuleUndeterminedReason:
+      type: string
+      enum:
+        - rules-too-old
+        - negated
+        - address-translation
+        - application-only
+        - service-unreadable
+        - source-address-unreadable
+        - destination-address-unreadable
+        - source-fqdn
+        - destination-fqdn
+        - source-reach-unknown
+        - destination-reach-unknown
+        - source-outside-device-zone
+        - destination-outside-device-zone
+    MatrixViolationBasis:
+      description: >-
+        cell, the rule lets through more than a cell allows. default, the rule lets traffic through between
+        zones no cell applies to while the matrix blocks such pairs.
+      type: string
+      enum: [cell, default]
+    MatrixViolationState:
+      description: >-
+        confirmed, found when the rule was last compared. unconfirmed, found earlier and the rule could not be
+        determined since; it stands until the rule can be compared again.
+      type: string
+      enum: [confirmed, unconfirmed]
+    MatrixComparisonTrigger:
+      type: string
+      enum: [rules, matrix, device-zone-map, zones, asset, manual, daily]
+    DeviceZoneMapEntryInput:
+      type: object
+      additionalProperties: false
+      required: [deviceZone, endpoints]
+      properties:
+        deviceZone:
+          description: The name of a zone or interface of the device, as its rules write it.
+          type: string
+          minLength: 1
+          maxLength: 200
+        endpoints:
+          description: The zones here that lie behind it, each with everything under it, or outside.
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/MatrixEndpointInput"
+    DeviceZoneMapContent:
+      type: object
+      additionalProperties: false
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/DeviceZoneMapEntryInput"
+    DeviceZoneMapEntry:
+      type: object
+      required: [deviceZone, endpoints]
+      properties:
+        deviceZone:
+          type: string
+        endpoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/MatrixEndpoint"
+    DeviceZoneUsage:
+      type: object
+      required: [name, sourceRuleCount, destinationRuleCount, isMapped]
+      properties:
+        name:
+          type: string
+        sourceRuleCount:
+          type: integer
+          minimum: 0
+        destinationRuleCount:
+          type: integer
+          minimum: 0
+        isMapped:
+          type: boolean
+    DeviceZoneMap:
+      type: object
+      required: [assetId, zoneId, revision, entries, deviceZones, unmappedDeviceZoneCount]
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        zoneId:
+          description: The zone of the device.
+          type: string
+          format: uuid
+        revision:
+          description: Goes up by one each time the map is replaced. 0 while nobody mapped the device.
+          type: integer
+          minimum: 0
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceZoneMapEntry"
+        deviceZones:
+          description: The names the rules of the device use, with how many rules use each. At most 500.
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceZoneUsage"
+        unmappedDeviceZoneCount:
+          type: integer
+          minimum: 0
+        updatedBy:
+          type: string
+        updatedByName:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    RuleSpanEntry:
+      description: >-
+        A place one side of a rule falls in. With isWhole the zone stands with everything under it, as a zone
+        of the device mapped to it does for a rule that names any address. Without, only the addresses of the
+        zone itself.
+      type: object
+      required: [endpoint, isWhole]
+      properties:
+        endpoint:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        isWhole:
+          type: boolean
+    RuleComparison:
+      type: object
+      required:
+        - ruleId
+        - assetId
+        - zoneId
+        - ruleKey
+        - outcome
+        - reasons
+        - notes
+        - sourceSpan
+        - destinationSpan
+        - violationCount
+        - uncoveredCount
+        - matrixVersion
+        - comparedAt
+      properties:
+        ruleId:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        zoneId:
+          description: The zone of the device.
+          type: string
+          format: uuid
+        ruleKey:
+          type: string
+        ruleName:
+          type: string
+        position:
+          type: integer
+          minimum: 1
+        outcome:
+          type: string
+          x-extensible-enum: [within, violating, undetermined, uncovered, not-compared]
+        reasons:
+          description: >-
+            Why the rule, or a part of it, could not be determined. For a rule not compared, disabled or
+            not-allow.
+          type: array
+          items:
+            type: string
+        notes:
+          description: What made the placing less sure without keeping the rule from being compared.
+          type: array
+          items:
+            type: string
+            x-extensible-enum: [device-zone-unmapped, address-unregistered]
+        sourceSpan:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuleSpanEntry"
+        destinationSpan:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuleSpanEntry"
+        violationCount:
+          type: integer
+          minimum: 0
+        uncoveredCount:
+          description: Between how many pairs of top zones the rule lets through traffic no policy covers.
+          type: integer
+          minimum: 0
+        matrixVersion:
+          type: integer
+          minimum: 0
+        comparedAt:
+          type: string
+          format: date-time
+    RuleComparisonList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuleComparison"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    DeviceComparisonSummary:
+      type: object
+      required:
+        - assetId
+        - zoneId
+        - ruleSetId
+        - collectedAt
+        - isRulesStale
+        - isRulesTooOld
+        - isPending
+        - ruleCount
+        - withinCount
+        - violatingCount
+        - undeterminedCount
+        - uncoveredCount
+        - notComparedCount
+        - violationCount
+        - unmappedDeviceZoneCount
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        zoneId:
+          description: The zone of the device.
+          type: string
+          format: uuid
+        ruleSetId:
+          type: string
+          format: uuid
+        collectedAt:
+          description: When the rules compared were taken from the device.
+          type: string
+          format: date-time
+        isRulesStale:
+          type: boolean
+        isRulesTooOld:
+          description: True when the rules are too old to speak for the device. None of its rules is determined.
+          type: boolean
+        isPending:
+          description: True while the device waits to be compared again.
+          type: boolean
+        matrixVersion:
+          description: The version of the matrix the rules were last compared with. Absent before the first time.
+          type: integer
+          minimum: 0
+        comparedAt:
+          type: string
+          format: date-time
+        ruleCount:
+          type: integer
+          minimum: 0
+        withinCount:
+          type: integer
+          minimum: 0
+        violatingCount:
+          type: integer
+          minimum: 0
+        undeterminedCount:
+          type: integer
+          minimum: 0
+        uncoveredCount:
+          type: integer
+          minimum: 0
+        notComparedCount:
+          type: integer
+          minimum: 0
+        violationCount:
+          description: How many violations the rules of the device make, whichever zone each belongs to.
+          type: integer
+          minimum: 0
+        unmappedDeviceZoneCount:
+          type: integer
+          minimum: 0
+    DeviceComparisonList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceComparisonSummary"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    DeviceComparison:
+      type: object
+      required:
+        - assetId
+        - zoneId
+        - ruleSetId
+        - collectedAt
+        - isRulesStale
+        - isRulesTooOld
+        - isPending
+        - ruleCount
+        - withinCount
+        - violatingCount
+        - undeterminedCount
+        - uncoveredCount
+        - notComparedCount
+        - violationCount
+        - unmappedDeviceZoneCount
+        - unmappedDeviceZones
+        - reach
+        - mapRevision
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        zoneId:
+          type: string
+          format: uuid
+        ruleSetId:
+          type: string
+          format: uuid
+        collectedAt:
+          type: string
+          format: date-time
+        isRulesStale:
+          type: boolean
+        isRulesTooOld:
+          type: boolean
+        isPending:
+          type: boolean
+        matrixVersion:
+          type: integer
+          minimum: 0
+        comparedAt:
+          type: string
+          format: date-time
+        ruleCount:
+          type: integer
+          minimum: 0
+        withinCount:
+          type: integer
+          minimum: 0
+        violatingCount:
+          type: integer
+          minimum: 0
+        undeterminedCount:
+          type: integer
+          minimum: 0
+        uncoveredCount:
+          type: integer
+          minimum: 0
+        notComparedCount:
+          type: integer
+          minimum: 0
+        violationCount:
+          type: integer
+          minimum: 0
+        unmappedDeviceZoneCount:
+          type: integer
+          minimum: 0
+        unmappedDeviceZones:
+          description: The names of zones of the device its compared rules use and nobody mapped. At most 500.
+          type: array
+          items:
+            type: string
+        reach:
+          description: The zones here, and outside, that the zones of the device are mapped to.
+          type: array
+          items:
+            $ref: "#/components/schemas/MatrixEndpoint"
+        mapRevision:
+          description: The revision of the map the rules were last compared with.
+          type: integer
+          minimum: 0
+    MatrixViolationSummary:
+      type: object
+      required:
+        - id
+        - assetId
+        - zoneId
+        - ruleId
+        - ruleKey
+        - basis
+        - cellSource
+        - cellDestination
+        - policy
+        - isAnyService
+        - excessServices
+        - sourceLocation
+        - destinationLocation
+        - state
+        - isPartlyUndetermined
+        - matrixVersion
+        - firstDetectedAt
+        - lastConfirmedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        assetId:
+          description: The device the rule is on.
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        zoneId:
+          description: >-
+            The zone the violation belongs to. The zone of destinationLocation, or the zone of sourceLocation
+            when the traffic goes outside.
+          type: string
+          format: uuid
+        ruleId:
+          type: string
+          format: uuid
+        ruleKey:
+          type: string
+        ruleName:
+          type: string
+        basis:
+          type: string
+          x-extensible-enum: [cell, default]
+        cellSource:
+          description: The source of the cell broken. For basis default, the top zone the traffic comes from.
+          $ref: "#/components/schemas/MatrixEndpoint"
+        cellDestination:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        policy:
+          description: What the cell says. block for basis default.
+          type: string
+          x-extensible-enum: [restricted, block]
+        isAnyService:
+          description: True when the rule lets any service through. excessServices is empty then.
+          type: boolean
+        excessServices:
+          description: The services the rule lets through and the cell does not.
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkServiceRange"
+        sourceLocation:
+          description: The smallest zone that holds every place the traffic at fault comes from, or outside.
+          $ref: "#/components/schemas/MatrixEndpoint"
+        destinationLocation:
+          description: The smallest zone that holds every place the traffic at fault goes to, or outside.
+          $ref: "#/components/schemas/MatrixEndpoint"
+        state:
+          type: string
+          x-extensible-enum: [confirmed, unconfirmed]
+        isPartlyUndetermined:
+          description: True when part of the rule could not be determined and may break more than is listed.
+          type: boolean
+        findingId:
+          description: The finding the violation is. Absent while the matrix is only observed.
+          type: string
+          format: uuid
+        matrixVersion:
+          description: The version of the matrix the rule was last compared with.
+          type: integer
+          minimum: 0
+        firstDetectedAt:
+          type: string
+          format: date-time
+        lastConfirmedAt:
+          type: string
+          format: date-time
+    MatrixViolationList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MatrixViolationSummary"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    MatrixViolationRule:
+      description: The rule at fault, as it was read when it was last compared.
+      type: object
+      required:
+        - sourceZones
+        - destinationZones
+        - isSourceAny
+        - sourceAddresses
+        - isDestinationAny
+        - destinationAddresses
+        - isAnyService
+        - services
+      properties:
+        position:
+          type: integer
+          minimum: 1
+        sourceZones:
+          type: array
+          items:
+            type: string
+        destinationZones:
+          type: array
+          items:
+            type: string
+        isSourceAny:
+          type: boolean
+        sourceAddresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceRuleAddress"
+        isDestinationAny:
+          type: boolean
+        destinationAddresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceRuleAddress"
+        isAnyService:
+          type: boolean
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkServiceRange"
+        sourceLabel:
+          type: string
+        destinationLabel:
+          type: string
+        serviceLabel:
+          type: string
+        hitCount:
+          type: integer
+          minimum: 0
+        lastHitAt:
+          type: string
+          format: date-time
+    MatrixViolation:
+      type: object
+      required:
+        - id
+        - assetId
+        - zoneId
+        - ruleId
+        - ruleKey
+        - basis
+        - cellSource
+        - cellDestination
+        - policy
+        - allowedServices
+        - isAnyService
+        - excessServices
+        - sourceLocation
+        - destinationLocation
+        - state
+        - isPartlyUndetermined
+        - reasons
+        - notes
+        - sourceSpan
+        - destinationSpan
+        - rule
+        - enforcement
+        - matrixVersion
+        - collectedAt
+        - isRulesStale
+        - firstDetectedAt
+        - lastConfirmedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        zoneId:
+          type: string
+          format: uuid
+        ruleId:
+          type: string
+          format: uuid
+        ruleKey:
+          type: string
+        ruleName:
+          type: string
+        basis:
+          type: string
+          x-extensible-enum: [cell, default]
+        cellSource:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        cellDestination:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        policy:
+          type: string
+          x-extensible-enum: [restricted, block]
+        allowedServices:
+          description: What the cell lets through. Empty when it blocks.
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkServiceRange"
+        isAnyService:
+          type: boolean
+        excessServices:
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkServiceRange"
+        sourceLocation:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        destinationLocation:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        state:
+          type: string
+          x-extensible-enum: [confirmed, unconfirmed]
+        isPartlyUndetermined:
+          type: boolean
+        reasons:
+          description: Why a part of the rule could not be determined. Empty when all of it was.
+          type: array
+          items:
+            type: string
+        notes:
+          type: array
+          items:
+            type: string
+            x-extensible-enum: [device-zone-unmapped, address-unregistered]
+        sourceSpan:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuleSpanEntry"
+        destinationSpan:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuleSpanEntry"
+        rule:
+          $ref: "#/components/schemas/MatrixViolationRule"
+        enforcement:
+          description: Whether violations count now.
+          type: string
+          x-extensible-enum: [observe, enforce]
+        findingId:
+          type: string
+          format: uuid
+        matrixVersion:
+          type: integer
+          minimum: 0
+        collectedAt:
+          description: When the rules of the device were taken from it.
+          type: string
+          format: date-time
+        isRulesStale:
+          type: boolean
+        firstDetectedAt:
+          type: string
+          format: date-time
+        lastConfirmedAt:
+          type: string
+          format: date-time
+    ZoneMatrixViolationSummaryRequest:
+      type: object
+      additionalProperties: false
+      required: [sources, destinations]
+      properties:
+        sources:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items:
+            $ref: "#/components/schemas/MatrixEndpointInput"
+        destinations:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items:
+            $ref: "#/components/schemas/MatrixEndpointInput"
+    ZoneMatrixViolationSummaryCell:
+      type: object
+      required: [source, destination, violationCount, ruleCount, deviceCount]
+      properties:
+        source:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        destination:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        violationCount:
+          type: integer
+          minimum: 0
+        ruleCount:
+          description: How many rules make them.
+          type: integer
+          minimum: 0
+        deviceCount:
+          description: On how many devices.
+          type: integer
+          minimum: 0
+    ZoneMatrixViolationSummary:
+      type: object
+      required: [matrixVersion, enforcement, pendingDeviceCount, cells]
+      properties:
+        matrixVersion:
+          description: The version of the matrix in force.
+          type: integer
+          minimum: 0
+        enforcement:
+          type: string
+          x-extensible-enum: [observe, enforce]
+        pendingDeviceCount:
+          description: How many devices in the data scope of the caller still wait to be compared with it.
+          type: integer
+          minimum: 0
+        cells:
+          description: One for each pair asked, sources in the order given and destinations within.
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneMatrixViolationSummaryCell"
+    NewMatrixComparisonRun:
+      type: object
+      additionalProperties: false
+      properties:
+        assetId:
+          description: The device to compare. Every device in the data scope of the caller when left out.
+          type: string
+          format: uuid
+    MatrixComparisonRun:
+      type: object
+      required:
+        - id
+        - trigger
+        - isFinished
+        - startedAt
+        - deviceCount
+        - comparedDeviceCount
+        - ruleCount
+        - violatingRuleCount
+        - newViolationCount
+        - clearedViolationCount
+        - registeredFindingCount
+        - resolvedFindingCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        trigger:
+          type: string
+          x-extensible-enum: [rules, matrix, device-zone-map, zones, asset, manual, daily]
+        assetId:
+          description: The device, for a run that took only one.
+          type: string
+          format: uuid
+        matrixVersion:
+          type: integer
+          minimum: 0
+        requestedBy:
+          type: string
+        requestedByName:
+          type: string
+        isFinished:
+          type: boolean
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        deviceCount:
+          description: How many devices the run is to compare.
+          type: integer
+          minimum: 0
+        comparedDeviceCount:
+          type: integer
+          minimum: 0
+        ruleCount:
+          type: integer
+          minimum: 0
+        violatingRuleCount:
+          type: integer
+          minimum: 0
+        newViolationCount:
+          type: integer
+          minimum: 0
+        clearedViolationCount:
+          type: integer
+          minimum: 0
+        registeredFindingCount:
+          type: integer
+          minimum: 0
+        resolvedFindingCount:
+          type: integer
+          minimum: 0
+    MatrixComparisonRunList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MatrixComparisonRun"
         nextPageToken:
           type: string
         totalSize:
