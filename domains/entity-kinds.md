@@ -35,6 +35,9 @@
 | `control` | 控制項：規則庫裡的一條 | `compliance` | `/controls/{id}` | FEAT-0011（草稿） |
 | `control-change` | 對一個控制項的一次變更：改內容、改區域規則或退役，核准才生效 | `compliance` | `/control-changes/{id}` | FEAT-0011（草稿） |
 | `control-change-set` | 變更批次：好幾條控制項的變更合成一批，一起送出、一起核准或退回 | `compliance` | `/control-change-sets/{id}` | FEAT-0017（草稿） |
+| `zone-matrix` | 區域矩陣：只有一張 | `connectivity` | `/zone-matrix` | FEAT-0018（草稿） |
+| `zone-matrix-cell` | 矩陣的一格：一個來源到一個目的允許什麼 | `connectivity` | | FEAT-0018（草稿） |
+| `zone-matrix-change` | 對區域矩陣的一次變更：改幾格，核准才生效 | `connectivity` | `/zone-matrix/changes/{id}` | FEAT-0018（草稿） |
 | `zone-rule` | 區域規則：一個區域自己對一個控制項訂的事，綁不綁、參數的值 | `compliance` | | FEAT-0011（草稿） |
 | `framework` | 框架：一套成組的要求，外部標準或內部政策 | `compliance` | `/frameworks/{id}` | FEAT-0012（草稿） |
 | `framework-requirement` | 條文：框架裡的一條 | `compliance` | | FEAT-0012（草稿） |

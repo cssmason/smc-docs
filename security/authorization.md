@@ -89,6 +89,9 @@ SMC 用區域（zone）劃分資料：資產、規則、發現、例外都屬於
 | `compliance:write` | 起草、修改、送出和收回對控制項的變更。變更裡帶的區域規則，那個區域要在自己的範圍內。送出不等於生效：要別人核准。拿自己範圍內一台設備的設定試一條還沒送出的檢查，不存結果。要求重新評估自己範圍內的一台設備或一個區域；替一份看得到的變更開始試算。把一份清單的控制項建成一批變更（只帶內容，不帶區域規則），送出、收回、刪掉自己的批次 | FEAT-0011（草稿）；試檢查從 FEAT-0013（草稿）；重評和試算從 FEAT-0014（草稿）；批次從 FEAT-0017（草稿） |
 | `compliance:approve` | 核准或退回別人送出的變更；變更動到的每個區域都要在自己的範圍內。自己送出的不能自己決定（AUTHZ-20）。核准或退回別人送出的一批變更：一批一個決定，不能只決定其中幾筆 | FEAT-0011（草稿）；批次從 FEAT-0017（草稿） |
 | `compliance:admin` | 建框架、改條文、讓框架退役；改控制項對到哪些條文。這些改的是報表怎麼歸類，不是控制項要求什麼，所以不經過核准。看自己範圍內一台設備整份的設定（遮過密碼的，每一次都留讀取紀錄）；看對不到資產的設定；定義平台、加遮蔽用的字 | FEAT-0012（草稿）；設定和平台從 FEAT-0013（草稿） |
+| `connectivity:read` | 看區域矩陣：每一格、每一版、任何一對區域現在算數的是什麼，整張都看得到，不照資料範圍（它是政策，寫的是區域和服務，不是位址；MATRIX-Q10）。看對矩陣的變更（別人還沒送出的草稿除外）、範本和有名稱的服務 | FEAT-0018（草稿） |
+| `connectivity:write` | 起草、修改、送出和收回對區域矩陣的變更。送出不等於生效：要別人核准 | FEAT-0018（草稿） |
+| `connectivity:approve` | 核准或退回別人送出的矩陣變更。自己送出的不能自己決定（AUTHZ-20） | FEAT-0018（草稿） |
 
 ## 內建的角色
 
@@ -96,11 +99,11 @@ FEAT-0004 的草稿加的，還沒核定（ACCESS-Q12）。角色只是一組權
 
 | 角色 | 代碼 | 給誰 | 包含的權限 |
 |---|---|---|---|
-| 平台管理者 | `platform-admin` | 管角色的對應、區域樹和資料範圍的人 | `core:read`、`core:write`、`core:admin`、`workflow:read`、`workflow:write`、`workflow:admin`、`report:read`、`report:write`、`report:admin`、`compliance:read`、`compliance:admin` |
-| 資安人員 | `security-analyst` | 每天用 Console 處理事情的人 | `core:read`、`core:write`、`workflow:read`、`workflow:write`、`report:read`、`report:write`、`compliance:read`、`compliance:write` |
-| 唯讀 | `read-only` | 主管、稽核 | `core:read`、`workflow:read`、`report:read`、`report:write`、`compliance:read` |
+| 平台管理者 | `platform-admin` | 管角色的對應、區域樹和資料範圍的人 | `core:read`、`core:write`、`core:admin`、`workflow:read`、`workflow:write`、`workflow:admin`、`report:read`、`report:write`、`report:admin`、`compliance:read`、`compliance:admin`、`connectivity:read` |
+| 資安人員 | `security-analyst` | 每天用 Console 處理事情的人 | `core:read`、`core:write`、`workflow:read`、`workflow:write`、`report:read`、`report:write`、`compliance:read`、`compliance:write`、`connectivity:read`、`connectivity:write` |
+| 唯讀 | `read-only` | 主管、稽核 | `core:read`、`workflow:read`、`report:read`、`report:write`、`compliance:read`、`connectivity:read` |
 | 任務處理人員 | `task-handler` | 處理任務的人：IT、網路、系統的維運。不用有任何區域的資料範圍，看得到派給自己群組的任務 | `core:read`、`workflow:read`、`workflow:write`、`report:read`、`report:write` |
-| 規則核准人 | `rule-approver` | 核准規則庫變更的人：資安主管。加掛在別的角色上 | `core:read`、`report:read`、`report:write`、`compliance:read`、`compliance:approve`、`compliance:admin` |
+| 規則核准人 | `rule-approver` | 核准規則庫變更的人：資安主管。加掛在別的角色上 | `core:read`、`report:read`、`report:write`、`compliance:read`、`compliance:approve`、`compliance:admin`、`connectivity:read`、`connectivity:approve` |
 
 - 每個角色都包含 `core:read`：「我是誰」是 `core:read` 的操作，畫面一啟動就要問。之後加的角色也一樣。
 - 登入了但沒有任何角色的人，每個操作都得到 403。登入和登出的路徑由平台提供，不是契約裡的操作，不對到權限。
@@ -109,6 +112,7 @@ FEAT-0004 的草稿加的，還沒核定（ACCESS-Q12）。角色只是一組權
 - 「任務處理人員」從 FEAT-0009 的草稿開始有（TASK-Q01 的選項 1）。它帶著 `core:read` 是因為沒有它用不了 Console；這個人沒有資料範圍，所以 `core:read` 底下受區域管轄的東西（區域、網段、資產）他一筆都讀不到，讀得到的是不受區域管轄的那幾樣：資料來源和匯入批次的清單、整併和分類的規則。要不要收緊是 TASK-Q15。
 - 同一個 `workflow:write`，有的操作要任務的區域在自己的範圍內，有的派給自己的群組就可以：這是資料範圍的規則（AUTHZ-14），每個操作在 FEAT-0009 的規格寫明，不另外開權限。
 - `report:read` 和 `report:write` 從 FEAT-0010 的草稿開始有，每個角色都有：總覽是每個人登入後的第一頁，自己的版面每個人都可以存。「唯讀」也有 `report:write`：它改的只有這個人自己看到的畫面怎麼排，不是公司的資料；修改算 `write` 是照 AUTHZ-02。要不要讓唯讀的人不能存自己的版面是 DASH-Q18。`report:admin` 只有平台管理者有。
+- `connectivity:read`、`connectivity:write`、`connectivity:approve` 從 FEAT-0018 的草稿開始有，分法和 `compliance` 的三個一樣：資安人員可以起草和送出矩陣的變更，核准的是「規則核准人」（MATRIX-Q13）。任務處理人員先不給 `connectivity:read`：網路團隊要不要直接查矩陣，是 MATRIX-Q14。
 - `compliance:read`、`compliance:write`、`compliance:approve` 從 FEAT-0011 的草稿開始有。資安人員可以起草和送出，不能核准；「規則核准人」是第五個內建的角色，只帶核准和讀取，加掛在別的角色上：同時是資安人員和規則核准人的人可以核准別人送出的變更，自己送出的仍然不行，那是後端對每一筆變更檢查的（AUTHZ-20、AUTHZ-21）。任務處理人員先不給 `compliance:read`：他要知道的規則內容跟著任務給，FEAT-0016 的草稿做了這一件（任務上寫出依據的編號、名稱、說明和怎麼修；設備上哪一行不對、這個區域要的值還沒有給，是 TASK-Q17）。要不要另外有這個角色、誰拿到它是 CONTROL-Q14。`compliance:admin`（建框架、改條文和對應）從 FEAT-0012 的草稿開始有：平台管理者拿到它（每個模組的 `admin` 他都有），規則核准人也拿到它（框架和對應是資安主管在管）；資安人員沒有。要不要另外分一個角色是 CONTROL-Q22。FEAT-0013 的草稿讓 `compliance:admin` 多管三件事：看整份設定、看對不到資產的設定、定義平台（EVAL-Q11 的選項 1）。所以規則核准人在自己的資料範圍內看得到整份設定；不想讓他看的話，要把這三件事分到另一個權限，那是 EVAL-Q16。
 - 「規則核准人」沒有自己的總覽預設（FEAT-0010）：只有這個角色的人看到空的總覽，同時有別的角色的人照那個角色的。
 - 核准例外的角色等例外的規格加：它可以加掛在別的角色上，核准和申請才分得開（AUTHZ-20）。

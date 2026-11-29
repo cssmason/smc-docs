@@ -29,6 +29,12 @@ tags:
       evaluation, and the trial that says what a change would find before it is approved. The compliance rate:
       how many of the results that count pass, for everything a caller sees and for each zone, control,
       framework and requirement.
+  - name: connectivity
+    description: >-
+      What may flow between zones. The zone matrix says for each pair of a source and a destination whether
+      everything, only some services or nothing is let through; a cell holds for the zones under its pair,
+      and a cell lower down can only be stricter. Changes to the matrix that somebody else approves, the
+      versions it has had, the templates it can be started from and the services that have a name.
   - name: report
     description: >-
       The overview a person sees first: which widgets it shows and in what order, for one person and as the
@@ -5663,6 +5669,561 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/zone-matrices/current:
+    get:
+      operationId: getZoneMatrix
+      description: >-
+        Gives the zone matrix in force: which version it is, how pairs of zones no cell speaks about are
+        taken, how many cells are set, and whether a change waits for approval. There is one matrix. Before
+        the first change is approved its version is 0 and it has no cells.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      responses:
+        "200":
+          description: The matrix
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneMatrix"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/zone-matrix-cells:
+    get:
+      operationId: listZoneMatrixCells
+      description: >-
+        Lists the cells that are set, each from one source to one destination, in the order of the names of
+        their sources and destinations. A cell holds for its pair and for every pair of zones under it. The
+        whole matrix is listed whatever the data scope of the caller: it is the policy, and it names zones,
+        not addresses. With matrixVersion, the cells as that version had them. Reading it is recorded.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      x-smc-read-audit:
+        targetKind: zone-matrix-cell
+        ids: /items/*/id
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: sourceZoneId
+          in: query
+          required: false
+          description: Only cells whose source is this zone.
+          schema:
+            type: string
+            format: uuid
+        - name: destinationZoneId
+          in: query
+          required: false
+          description: Only cells whose destination is this zone.
+          schema:
+            type: string
+            format: uuid
+        - name: involvesZoneId
+          in: query
+          required: false
+          description: Only cells with this zone, or a zone above or under it, as source or as destination.
+          schema:
+            type: string
+            format: uuid
+        - name: hasOutside
+          in: query
+          required: false
+          description: True for the cells from or to the outside, false for the cells between zones.
+          schema:
+            type: boolean
+        - name: policy
+          in: query
+          required: false
+          description: Only cells with these policies. Given once for each policy.
+          schema:
+            type: array
+            maxItems: 3
+            items:
+              $ref: "#/components/schemas/MatrixPolicy"
+        - name: isEffective
+          in: query
+          required: false
+          description: False for the cells that are looser than what the cells above them say by now.
+          schema:
+            type: boolean
+        - name: matrixVersion
+          in: query
+          required: false
+          description: The version to list the cells of. The version in force when left out.
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: One page of cells
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneMatrixCellList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/zone-matrix-zones:
+    get:
+      operationId: listZoneMatrixZones
+      description: >-
+        Lists the zones the matrix speaks about, to lay out its rows and columns: the zones at the top of the
+        tree, or the zones directly under one zone, in the order of their names. Every zone is listed whatever
+        the data scope of the caller, with its code and name and nothing else of it. With q, the zones
+        anywhere in the tree whose name or code contains the text.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: parentZoneId
+          in: query
+          required: false
+          description: The zone to list the zones directly under. The top of the tree when left out.
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          required: false
+          description: Text the name or the code has to contain. Not given with parentZoneId.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+      responses:
+        "200":
+          description: One page of zones
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixZoneList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/zone-matrix-lookups:
+    post:
+      operationId: lookupZoneMatrix
+      description: >-
+        GET with body payload - no resources created. Says what holds for each pair of the sources and
+        destinations given: the policy every cell that applies to the pair leaves, the services still let
+        through, and where that comes from. A cell applies to a pair when its source is the source of the pair
+        or a zone above it and its destination is the destination of the pair or a zone above it. With a
+        service, also whether the pair lets that service through. With changeId, as if that change were
+        approved; with matrixVersion, as that version had it. Code zone-matrix-lookup.content-invalid answers
+        422 with an entry in errors for each part that does not hold. Reading it is recorded.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      x-smc-read-audit:
+        targetKind: zone-matrix
+        ids: /matrixId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ZoneMatrixLookupRequest"
+      responses:
+        "200":
+          description: What holds for each pair
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneMatrixLookup"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/zone-matrix-versions:
+    get:
+      operationId: listZoneMatrixVersions
+      description: >-
+        Lists the versions the matrix has had, the newest first. Each approved change makes one version. What
+        a version changed is read from its change.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of versions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneMatrixVersionList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/zone-matrix-templates:
+    get:
+      operationId: listZoneMatrixTemplates
+      description: >-
+        Lists the templates a matrix can be started from. A template speaks of roles, such as the zone that
+        faces the internet, not of zones; whoever uses it says which zones play which role and gets the cells
+        to put into a change. Nothing of a template is in force by itself.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of templates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneMatrixTemplateList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/network-services:
+    get:
+      operationId: listNetworkServices
+      description: >-
+        Lists the services that have a name, such as https for TCP port 443, in the order of their names.
+        Cells keep protocols and ports, not names; the names are for typing and for showing.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of services
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NetworkServiceList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/zone-matrix-changes:
+    get:
+      operationId: listZoneMatrixChanges
+      description: >-
+        Lists the changes to the zone matrix, the newest first, without their cells. A draft is only seen by
+        its author; every other change by everybody who may read the matrix.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: state
+          in: query
+          required: false
+          description: Only changes in these states. Given once for each state.
+          schema:
+            type: array
+            maxItems: 4
+            items:
+              $ref: "#/components/schemas/MatrixChangeState"
+        - name: isMine
+          in: query
+          required: false
+          description: True for the changes the caller wrote, false for those of others.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of changes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixChangeList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createZoneMatrixChange
+      description: >-
+        Starts a change to the zone matrix as a draft only its author sees: cells to set or to take away, and
+        how pairs no cell speaks about are taken. It is written against the version the matrix has, given as
+        baseVersion. A cell must not be looser than what the cells above it leave, the cells of the same
+        change counted. Nothing takes effect before somebody else approves it. Content that does not hold
+        answers 422 with code zone-matrix-change.content-invalid and one entry in errors for each part; a
+        change that changes nothing answers 422 with code zone-matrix-change.no-change. Code
+        zone-matrix-change.stale answers 409.
+      tags: [connectivity]
+      x-smc-permission: connectivity:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewMatrixChange"
+      responses:
+        "201":
+          description: The draft
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/zone-matrix-changes/{changeId}:
+    get:
+      operationId: getZoneMatrixChange
+      description: >-
+        Gives one change with its cells: what each cell would be and what it is, or was when the change was
+        approved, and, while it is not decided, which cells under them would no longer hold as they are. Code
+        zone-matrix-change.not-found answers 404, also for the draft of somebody else. Reading it is recorded.
+      tags: [connectivity]
+      x-smc-permission: connectivity:read
+      x-smc-read-audit:
+        targetKind: zone-matrix-change
+        ids: /id
+      parameters:
+        - $ref: "#/components/parameters/MatrixChangeId"
+      responses:
+        "200":
+          description: The change
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: replaceZoneMatrixChange
+      description: >-
+        Replaces the content of a draft, whole. Only its author may, and only while it is a draft: code
+        zone-matrix-change.not-author answers 403, zone-matrix-change.not-draft 409. With baseVersion the
+        draft moves onto the version the matrix has now. Content is checked as for createZoneMatrixChange.
+      tags: [connectivity]
+      x-smc-permission: connectivity:write
+      parameters:
+        - $ref: "#/components/parameters/MatrixChangeId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MatrixChangeContent"
+      responses:
+        "200":
+          description: The draft as replaced
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+    delete:
+      operationId: deleteZoneMatrixChange
+      description: >-
+        Throws a draft away. Only its author may, and only while it is a draft: code
+        zone-matrix-change.not-author answers 403, zone-matrix-change.not-draft 409.
+      tags: [connectivity]
+      x-smc-permission: connectivity:write
+      parameters:
+        - $ref: "#/components/parameters/MatrixChangeId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The draft is gone
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/zone-matrix-changes/{changeId}/submission:
+    post:
+      operationId: submitZoneMatrixChange
+      description: >-
+        Hands a draft in for approval. The content is checked again against the matrix as it is at that
+        moment. Only the author may: code zone-matrix-change.not-author answers 403. One change waits for
+        approval at a time: code zone-matrix-change.pending-exists answers 409, and so do
+        zone-matrix-change.not-draft and zone-matrix-change.stale. Codes zone-matrix-change.content-invalid
+        and zone-matrix-change.no-change answer 422.
+      tags: [connectivity]
+      x-smc-permission: connectivity:write
+      parameters:
+        - $ref: "#/components/parameters/MatrixChangeId"
+      responses:
+        "200":
+          description: The change, waiting for approval
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/zone-matrix-changes/{changeId}/withdrawal:
+    post:
+      operationId: withdrawZoneMatrixChange
+      description: >-
+        Takes back a change that waits for approval, so that it is a draft again. Only the author may: code
+        zone-matrix-change.not-author answers 403, zone-matrix-change.not-proposed 409.
+      tags: [connectivity]
+      x-smc-permission: connectivity:write
+      parameters:
+        - $ref: "#/components/parameters/MatrixChangeId"
+      responses:
+        "200":
+          description: The change, a draft again
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/zone-matrix-changes/{changeId}/approval:
+    post:
+      operationId: approveZoneMatrixChange
+      description: >-
+        Approves a change, with a comment; its cells take effect at once and the matrix has a new version.
+        The approver approves the version of the change they read, given in If-Match, and must not be its
+        author (code zone-matrix-change.own-proposal, 403). The content is checked once more. Codes
+        zone-matrix-change.not-proposed and zone-matrix-change.stale answer 409;
+        zone-matrix-change.content-invalid answers 422.
+      tags: [connectivity]
+      x-smc-permission: connectivity:approve
+      parameters:
+        - $ref: "#/components/parameters/MatrixChangeId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MatrixChangeDecision"
+      responses:
+        "200":
+          description: The change, approved and in force
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/zone-matrix-changes/{changeId}/rejection:
+    post:
+      operationId: rejectZoneMatrixChange
+      description: >-
+        Rejects a change with a comment that says why; a rejected change stays as it is. The one who rejects
+        must not be the author (code zone-matrix-change.own-proposal, 403). Code
+        zone-matrix-change.not-proposed answers 409.
+      tags: [connectivity]
+      x-smc-permission: connectivity:approve
+      parameters:
+        - $ref: "#/components/parameters/MatrixChangeId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MatrixChangeDecision"
+      responses:
+        "200":
+          description: The change, rejected
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatrixChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
 components:
   parameters:
     OccurredAfter:
@@ -6279,6 +6840,13 @@ components:
           format: uuid
     ControlChangeSetId:
       name: changeSetId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MatrixChangeId:
+      name: changeId
       in: path
       required: true
       schema:
@@ -13361,6 +13929,731 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ControlDefinitionRecord"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    MatrixEndpointKind:
+      description: >-
+        One side of a pair. zone for a zone of the tree, outside for every address that lies in no zone, such
+        as the internet.
+      type: string
+      enum: [zone, outside]
+    MatrixPolicy:
+      description: >-
+        What a cell lets through. allow, everything. restricted, only the services it lists. block, nothing.
+      type: string
+      enum: [allow, restricted, block]
+    MatrixCellEditPolicy:
+      description: What a change makes of a cell. unset takes the cell away, so that the pair has no cell of its own.
+      type: string
+      enum: [allow, restricted, block, unset]
+    MatrixDefaultPolicy:
+      description: >-
+        How a pair of different zones is taken that no cell applies to. undefined, nothing is said about it;
+        block, it lets nothing through.
+      type: string
+      enum: [undefined, block]
+    MatrixChangeState:
+      type: string
+      enum: [draft, proposed, approved, rejected]
+    NetworkProtocol:
+      description: >-
+        tcp and udp go with ports. icmp stands for ICMP of both IP versions. other goes with a protocol number.
+      type: string
+      enum: [tcp, udp, icmp, other]
+    MatrixEndpointInput:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          $ref: "#/components/schemas/MatrixEndpointKind"
+        zoneId:
+          description: The zone. Given with the kind zone and only then.
+          type: string
+          format: uuid
+    MatrixEndpoint:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          x-extensible-enum: [zone, outside]
+        zoneId:
+          type: string
+          format: uuid
+        zoneCode:
+          type: string
+        zoneName:
+          type: string
+        isZoneRetired:
+          type: boolean
+    NetworkServiceInput:
+      description: >-
+        One protocol with the ports let through. For tcp and udp, portFrom alone is one port, portFrom and
+        portTo a range. icmp takes neither. other takes protocolNumber.
+      type: object
+      additionalProperties: false
+      required: [protocol]
+      properties:
+        protocol:
+          $ref: "#/components/schemas/NetworkProtocol"
+        portFrom:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        portTo:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        protocolNumber:
+          type: integer
+          minimum: 0
+          maximum: 255
+    NetworkServiceRange:
+      type: object
+      required: [protocol]
+      properties:
+        protocol:
+          type: string
+          x-extensible-enum: [tcp, udp, icmp, other]
+        portFrom:
+          type: integer
+        portTo:
+          type: integer
+        protocolNumber:
+          type: integer
+        name:
+          description: The name of the service that is exactly this, when there is one.
+          type: string
+    NetworkService:
+      type: object
+      required: [code, name, ranges]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        ranges:
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkServiceRange"
+    NetworkServiceList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkService"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    MatrixCellEditInput:
+      description: What one cell is to be. A pair is named once in a change.
+      type: object
+      additionalProperties: false
+      required: [source, destination, policy]
+      properties:
+        source:
+          $ref: "#/components/schemas/MatrixEndpointInput"
+        destination:
+          $ref: "#/components/schemas/MatrixEndpointInput"
+        policy:
+          $ref: "#/components/schemas/MatrixCellEditPolicy"
+        services:
+          description: The services let through. Given with the policy restricted and only then.
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/NetworkServiceInput"
+        note:
+          description: Why, or where the policy document says so.
+          type: string
+          minLength: 1
+          maxLength: 500
+    NewMatrixChange:
+      type: object
+      additionalProperties: false
+      required: [baseVersion]
+      properties:
+        baseVersion:
+          description: The version of the matrix the change was written against, as getZoneMatrix gave it.
+          type: integer
+          minimum: 0
+        description:
+          description: What the change is for, as whoever decides should read it.
+          type: string
+          minLength: 1
+          maxLength: 2000
+        defaultPolicy:
+          description: Given to change how pairs no cell applies to are taken.
+          $ref: "#/components/schemas/MatrixDefaultPolicy"
+        cells:
+          type: array
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/MatrixCellEditInput"
+    MatrixChangeContent:
+      description: The content of a draft, whole. What is left out is no longer part of the change.
+      type: object
+      additionalProperties: false
+      properties:
+        baseVersion:
+          description: >-
+            Given to move the draft onto the version the matrix has now. Left out, the draft stays on the
+            version it was written against.
+          type: integer
+          minimum: 0
+        description:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        defaultPolicy:
+          $ref: "#/components/schemas/MatrixDefaultPolicy"
+        cells:
+          type: array
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/MatrixCellEditInput"
+    MatrixChangeDecision:
+      type: object
+      additionalProperties: false
+      required: [comment]
+      properties:
+        comment:
+          description: What the one who decides has to say about it. Kept with the change.
+          type: string
+          minLength: 1
+          maxLength: 2000
+    MatrixCellState:
+      description: What a cell says.
+      type: object
+      required: [policy, services]
+      properties:
+        policy:
+          type: string
+          x-extensible-enum: [allow, restricted, block]
+        services:
+          description: The services let through, merged and in order. Empty unless the policy is restricted.
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkServiceRange"
+        note:
+          type: string
+    MatrixCellEdit:
+      type: object
+      required: [source, destination, policy, services]
+      properties:
+        source:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        destination:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        policy:
+          type: string
+          x-extensible-enum: [allow, restricted, block, unset]
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkServiceRange"
+        note:
+          type: string
+        before:
+          description: >-
+            The cell as it is in force, or as it was when the change was approved. Left out when the pair had
+            no cell.
+          $ref: "#/components/schemas/MatrixCellState"
+    MatrixPair:
+      type: object
+      required: [source, destination]
+      properties:
+        source:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        destination:
+          $ref: "#/components/schemas/MatrixEndpoint"
+    MatrixChangeImpact:
+      description: What approving the change would do beyond the cells it names.
+      type: object
+      required: [overshadowedCount, overshadowed]
+      properties:
+        overshadowedCount:
+          description: >-
+            How many cells the change does not name hold as they are now and would be looser than what is
+            above them once it is approved.
+          type: integer
+          minimum: 0
+        overshadowed:
+          description: The first hundred of them.
+          type: array
+          items:
+            $ref: "#/components/schemas/MatrixPair"
+    MatrixChangeSummary:
+      type: object
+      required: [id, state, baseVersion, cellCount, setsDefaultPolicy, createdBy, version, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          x-extensible-enum: [draft, proposed, approved, rejected]
+        baseVersion:
+          type: integer
+        description:
+          type: string
+        cellCount:
+          description: How many cells the change sets or takes away.
+          type: integer
+          minimum: 0
+        setsDefaultPolicy:
+          type: boolean
+        resultVersion:
+          description: For an approved change, the version of the matrix it made.
+          type: integer
+        createdBy:
+          type: string
+        createdByName:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        decidedBy:
+          type: string
+        decidedByName:
+          type: string
+        decidedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    MatrixChangeList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MatrixChangeSummary"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    MatrixChange:
+      type: object
+      required: [id, state, baseVersion, isStale, cells, cellCount, createdBy, version, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          x-extensible-enum: [draft, proposed, approved, rejected]
+        baseVersion:
+          description: The version of the matrix the change was written against.
+          type: integer
+        isStale:
+          description: True for a change not decided yet whose matrix has moved on from that version.
+          type: boolean
+        description:
+          type: string
+        defaultPolicy:
+          description: Left out when the change does not set it.
+          type: string
+          x-extensible-enum: [undefined, block]
+        defaultPolicyBefore:
+          type: string
+          x-extensible-enum: [undefined, block]
+        cells:
+          type: array
+          items:
+            $ref: "#/components/schemas/MatrixCellEdit"
+        cellCount:
+          type: integer
+          minimum: 0
+        impact:
+          description: Only present while the change is a draft or waits for approval.
+          $ref: "#/components/schemas/MatrixChangeImpact"
+        resultVersion:
+          type: integer
+        createdBy:
+          type: string
+        createdByName:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        decidedBy:
+          type: string
+        decidedByName:
+          type: string
+        decidedAt:
+          type: string
+          format: date-time
+        decisionComment:
+          type: string
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ZoneMatrix:
+      type: object
+      required: [id, matrixVersion, defaultPolicy, cellCount, hasPendingChange, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        matrixVersion:
+          description: The number of the version in force. 0 before the first change is approved.
+          type: integer
+          minimum: 0
+        defaultPolicy:
+          type: string
+          x-extensible-enum: [undefined, block]
+        cellCount:
+          type: integer
+          minimum: 0
+        effectiveAt:
+          description: Since when the version in force holds.
+          type: string
+          format: date-time
+        hasPendingChange:
+          type: boolean
+        pendingChangeId:
+          type: string
+          format: uuid
+        updatedAt:
+          type: string
+          format: date-time
+    ZoneMatrixCell:
+      type: object
+      required: [id, source, destination, policy, services, sinceVersion, changeId, isEffective]
+      properties:
+        id:
+          type: string
+          format: uuid
+        source:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        destination:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        policy:
+          type: string
+          x-extensible-enum: [allow, restricted, block]
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkServiceRange"
+        note:
+          type: string
+        sinceVersion:
+          description: The version of the matrix since which the cell says this.
+          type: integer
+        changeId:
+          description: The change that set it.
+          type: string
+          format: uuid
+        isEffective:
+          description: False when the cell is looser than what the cells above it leave by now.
+          type: boolean
+    ZoneMatrixCellList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneMatrixCell"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ZoneMatrixVersion:
+      type: object
+      required: [number, changeId, defaultPolicy, setCount, unsetCount, proposedBy, approvedBy, effectiveAt]
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        changeId:
+          type: string
+          format: uuid
+        defaultPolicy:
+          type: string
+          x-extensible-enum: [undefined, block]
+        setCount:
+          description: How many cells the version set.
+          type: integer
+          minimum: 0
+        unsetCount:
+          description: How many cells it took away.
+          type: integer
+          minimum: 0
+        proposedBy:
+          type: string
+        proposedByName:
+          type: string
+        approvedBy:
+          type: string
+        approvedByName:
+          type: string
+        effectiveAt:
+          type: string
+          format: date-time
+    ZoneMatrixVersionList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneMatrixVersion"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    NetworkServiceProbe:
+      description: One service to ask about. A port for tcp and udp, a protocol number for other.
+      type: object
+      additionalProperties: false
+      required: [protocol]
+      properties:
+        protocol:
+          $ref: "#/components/schemas/NetworkProtocol"
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        protocolNumber:
+          type: integer
+          minimum: 0
+          maximum: 255
+    ZoneMatrixLookupRequest:
+      type: object
+      additionalProperties: false
+      required: [sources, destinations]
+      properties:
+        sources:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items:
+            $ref: "#/components/schemas/MatrixEndpointInput"
+        destinations:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items:
+            $ref: "#/components/schemas/MatrixEndpointInput"
+        matrixVersion:
+          description: The version to ask. The version in force when left out. Not given with changeId.
+          type: integer
+          minimum: 1
+        changeId:
+          description: A change the caller sees, to ask the matrix as it would be with the change approved.
+          type: string
+          format: uuid
+        service:
+          $ref: "#/components/schemas/NetworkServiceProbe"
+    ZoneMatrixLookupCell:
+      type: object
+      required:
+        - source
+        - destination
+        - policy
+        - services
+        - origin
+        - fromCells
+        - hasOwnCell
+        - abovePolicy
+        - aboveServices
+        - cellsBelowCount
+      properties:
+        source:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        destination:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        policy:
+          description: What holds for the pair. none when nothing is said about it.
+          type: string
+          x-extensible-enum: [allow, restricted, block, none]
+        services:
+          description: The services still let through when the policy is restricted.
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkServiceRange"
+        origin:
+          description: >-
+            Where the policy comes from. own, the cell of the pair itself. inherited, one cell above that says
+            exactly this. combined, several cells that leave this together. same-zone, no cell applies and
+            source and destination are the same zone. default, no cell applies and the matrix blocks what
+            nothing is said about. none, nothing is said.
+          type: string
+          x-extensible-enum: [own, inherited, combined, same-zone, default, none]
+        fromCells:
+          description: The pairs of the cells the policy comes from, for inherited and combined.
+          type: array
+          items:
+            $ref: "#/components/schemas/MatrixPair"
+        hasOwnCell:
+          type: boolean
+        isOwnCellEffective:
+          description: For a pair with a cell of its own, false when that cell is looser than what is above it.
+          type: boolean
+        abovePolicy:
+          description: >-
+            What the cells above the pair leave, the cell of the pair itself not counted: the loosest a cell
+            of the pair may be. none when no cell above applies.
+          type: string
+          x-extensible-enum: [allow, restricted, block, none]
+        aboveServices:
+          description: The services the cells above still let through, when abovePolicy is restricted.
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkServiceRange"
+        cellsBelowCount:
+          description: How many cells are set for pairs of zones under this pair.
+          type: integer
+          minimum: 0
+        isServiceAllowed:
+          description: Present when a service was asked about and the policy is not none.
+          type: boolean
+    ZoneMatrixLookup:
+      type: object
+      required: [matrixId, matrixVersion, cells]
+      properties:
+        matrixId:
+          type: string
+          format: uuid
+        matrixVersion:
+          description: The version that was asked; with a change, the version the change would be applied to.
+          type: integer
+        cells:
+          description: One entry for each pair, the sources in the order given, for each the destinations in theirs.
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneMatrixLookupCell"
+    MatrixZone:
+      type: object
+      required: [id, code, name, hasChildren, isRetired]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        parentId:
+          type: string
+          format: uuid
+        hasChildren:
+          type: boolean
+        isRetired:
+          type: boolean
+    MatrixZoneList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MatrixZone"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ZoneMatrixTemplateRole:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        isOutside:
+          description: True for the role that stands for the outside and takes no zone.
+          type: boolean
+    ZoneMatrixTemplateCell:
+      type: object
+      required: [sourceRole, destinationRole, policy, services]
+      properties:
+        sourceRole:
+          type: string
+        destinationRole:
+          type: string
+        policy:
+          type: string
+          x-extensible-enum: [allow, restricted, block]
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkServiceRange"
+        note:
+          type: string
+    ZoneMatrixTemplate:
+      type: object
+      required: [code, name, roles, cells]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneMatrixTemplateRole"
+        cells:
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneMatrixTemplateCell"
+    ZoneMatrixTemplateList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneMatrixTemplate"
         nextPageToken:
           type: string
         totalSize:
