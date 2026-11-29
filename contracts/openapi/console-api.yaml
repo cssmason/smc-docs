@@ -43,8 +43,9 @@ tags:
       Leave not to meet a rule for a time. A request says what rule, what it covers, why, what is done instead
       and until when; somebody other than the requester approves it, step by step as the policy of its zone
       asks. While it is in effect the findings it covers are marked as excepted; nothing of what was found is
-      rewritten. The kinds of exception with what each does to the numbers, and the policies that set how long
-      an exception may run and who approves it.
+      rewritten. An exception ends on its day, when it is revoked, or when it is no longer needed; a new
+      request, approved again, renews it. The kinds of exception with what each does to the numbers, and the
+      policies that set how long an exception may run and who approves it.
   - name: report
     description: >-
       The overview a person sees first: which widgets it shows and in what order, for one person and as the
@@ -7122,10 +7123,10 @@ paths:
       operationId: listExceptionRequests
       description: >-
         Lists the exception requests the caller may see: those of a zone in their data scope, those they made
-        themselves, and those for a whole control. The drafts of somebody else are never listed. Requests that wait
-        for a decision come first, the one whose open step waits longest on top; then the rest, the newest first. Code
-        exception-request.query-invalid answers 422 when only one of subjectKind and subjectId is given. Reading the
-        list is recorded.
+        themselves, and those for a whole control. The drafts of somebody else are never listed. Unless sort asks
+        otherwise, requests that wait for a decision come first, the one whose open step waits longest on top; then
+        the rest, the newest first. Code exception-request.query-invalid answers 422 when only one of subjectKind and
+        subjectId is given. Reading the list is recorded.
       tags: [exception]
       x-smc-permission: exception:read
       x-smc-read-audit:
@@ -7135,84 +7136,29 @@ paths:
       parameters:
         - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/PageToken"
-        - name: state
-          in: query
-          required: false
-          description: Only requests in these states. Given once for each.
-          schema:
-            type: array
-            maxItems: 9
-            items:
-              $ref: "#/components/schemas/ExceptionRequestState"
-        - name: kind
-          in: query
-          required: false
-          description: Only requests of these kinds. Given once for each.
-          schema:
-            type: array
-            maxItems: 5
-            items:
-              $ref: "#/components/schemas/ExceptionKindCode"
-        - name: isMine
-          in: query
-          required: false
-          description: True for the requests the caller made, false for those of others.
-          schema:
-            type: boolean
-        - name: isAwaitingMe
-          in: query
-          required: false
-          description: True for the requests whose open step nothing keeps the caller from deciding.
-          schema:
-            type: boolean
-        - name: subjectKind
-          in: query
-          required: false
-          description: Only requests about a subject of this kind. Given together with subjectId.
-          schema:
-            $ref: "#/components/schemas/ExceptionSubjectKind"
-        - name: subjectId
-          in: query
-          required: false
-          description: Only requests about this control or this matrix. Given together with subjectKind.
-          schema:
-            type: string
-            format: uuid
-        - name: findingId
-          in: query
-          required: false
-          description: Only requests in effect that cover this finding now, and requests not yet decided that name it.
-          schema:
-            type: string
-            format: uuid
-        - name: isConditional
-          in: query
-          required: false
-          description: True for the requests whose scope is a condition, false for those that name what they cover.
-          schema:
-            type: boolean
-        - name: severity
-          in: query
-          required: false
-          description: Only requests of these severities. Given once for each.
-          schema:
-            type: array
-            maxItems: 4
-            items:
-              $ref: "#/components/schemas/FindingSeverity"
-        - name: zoneId
-          in: query
-          required: false
-          description: Only requests of these zones. Zones under them are not included unless named too.
-          schema:
-            type: array
-            maxItems: 100
-            items:
-              type: string
-              format: uuid
+        - $ref: "#/components/parameters/ExceptionRequestStateFilter"
+        - $ref: "#/components/parameters/ExceptionRequestKindFilter"
+        - $ref: "#/components/parameters/ExceptionRequestIsMineFilter"
+        - $ref: "#/components/parameters/ExceptionRequestIsAwaitingMeFilter"
+        - $ref: "#/components/parameters/ExceptionRequestSubjectKindFilter"
+        - $ref: "#/components/parameters/ExceptionRequestSubjectIdFilter"
+        - $ref: "#/components/parameters/ExceptionRequestFindingIdFilter"
+        - $ref: "#/components/parameters/ExceptionRequestIsConditionalFilter"
+        - $ref: "#/components/parameters/ExceptionRequestSeverityFilter"
+        - $ref: "#/components/parameters/ExceptionRequestZoneIdFilter"
+        - $ref: "#/components/parameters/ExceptionRequestIsExpiringSoonFilter"
+        - $ref: "#/components/parameters/ExceptionRequestIsRenewalFilter"
+        - $ref: "#/components/parameters/ExceptionRequestMinRenewalCountFilter"
+        - $ref: "#/components/parameters/ExceptionRequestRenewalOfFilter"
         - $ref: "#/components/parameters/WithinZoneId"
         - $ref: "#/components/parameters/ZoneEnvironmentFilter"
         - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - name: sort
+          in: query
+          required: false
+          description: The order of the list. Requests that wait first, when left out.
+          schema:
+            $ref: "#/components/schemas/ExceptionRequestSort"
       responses:
         "200":
           description: One page of requests
@@ -7232,7 +7178,7 @@ paths:
         Starts a draft of an exception request: what rule it is from, what it covers, why, and until when. Nothing is
         covered and nobody is asked until it is submitted. What the request names must be something the caller may
         see. Code exception-request.content-invalid answers 422 with an entry in errors for each part that does not
-        hold.
+        hold. With renewalOf the request renews an exception; it goes through approval like any other.
       tags: [exception]
       x-smc-permission: exception:write
       requestBody:
@@ -7363,7 +7309,8 @@ paths:
         from the policy of its zone. It must cover at least one finding that is still there, and fill in what its kind
         and the policy ask for. Code exception-request.content-invalid answers 422 with an entry in errors for each
         part that does not hold, exception-request.not-requester 403, exception-request.not-editable 409 when it is
-        neither a draft nor returned.
+        neither a draft nor returned. Code exception-request.renewal-exists answers 409 when another request that
+        renews the same exception waits or is in effect.
       tags: [exception]
       x-smc-permission: exception:write
       parameters:
@@ -7636,9 +7583,10 @@ paths:
     get:
       operationId: listExceptionCoverage
       description: >-
-        Lists the findings a request covers; for a request not in effect, the ones it would cover now. Only findings
-        the caller may see are listed, so totalSize may be smaller than coveredCount of the request. The requester
-        also sees the findings they named themselves. The most severe come first. Reading the list is recorded.
+        Lists the findings a request covers; for a request not yet in effect, the ones it would cover now; for one
+        that has ended, the ones it covered when it ended. Only findings the caller may see are listed, so totalSize
+        may be smaller than coveredCount of the request. The requester also sees the findings they named themselves.
+        The most severe come first. Reading the list is recorded.
       tags: [exception]
       x-smc-permission: exception:read
       x-smc-read-audit:
@@ -7856,6 +7804,139 @@ paths:
       responses:
         "204":
           description: Taken away
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/exception-request-counts:
+    get:
+      operationId: countExceptionRequests
+      description: >-
+        Counts the exception requests the caller may see that match, with the parameters the list of requests takes:
+        the requests counted are the ones that list gives. The total is exact, however many there are. With groupBy
+        the count of each group comes with it, the largest first. Nothing of a request is given, so a count is not
+        recorded as a read.
+      tags: [exception]
+      x-smc-permission: exception:read
+      x-smc-count-of: listExceptionRequests
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestStateFilter"
+        - $ref: "#/components/parameters/ExceptionRequestKindFilter"
+        - $ref: "#/components/parameters/ExceptionRequestIsMineFilter"
+        - $ref: "#/components/parameters/ExceptionRequestIsAwaitingMeFilter"
+        - $ref: "#/components/parameters/ExceptionRequestSubjectKindFilter"
+        - $ref: "#/components/parameters/ExceptionRequestSubjectIdFilter"
+        - $ref: "#/components/parameters/ExceptionRequestFindingIdFilter"
+        - $ref: "#/components/parameters/ExceptionRequestIsConditionalFilter"
+        - $ref: "#/components/parameters/ExceptionRequestSeverityFilter"
+        - $ref: "#/components/parameters/ExceptionRequestZoneIdFilter"
+        - $ref: "#/components/parameters/ExceptionRequestIsExpiringSoonFilter"
+        - $ref: "#/components/parameters/ExceptionRequestIsRenewalFilter"
+        - $ref: "#/components/parameters/ExceptionRequestMinRenewalCountFilter"
+        - $ref: "#/components/parameters/ExceptionRequestRenewalOfFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - name: groupBy
+          in: query
+          required: false
+          description: >-
+            Also count each group of this kind. A zone counts the requests that belong to the zone itself, without
+            the zones under it; requests for a whole control belong to no zone and form a group of their own.
+          schema:
+            $ref: "#/components/schemas/ExceptionRequestCountGroupBy"
+        - $ref: "#/components/parameters/GroupLimit"
+      responses:
+        "200":
+          description: How many requests match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/exception-requests/{requestId}/revocation:
+    post:
+      operationId: revokeExceptionRequest
+      description: >-
+        Ends an exception that is in effect before its day, with the reason. The findings it covers are no longer
+        marked as excepted by it; those still there count again as before. The caller must have the zone of the
+        request in their data scope, for a request for a whole control every zone; they need not be an approver of its
+        steps, and may be the requester. Code exception-request.zone-scope-required answers 403,
+        exception-request.not-active 409.
+      tags: [exception]
+      x-smc-permission: exception:approve
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExceptionDecisionWithComment"
+      responses:
+        "200":
+          description: The request, revoked
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/exception-requests/{requestId}/closure:
+    post:
+      operationId: closeExceptionRequest
+      description: >-
+        Ends an exception that is in effect because it is no longer needed. Only the requester may. The findings it
+        covers are no longer marked as excepted by it. Code exception-request.not-requester answers 403,
+        exception-request.not-active 409.
+      tags: [exception]
+      x-smc-permission: exception:write
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExceptionDecision"
+      responses:
+        "200":
+          description: The request, closed
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequest"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -8669,6 +8750,137 @@ components:
         type: integer
         minimum: 1
         maximum: 9
+    ExceptionRequestStateFilter:
+      name: state
+      in: query
+      required: false
+      description: >-
+        Only requests in these states. Given once for each.
+      schema:
+        type: array
+        maxItems: 9
+        items:
+          $ref: "#/components/schemas/ExceptionRequestState"
+    ExceptionRequestKindFilter:
+      name: kind
+      in: query
+      required: false
+      description: >-
+        Only requests of these kinds. Given once for each.
+      schema:
+        type: array
+        maxItems: 5
+        items:
+          $ref: "#/components/schemas/ExceptionKindCode"
+    ExceptionRequestIsMineFilter:
+      name: isMine
+      in: query
+      required: false
+      description: >-
+        True for the requests the caller made, false for those of others.
+      schema:
+        type: boolean
+    ExceptionRequestIsAwaitingMeFilter:
+      name: isAwaitingMe
+      in: query
+      required: false
+      description: >-
+        True for the requests whose open step nothing keeps the caller from deciding.
+      schema:
+        type: boolean
+    ExceptionRequestSubjectKindFilter:
+      name: subjectKind
+      in: query
+      required: false
+      description: >-
+        Only requests about a subject of this kind. Given together with subjectId.
+      schema:
+        $ref: "#/components/schemas/ExceptionSubjectKind"
+    ExceptionRequestSubjectIdFilter:
+      name: subjectId
+      in: query
+      required: false
+      description: >-
+        Only requests about this control or this matrix. Given together with subjectKind.
+      schema:
+        type: string
+        format: uuid
+    ExceptionRequestFindingIdFilter:
+      name: findingId
+      in: query
+      required: false
+      description: >-
+        Only requests in effect that cover this finding now, and requests not yet decided that name it.
+      schema:
+        type: string
+        format: uuid
+    ExceptionRequestIsConditionalFilter:
+      name: isConditional
+      in: query
+      required: false
+      description: >-
+        True for the requests whose scope is a condition, false for those that name what they cover.
+      schema:
+        type: boolean
+    ExceptionRequestSeverityFilter:
+      name: severity
+      in: query
+      required: false
+      description: >-
+        Only requests of these severities. Given once for each.
+      schema:
+        type: array
+        maxItems: 4
+        items:
+          $ref: "#/components/schemas/FindingSeverity"
+    ExceptionRequestZoneIdFilter:
+      name: zoneId
+      in: query
+      required: false
+      description: >-
+        Only requests of these zones. Zones under them are not included unless named too.
+      schema:
+        type: array
+        maxItems: 100
+        items:
+          type: string
+          format: uuid
+    ExceptionRequestIsExpiringSoonFilter:
+      name: isExpiringSoon
+      in: query
+      required: false
+      description: >-
+        True for the requests in effect that end within the days the deployment calls soon, 30 unless set otherwise,
+        and have no renewal in effect; false for all others.
+      schema:
+        type: boolean
+    ExceptionRequestIsRenewalFilter:
+      name: isRenewal
+      in: query
+      required: false
+      description: >-
+        True for the requests that renew another, false for those that do not.
+      schema:
+        type: boolean
+    ExceptionRequestMinRenewalCountFilter:
+      name: minRenewalCount
+      in: query
+      required: false
+      description: >-
+        Only requests that are at least this many renewals away from the first request of their chain.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 99
+    ExceptionRequestRenewalOfFilter:
+      name: renewalOf
+      in: query
+      required: false
+      description: >-
+        Only the requests that renew this one.
+      schema:
+        type: string
+        format: uuid
     IfMatch:
       name: If-Match
       in: header
@@ -11995,6 +12207,10 @@ components:
         - findings-without-task
         - matrix-violations
         - rules-undetermined
+        - exceptions-active
+        - exceptions-expiring
+        - exceptions-pending
+        - my-exceptions-awaiting
     WidgetBreakdown:
       description: What a widget may split its number by.
       type: string
@@ -12009,6 +12225,7 @@ components:
         - control
         - framework
         - error-reason
+        - exception-kind
     DashboardWidgetInput:
       type: object
       additionalProperties: false
@@ -12058,6 +12275,10 @@ components:
             - findings-without-task
             - matrix-violations
             - rules-undetermined
+            - exceptions-active
+            - exceptions-expiring
+            - exceptions-pending
+            - my-exceptions-awaiting
         breakdown:
           type: string
           x-extensible-enum:
@@ -12071,6 +12292,7 @@ components:
             - control
             - framework
             - error-reason
+            - exception-kind
     Dashboard:
       type: object
       required:
@@ -18228,6 +18450,12 @@ components:
           maxItems: 10
           items:
             $ref: "#/components/schemas/ExceptionReferenceInput"
+        renewalOf:
+          description: >-
+            The exception this request renews. It must be in effect, or have run out not longer ago than the
+            deployment allows, and this request must be from the same rule and cover the same or less.
+          type: string
+          format: uuid
     ExceptionDecision:
       type: object
       additionalProperties: false
@@ -18329,12 +18557,12 @@ components:
         reasons:
           description: >-
             Why the step is there. policy, the policy asks for it. conditional-scope, the scope is a condition.
-            beyond-limit, the request asks for longer than the policy allows. escalated, the step before it was
-            passed upward.
+            beyond-limit, the request asks for longer than the policy allows. renewals-exceeded, the exception
+            was renewed more often than the policy allows. escalated, the step before it was passed upward.
           type: array
           items:
             type: string
-            x-extensible-enum: [policy, conditional-scope, beyond-limit, escalated]
+            x-extensible-enum: [policy, conditional-scope, beyond-limit, renewals-exceeded, escalated]
         groupRef:
           description: The group that decides, as the identity provider names it. Absent when whoever may approve does.
           type: string
@@ -18375,6 +18603,9 @@ components:
             - took-effect
             - coverage-added
             - coverage-removed
+            - expired
+            - revoked
+            - closed
         actor:
           type: string
         actorName:
@@ -18406,6 +18637,7 @@ components:
         - requester
         - coveredCount
         - afterApprovalCount
+        - renewalCount
         - version
         - createdAt
         - updatedAt
@@ -18476,6 +18708,36 @@ components:
           description: How many of the findings covered came under the request after it was approved.
           type: integer
           minimum: 0
+        renewalOf:
+          description: The exception this request renews.
+          type: string
+          format: uuid
+        renewalCount:
+          description: How many renewals away from the first request of its chain. 0 for a request that renews nothing.
+          type: integer
+          minimum: 0
+        latestRenewalId:
+          description: The newest request that renews this one and was neither rejected nor withdrawn.
+          type: string
+          format: uuid
+        latestRenewalState:
+          type: string
+          x-extensible-enum: [draft, pending, returned, active, expired, revoked, closed]
+        isExpiringSoon:
+          description: >-
+            True for a request in effect that ends within the days the deployment calls soon and has no renewal
+            in effect.
+          type: boolean
+        endedAt:
+          description: When the exception stopped being in effect.
+          type: string
+          format: date-time
+        closeReason:
+          description: >-
+            Why a closed exception was closed. findings-resolved, everything it named stayed resolved. requester,
+            the requester no longer needed it.
+          type: string
+          x-extensible-enum: [findings-resolved, requester]
         version:
           type: integer
           minimum: 0
@@ -18519,6 +18781,7 @@ components:
         - round
         - coveredCount
         - afterApprovalCount
+        - renewalCount
         - steps
         - events
         - version
@@ -18606,6 +18869,36 @@ components:
           description: How many of the findings covered came under the request after it was approved.
           type: integer
           minimum: 0
+        renewalOf:
+          description: The exception this request renews.
+          type: string
+          format: uuid
+        renewalCount:
+          description: How many renewals away from the first request of its chain. 0 for a request that renews nothing.
+          type: integer
+          minimum: 0
+        latestRenewalId:
+          description: The newest request that renews this one and was neither rejected nor withdrawn.
+          type: string
+          format: uuid
+        latestRenewalState:
+          type: string
+          x-extensible-enum: [draft, pending, returned, active, expired, revoked, closed]
+        isExpiringSoon:
+          description: >-
+            True for a request in effect that ends within the days the deployment calls soon and has no renewal
+            in effect.
+          type: boolean
+        endedAt:
+          description: When the exception stopped being in effect.
+          type: string
+          format: date-time
+        closeReason:
+          description: >-
+            Why a closed exception was closed. findings-resolved, everything it named stayed resolved. requester,
+            the requester no longer needed it.
+          type: string
+          x-extensible-enum: [findings-resolved, requester]
         steps:
           description: The steps of the last submission, in order. Empty for a draft.
           type: array
@@ -18657,6 +18950,10 @@ components:
           type: boolean
         coveredAt:
           description: Since when the request covers the finding. Absent while the request is not in effect.
+          type: string
+          format: date-time
+        endedAt:
+          description: Until when the request covered the finding, once it no longer does.
           type: string
           format: date-time
     ExceptionCoverageList:
@@ -18728,6 +19025,10 @@ components:
           description: The policy the steps come from.
           type: string
           format: uuid
+        renewalCount:
+          description: With renewalOf, how many renewals away from the first request of the chain this one would be.
+          type: integer
+          minimum: 0
         blockers:
           description: What would keep the request from being submitted now. Empty when nothing would.
           type: array
@@ -18917,6 +19218,20 @@ components:
           maximum: 10000
         isTotalSizeCapped:
           type: boolean
+    ExceptionRequestSort:
+      description: >-
+        waiting for the requests that wait first, the one whose open step waits longest on top, then the rest
+        by the time they were made, the newest first. approvedUntil for the requests in effect first, the one
+        that ends soonest on top, then the rest as with waiting.
+      type: string
+      enum: [waiting, approvedUntil]
+    ExceptionRequestCountGroupBy:
+      type: string
+      enum:
+        - state
+        - exception-kind
+        - severity
+        - zone
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)
