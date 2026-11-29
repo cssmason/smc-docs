@@ -19,7 +19,7 @@
 | `scoring` | 風險評分：發現、資產、群組三層 | SCR | 有骨架 | ctem（已定）、vuln、core、exception | 計算放在 `smc-scoring-engine`；例外的效果由 `exception` 提供 |
 | `compliance` | 控制項、框架對應、黃金規則的評估 | GRC | 有骨架 | core | |
 | `connectivity` | 區域矩陣、設備規則的比對與分析 | NET | 有骨架 | core、compliance | |
-| `exception` | 資安例外：申請、簽核、到期 | EXC | 有骨架 | vuln、compliance | |
+| `exception` | 資安例外：申請、簽核、到期 | EXC | 有骨架 | vuln、compliance、connectivity | FEAT-0022 的草稿用到的是 `core` 和 `connectivity`（一對區域的例外要讀違規的位置）。`compliance` 不能反過來讀 `exception`：例外的效果寫在 `core` 的發現上 |
 | `workflow` | 任務、指派、期限、工單整合、自動化規則 | REM、PLT | 有骨架 | vuln、compliance、exception | |
 | `report` | 儀表板、趨勢、合規報表 | RPT | 契約先用 | 全部 | 只讀，讀快照與事件。骨架由 FEAT-0010〈平台要先做的事〉建 |
 | `notification` | 期限政策、通知規則、寄送 | NTF | 只定名 | core、workflow、exception | 2026-11-16 從 `workflow` 分出來 |

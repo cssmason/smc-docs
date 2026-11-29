@@ -51,5 +51,7 @@
 | `evaluation-run` | 一次評估：為什麼跑、評了幾台、幾個不合格 | `compliance` | | FEAT-0013（草稿） |
 | `device-rule-set` | 規則集：一個資料來源給的一台設備的防火牆規則 | `compliance` | `/compliance/device-rules/{id}` | FEAT-0019（草稿） |
 | `device-rule` | 設備規則：防火牆上的一條規則，來源、目的、服務、動作 | `compliance` | | FEAT-0019（草稿） |
+| `exception-request` | 例外：一張申請，從草稿、簽核到生效和結束都是同一筆 | `exception` | `/exceptions/{id}` | FEAT-0022（草稿） |
+| `exception-policy` | 例外的政策：一個區域、一級嚴重度的例外最長幾天、要誰核准 | `exception` | | FEAT-0022（草稿） |
 
-先保留、還沒有規格的一個代碼：`exception-request`（例外）。它和資產、發現、任務、控制項是有自己頁面的五種實體（MODEL-C04），它的規格會把那一列加進表裡；在那之前契約和事件用到它，檢查會擋下。
+`exception-request`（例外）原本是先保留的代碼，FEAT-0022 的草稿把它加進表裡。它和資產、發現、任務、控制項是 MODEL-C04 說的有自己頁面的五種實體。

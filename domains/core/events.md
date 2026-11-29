@@ -10,6 +10,7 @@
 | `smc.core.finding-reopened` | `finding` | 已解決的發現又被登記 | 和 `finding-opened` 一樣 | FEAT-0005（草稿） |
 | `smc.core.finding-changed` | `finding` | 標題、區域、資產、依據或來源給的嚴重度變了 | 和 `finding-opened` 一樣。標題不在裡面，要用就讀 `core.pub_finding` | FEAT-0005（草稿） |
 | `smc.core.finding-resolved` | `finding` | 標成已解決 | `kind`、`zoneId` | FEAT-0005（草稿） |
+| `smc.core.finding-disposition-changed` | `finding` | 處置變了：開始有生效中的例外蓋著、換成照另一張例外算、或不再被蓋著 | `kind`、`zoneId`、`disposition`、`dispositionRef`、`rateEffect`（沒有被蓋著時後兩個是空的） | FEAT-0022（草稿） |
 | `smc.core.asset-created` | `asset` | 多了一台資產：來源第一次說到它，或有人手動新增 | `zoneId`、`assetType`、`lifecycle` | FEAT-0007（草稿） |
 | `smc.core.asset-changed` | `asset` | 名稱、類型、作業系統、廠牌型號或負責單位變了 | `zoneId`、`assetType`、`osFamily`。名稱不在裡面，要用就讀 `core.pub_asset` | FEAT-0007（草稿） |
 | `smc.core.asset-zone-changed` | `asset` | 換了區域：位址變了、網段變了，或有人指定 | `zoneId`、`previousZoneId` | FEAT-0007（草稿） |

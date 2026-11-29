@@ -38,6 +38,13 @@ tags:
       of devices compared with the matrix: which zones of a device stand for which zones here, where each rule
       falls, and the violations, each one rule letting through more than one cell allows. Traffic rules let
       through that no cell covers, and the trial of a change: which violations it would add and take away.
+  - name: exception
+    description: >-
+      Leave not to meet a rule for a time. A request says what rule, what it covers, why, what is done instead
+      and until when; somebody other than the requester approves it, step by step as the policy of its zone
+      asks. While it is in effect the findings it covers are marked as excepted; nothing of what was found is
+      rewritten. The kinds of exception with what each does to the numbers, and the policies that set how long
+      an exception may run and who approves it.
   - name: report
     description: >-
       The overview a person sees first: which widgets it shows and in what order, for one person and as the
@@ -7110,6 +7117,757 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/v1/exception-requests:
+    get:
+      operationId: listExceptionRequests
+      description: >-
+        Lists the exception requests the caller may see: those of a zone in their data scope, those they made
+        themselves, and those for a whole control. The drafts of somebody else are never listed. Requests that wait
+        for a decision come first, the one whose open step waits longest on top; then the rest, the newest first. Code
+        exception-request.query-invalid answers 422 when only one of subjectKind and subjectId is given. Reading the
+        list is recorded.
+      tags: [exception]
+      x-smc-permission: exception:read
+      x-smc-read-audit:
+        targetKind: exception-request
+        ids: /items/*/id
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: state
+          in: query
+          required: false
+          description: Only requests in these states. Given once for each.
+          schema:
+            type: array
+            maxItems: 9
+            items:
+              $ref: "#/components/schemas/ExceptionRequestState"
+        - name: kind
+          in: query
+          required: false
+          description: Only requests of these kinds. Given once for each.
+          schema:
+            type: array
+            maxItems: 5
+            items:
+              $ref: "#/components/schemas/ExceptionKindCode"
+        - name: isMine
+          in: query
+          required: false
+          description: True for the requests the caller made, false for those of others.
+          schema:
+            type: boolean
+        - name: isAwaitingMe
+          in: query
+          required: false
+          description: True for the requests whose open step nothing keeps the caller from deciding.
+          schema:
+            type: boolean
+        - name: subjectKind
+          in: query
+          required: false
+          description: Only requests about a subject of this kind. Given together with subjectId.
+          schema:
+            $ref: "#/components/schemas/ExceptionSubjectKind"
+        - name: subjectId
+          in: query
+          required: false
+          description: Only requests about this control or this matrix. Given together with subjectKind.
+          schema:
+            type: string
+            format: uuid
+        - name: findingId
+          in: query
+          required: false
+          description: Only requests in effect that cover this finding now, and requests not yet decided that name it.
+          schema:
+            type: string
+            format: uuid
+        - name: isConditional
+          in: query
+          required: false
+          description: True for the requests whose scope is a condition, false for those that name what they cover.
+          schema:
+            type: boolean
+        - name: severity
+          in: query
+          required: false
+          description: Only requests of these severities. Given once for each.
+          schema:
+            type: array
+            maxItems: 4
+            items:
+              $ref: "#/components/schemas/FindingSeverity"
+        - name: zoneId
+          in: query
+          required: false
+          description: Only requests of these zones. Zones under them are not included unless named too.
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: string
+              format: uuid
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: One page of requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequestList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+    post:
+      operationId: createExceptionRequest
+      description: >-
+        Starts a draft of an exception request: what rule it is from, what it covers, why, and until when. Nothing is
+        covered and nobody is asked until it is submitted. What the request names must be something the caller may
+        see. Code exception-request.content-invalid answers 422 with an entry in errors for each part that does not
+        hold.
+      tags: [exception]
+      x-smc-permission: exception:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewExceptionRequest"
+      responses:
+        "201":
+          description: The draft
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/exception-requests/{requestId}:
+    get:
+      operationId: getExceptionRequest
+      description: >-
+        Gives one request with the steps of its approval and what was done with it so far. Code
+        exception-request.not-found answers 404 for a request the caller may not see, also for the draft of somebody
+        else. Reading it is recorded.
+      tags: [exception]
+      x-smc-permission: exception:read
+      x-smc-read-audit:
+        targetKind: exception-request
+        ids: /id
+        zone: /zoneId
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestId"
+      responses:
+        "200":
+          description: The request
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: replaceExceptionRequest
+      description: >-
+        Replaces the content of a request, whole. Only the requester may, and only while it is a draft or was
+        returned. Code exception-request.not-requester answers 403, exception-request.not-editable 409. The content is
+        checked as for createExceptionRequest.
+      tags: [exception]
+      x-smc-permission: exception:write
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewExceptionRequest"
+      responses:
+        "200":
+          description: The request as replaced
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+    delete:
+      operationId: deleteExceptionRequest
+      description: >-
+        Throws a draft away. Only the requester may, and only while it was never submitted. Code
+        exception-request.not-requester answers 403, exception-request.not-draft 409.
+      tags: [exception]
+      x-smc-permission: exception:write
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: Thrown away
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/exception-requests/{requestId}/submission:
+    post:
+      operationId: submitExceptionRequest
+      description: >-
+        Hands a draft, or a request that was returned, to the approvers. The request gets its number the first time.
+        What it covers now is worked out again; its severity, the steps of approval and the days it may run follow
+        from the policy of its zone. It must cover at least one finding that is still there, and fill in what its kind
+        and the policy ask for. Code exception-request.content-invalid answers 422 with an entry in errors for each
+        part that does not hold, exception-request.not-requester 403, exception-request.not-editable 409 when it is
+        neither a draft nor returned.
+      tags: [exception]
+      x-smc-permission: exception:write
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The request, waiting for its first step
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/exception-requests/{requestId}/withdrawal:
+    post:
+      operationId: withdrawExceptionRequest
+      description: >-
+        Takes a request back before it is decided. Only the requester may, and only while it waits or was returned.
+        Code exception-request.not-requester answers 403, exception-request.not-withdrawable 409.
+      tags: [exception]
+      x-smc-permission: exception:write
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "200":
+          description: The request, withdrawn
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/exception-requests/{requestId}/approval:
+    post:
+      operationId: approveExceptionRequest
+      description: >-
+        Approves the open step, of the version of the request given in If-Match. When it was the last step the request
+        takes effect: the findings it covers are marked as excepted, until the day it runs to. That day is the day
+        asked for, or the last day the policy allows counted from today when that comes first and going beyond was not
+        asked for and approved. The caller must have the zone of the request in their data scope, for a request for a
+        whole control every zone, and be in the group of the step when it names one; they must not be the requester
+        and must not have decided an earlier step of this submission. Codes exception-request.approver-is-requester,
+        exception-request.decided-earlier-step, exception-request.not-in-step-group and
+        exception-request.zone-scope-required answer 403; exception-request.not-pending answers 409. Code
+        exception-request.until-passed answers 409 when the day asked for is not after today.
+      tags: [exception]
+      x-smc-permission: exception:approve
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExceptionDecision"
+      responses:
+        "200":
+          description: The request afterwards
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/exception-requests/{requestId}/return:
+    post:
+      operationId: returnExceptionRequest
+      description: >-
+        Gives the request back to the requester to complete, with what is missing. The requester may change it and
+        submit again; the steps then start over. Refused as for approveExceptionRequest.
+      tags: [exception]
+      x-smc-permission: exception:approve
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExceptionDecisionWithComment"
+      responses:
+        "200":
+          description: The request, returned
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/exception-requests/{requestId}/rejection:
+    post:
+      operationId: rejectExceptionRequest
+      description: >-
+        Rejects the request for good, with the reason. Refused as for approveExceptionRequest.
+      tags: [exception]
+      x-smc-permission: exception:approve
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExceptionDecisionWithComment"
+      responses:
+        "200":
+          description: The request, rejected
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/exception-requests/{requestId}/escalation:
+    post:
+      operationId: escalateExceptionRequest
+      description: >-
+        Passes the decision upward. The open step is closed as escalated and the step after it becomes the open one;
+        when it was the last step, a step for the escalation group of the policy is added. Code
+        exception-request.no-escalation-group answers 409 when a step would have to be added and the policy names no
+        such group, exception-request.already-escalated 409 when the open step is itself one that was added this way.
+        Refused otherwise as for approveExceptionRequest.
+      tags: [exception]
+      x-smc-permission: exception:approve
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExceptionDecisionWithComment"
+      responses:
+        "200":
+          description: The request afterwards
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/exception-requests/{requestId}/approval-steps/{level}/reassignment:
+    post:
+      operationId: reassignExceptionApprovalStep
+      description: >-
+        Hands a step that is not yet decided to another group, or to whoever may approve, when nobody of its group can
+        decide. The request must be one the caller may see. Code exception-request.step-not-open answers 409 for a
+        step that is decided or does not exist, and for a request that does not wait.
+      tags: [exception]
+      x-smc-permission: exception:admin
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestId"
+        - $ref: "#/components/parameters/ExceptionStepLevel"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExceptionStepReassignment"
+      responses:
+        "200":
+          description: The request afterwards
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/exception-requests/{requestId}/coverage:
+    get:
+      operationId: listExceptionCoverage
+      description: >-
+        Lists the findings a request covers; for a request not in effect, the ones it would cover now. Only findings
+        the caller may see are listed, so totalSize may be smaller than coveredCount of the request. The requester
+        also sees the findings they named themselves. The most severe come first. Reading the list is recorded.
+      tags: [exception]
+      x-smc-permission: exception:read
+      x-smc-read-audit:
+        targetKind: finding
+        ids: /items/*/findingId
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/ExceptionRequestId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: isAfterApproval
+          in: query
+          required: false
+          description: True for findings that came under the request after it was approved.
+          schema:
+            type: boolean
+        - name: isOpen
+          in: query
+          required: false
+          description: True for findings that are still there, false for those resolved since.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of findings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionCoverageList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/exception-request-previews:
+    post:
+      operationId: previewExceptionRequest
+      description: >-
+        GET with body payload - no resources created. Says what a request with this content would mean now: how many
+        findings it would cover and which, the severity it would get, who would have to approve it, how long it could
+        run, and what would keep it from being submitted. Checked as for createExceptionRequest; code
+        exception-request.content-invalid answers 422. Reading the findings it gives is recorded.
+      tags: [exception]
+      x-smc-permission: exception:write
+      x-smc-read-audit:
+        targetKind: finding
+        ids: /findings/*/findingId
+        zone: /findings/*/zoneId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewExceptionRequest"
+      responses:
+        "200":
+          description: What the request would mean
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionRequestPreview"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/exception-kinds:
+    get:
+      operationId: listExceptionKinds
+      description: >-
+        Lists the kinds of exception with what each asks of the requester and what it does to the numbers: whether a
+        finding under it counts as compliant, is left out or still counts against the compliance rate, and the same
+        for the score.
+      tags: [exception]
+      x-smc-permission: exception:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: The kinds
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionKindList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/exception-policies:
+    get:
+      operationId: listExceptionPolicies
+      description: >-
+        Lists the policies for exceptions: for a zone and a severity, or as the default for a severity, how many days
+        an exception may run, who approves it and who it is passed to. Listed are the defaults, the policies of the
+        zones in the data scope of the caller and those of the zones above them. The defaults come first, then the
+        zones by name; within each the most severe first.
+      tags: [exception]
+      x-smc-permission: exception:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: zoneId
+          in: query
+          required: false
+          description: Only the policies set for this zone itself.
+          schema:
+            type: string
+            format: uuid
+        - name: isDefault
+          in: query
+          required: false
+          description: True for the defaults, false for the policies of zones.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of policies
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionPolicyList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createExceptionPolicy
+      description: >-
+        Sets the policy for one zone and one severity. The zone must be in the data scope of the caller. A zone may
+        not allow more days than the zones above it or the default do. Code exception-policy.content-invalid answers
+        422 with an entry in errors for each part that does not hold, exception-policy.exists 409 when the zone
+        already has one for the severity.
+      tags: [exception]
+      x-smc-permission: exception:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewExceptionPolicy"
+      responses:
+        "201":
+          description: The policy
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionPolicy"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/exception-policies/{policyId}:
+    put:
+      operationId: replaceExceptionPolicy
+      description: >-
+        Replaces what a policy says. The zone and the severity stay. Requests already submitted keep their steps and
+        their days; requests already approved keep the day they run to. A default may be replaced by anybody with the
+        permission; the policy of a zone only with that zone in the data scope, code
+        exception-policy.zone-scope-required answers 403 otherwise. Checked as for createExceptionPolicy; code
+        exception-policy.not-found answers 404.
+      tags: [exception]
+      x-smc-permission: exception:admin
+      parameters:
+        - $ref: "#/components/parameters/ExceptionPolicyId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExceptionPolicyContent"
+      responses:
+        "200":
+          description: The policy as replaced
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExceptionPolicy"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+    delete:
+      operationId: deleteExceptionPolicy
+      description: >-
+        Takes the policy of a zone away, so that the zone goes by the zones above it or the default again. The zone
+        must be in the data scope of the caller; code exception-policy.zone-scope-required answers 403 otherwise. A
+        default cannot be taken away; code exception-policy.is-default answers 409.
+      tags: [exception]
+      x-smc-permission: exception:admin
+      parameters:
+        - $ref: "#/components/parameters/ExceptionPolicyId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: Taken away
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
 components:
   parameters:
     OccurredAfter:
@@ -7889,6 +8647,28 @@ components:
         items:
           type: string
           format: uuid
+    ExceptionRequestId:
+      name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ExceptionPolicyId:
+      name: policyId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ExceptionStepLevel:
+      name: level
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 9
     IfMatch:
       name: If-Match
       in: header
@@ -17294,6 +18074,841 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ZoneMatrixChangeTrialResult"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ExceptionRequestState:
+      description: >-
+        draft, not handed in. pending, waiting for a step of approval. returned, given back to the requester to
+        complete. active, approved and in effect. rejected and withdrawn end a request that never took effect.
+        expired, revoked and closed end one that did.
+      type: string
+      enum: [draft, pending, returned, active, rejected, withdrawn, expired, revoked, closed]
+    ExceptionKindCode:
+      description: >-
+        Why the exception is asked for. compensating, something else does the job of what the rule asks.
+        risk-accepted, the risk is taken as it is. maintenance, the fix waits for a planned window. no-fix,
+        there is no fix to apply. false-positive, the finding is wrong.
+      type: string
+      enum: [compensating, risk-accepted, maintenance, no-fix, false-positive]
+    ExceptionSubjectKind:
+      description: What rule an exception is from. control, a control of the rule library. zone-matrix, the zone matrix.
+      type: string
+      enum: [control, zone-matrix]
+    ExceptionScopeKind:
+      description: >-
+        What a request covers of its subject. finding, the findings listed. asset, the findings the control
+        has on the assets listed. zone, every finding of the control in one zone and the zones under it.
+        zone-pair, every violation of the matrix whose traffic comes from one place and goes to another.
+        control, every finding of the control. A control takes finding, asset, zone and control; the zone
+        matrix takes finding and zone-pair. The first two name what is covered; the other three are conditions
+        that findings may come to meet later.
+      type: string
+      enum: [finding, asset, zone, zone-pair, control]
+    ExceptionResidualRisk:
+      description: How much risk is left with the exception in effect, as the requester states and the approver accepts.
+      type: string
+      enum: [low, medium, high]
+    ExceptionReferenceInput:
+      description: A pointer to something kept elsewhere, such as a ticket or a document. Files are not taken.
+      type: object
+      additionalProperties: false
+      required: [label, url]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        url:
+          description: An https address.
+          type: string
+          minLength: 9
+          maxLength: 2000
+    ExceptionSubjectInput:
+      type: object
+      additionalProperties: false
+      required: [kind, id]
+      properties:
+        kind:
+          $ref: "#/components/schemas/ExceptionSubjectKind"
+        id:
+          description: The control, or the zone matrix.
+          type: string
+          format: uuid
+    ExceptionScopeInput:
+      description: >-
+        What the request covers. findingIds goes with finding, assetIds with asset, zoneId with zone, source
+        and destination with zone-pair, which may add services; control takes none of them.
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          $ref: "#/components/schemas/ExceptionScopeKind"
+        findingIds:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+        assetIds:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        source:
+          $ref: "#/components/schemas/MatrixEndpointInput"
+        destination:
+          $ref: "#/components/schemas/MatrixEndpointInput"
+        services:
+          description: >-
+            With zone-pair, only violations are covered whose excess lies wholly within these services. Left
+            out, whatever the excess is.
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/NetworkServiceInput"
+    NewExceptionRequest:
+      type: object
+      additionalProperties: false
+      required: [title, kind, subject, scope, reason, requestedUntil]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        kind:
+          $ref: "#/components/schemas/ExceptionKindCode"
+        subject:
+          $ref: "#/components/schemas/ExceptionSubjectInput"
+        scope:
+          $ref: "#/components/schemas/ExceptionScopeInput"
+        reason:
+          description: Why the rule cannot be met, or for a false positive why the finding is wrong.
+          type: string
+          minLength: 1
+          maxLength: 4000
+        compensatingControls:
+          description: What is done instead, one measure each. Asked for by the kind compensating.
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 500
+        residualRisk:
+          $ref: "#/components/schemas/ExceptionResidualRisk"
+        plannedFixDate:
+          description: The day the fix is planned for. Asked for by the kind maintenance.
+          type: string
+          format: date
+        requestedUntil:
+          description: The last day the exception is asked to hold.
+          type: string
+          format: date
+        isBeyondLimitRequested:
+          description: >-
+            True to ask for the whole time although it runs past what the policy allows, at the price of one
+            more step of approval. Left out or false, an approved request is cut to what the policy allows.
+          type: boolean
+        references:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/ExceptionReferenceInput"
+    ExceptionDecision:
+      type: object
+      additionalProperties: false
+      properties:
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ExceptionDecisionWithComment:
+      type: object
+      additionalProperties: false
+      required: [comment]
+      properties:
+        comment:
+          description: What is missing, or why. The requester reads it.
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ExceptionStepReassignment:
+      type: object
+      additionalProperties: false
+      required: [comment]
+      properties:
+        groupRef:
+          description: The group to decide the step, as the identity provider names it. Left out, whoever may approve.
+          type: string
+          minLength: 1
+          maxLength: 200
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ExceptionSubject:
+      type: object
+      required: [kind, id]
+      properties:
+        kind:
+          type: string
+          x-extensible-enum: [control, zone-matrix]
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+    ExceptionScope:
+      type: object
+      required: [kind, isConditional]
+      properties:
+        kind:
+          type: string
+          x-extensible-enum: [finding, asset, zone, zone-pair, control]
+        isConditional:
+          description: True when the scope is a condition findings may come to meet later.
+          type: boolean
+        findingIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        assetIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        zoneName:
+          type: string
+        source:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        destination:
+          $ref: "#/components/schemas/MatrixEndpoint"
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkServiceRange"
+    ExceptionReference:
+      type: object
+      required: [label, url]
+      properties:
+        label:
+          type: string
+        url:
+          type: string
+    ExceptionApprovalStep:
+      type: object
+      required: [level, state, reasons]
+      properties:
+        level:
+          type: integer
+          minimum: 1
+        state:
+          description: waiting until the steps before it are done; pending while it is the open one.
+          type: string
+          x-extensible-enum: [waiting, pending, approved, returned, rejected, escalated]
+        reasons:
+          description: >-
+            Why the step is there. policy, the policy asks for it. conditional-scope, the scope is a condition.
+            beyond-limit, the request asks for longer than the policy allows. escalated, the step before it was
+            passed upward.
+          type: array
+          items:
+            type: string
+            x-extensible-enum: [policy, conditional-scope, beyond-limit, escalated]
+        groupRef:
+          description: The group that decides, as the identity provider names it. Absent when whoever may approve does.
+          type: string
+        canDecide:
+          description: >-
+            True when nothing about the step or the request keeps the caller from deciding it now. Whether the
+            caller has the permission to approve is not looked at.
+          type: boolean
+        openedAt:
+          description: Since when the step is the open one.
+          type: string
+          format: date-time
+        decidedBy:
+          type: string
+        decidedByName:
+          type: string
+        decidedAt:
+          type: string
+          format: date-time
+        comment:
+          type: string
+    ExceptionRequestEvent:
+      type: object
+      required: [action, actor, at]
+      properties:
+        action:
+          type: string
+          x-extensible-enum:
+            - created
+            - changed
+            - submitted
+            - withdrawn
+            - approved
+            - returned
+            - rejected
+            - escalated
+            - reassigned
+            - took-effect
+            - coverage-added
+            - coverage-removed
+        actor:
+          type: string
+        actorName:
+          type: string
+        at:
+          type: string
+          format: date-time
+        level:
+          description: The step, for what was done to one.
+          type: integer
+          minimum: 1
+        count:
+          description: How many findings, for coverage-added and coverage-removed.
+          type: integer
+          minimum: 0
+        comment:
+          type: string
+    ExceptionRequestSummary:
+      type: object
+      required:
+        - id
+        - title
+        - kind
+        - state
+        - subject
+        - scopeKind
+        - isConditional
+        - requestedUntil
+        - requester
+        - coveredCount
+        - afterApprovalCount
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          description: The number people say, such as EX-2026-0145. Absent until the request is submitted.
+          type: string
+        title:
+          type: string
+        kind:
+          type: string
+          x-extensible-enum: [compensating, risk-accepted, maintenance, no-fix, false-positive]
+        state:
+          type: string
+          x-extensible-enum: [draft, pending, returned, active, rejected, withdrawn, expired, revoked, closed]
+        subject:
+          $ref: "#/components/schemas/ExceptionSubject"
+        scopeKind:
+          type: string
+          x-extensible-enum: [finding, asset, zone, zone-pair, control]
+        isConditional:
+          type: boolean
+        zoneId:
+          description: The zone the request belongs to. Absent for a request for a whole control.
+          type: string
+          format: uuid
+        severity:
+          description: The severity the request was submitted with. Absent on a draft.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        requestedUntil:
+          type: string
+          format: date
+        approvedUntil:
+          description: The last day the exception holds. Set when the last step is approved.
+          type: string
+          format: date
+        requester:
+          type: string
+        requesterName:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        pendingLevel:
+          description: The step that is open, while the request waits.
+          type: integer
+          minimum: 1
+        pendingGroupRef:
+          type: string
+        stepOpenedAt:
+          description: Since when the open step waits.
+          type: string
+          format: date-time
+        canDecide:
+          description: True when nothing about the open step or the request keeps the caller from deciding it now.
+          type: boolean
+        coveredCount:
+          description: >-
+            How many findings the request covers, whoever may see them. For a request in effect, those it
+            covers now; before that, those it covered when it was last saved or submitted.
+          type: integer
+          minimum: 0
+        afterApprovalCount:
+          description: How many of the findings covered came under the request after it was approved.
+          type: integer
+          minimum: 0
+        version:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ExceptionRequestList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExceptionRequestSummary"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ExceptionRequest:
+      type: object
+      required:
+        - id
+        - title
+        - kind
+        - state
+        - subject
+        - scope
+        - reason
+        - compensatingControls
+        - requestedUntil
+        - isBeyondLimitRequested
+        - references
+        - requester
+        - round
+        - coveredCount
+        - afterApprovalCount
+        - steps
+        - events
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        title:
+          type: string
+        kind:
+          type: string
+          x-extensible-enum: [compensating, risk-accepted, maintenance, no-fix, false-positive]
+        state:
+          type: string
+          x-extensible-enum: [draft, pending, returned, active, rejected, withdrawn, expired, revoked, closed]
+        subject:
+          $ref: "#/components/schemas/ExceptionSubject"
+        scope:
+          $ref: "#/components/schemas/ExceptionScope"
+        zoneId:
+          type: string
+          format: uuid
+        severity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        reason:
+          type: string
+        compensatingControls:
+          type: array
+          items:
+            type: string
+        residualRisk:
+          type: string
+          x-extensible-enum: [low, medium, high]
+        plannedFixDate:
+          type: string
+          format: date
+        requestedUntil:
+          type: string
+          format: date
+        isBeyondLimitRequested:
+          type: boolean
+        round:
+          description: How often the request was submitted. 0 for a draft.
+          type: integer
+          minimum: 0
+        policyId:
+          description: The policy the steps of the last submission came from.
+          type: string
+          format: uuid
+        limitDays:
+          description: How many days the policy allowed, counted from the day of approval. Set at submission.
+          type: integer
+          minimum: 1
+        isBeyondLimit:
+          description: True when at submission requestedUntil lay past what the policy allowed.
+          type: boolean
+        approvedUntil:
+          description: The last day the exception holds. Set when the last step is approved.
+          type: string
+          format: date
+        references:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExceptionReference"
+        requester:
+          type: string
+        requesterName:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        decidedAt:
+          description: When the request took effect, was rejected or was withdrawn.
+          type: string
+          format: date-time
+        coveredCount:
+          type: integer
+          minimum: 0
+        afterApprovalCount:
+          description: How many of the findings covered came under the request after it was approved.
+          type: integer
+          minimum: 0
+        steps:
+          description: The steps of the last submission, in order. Empty for a draft.
+          type: array
+          items:
+            $ref: "#/components/schemas/ExceptionApprovalStep"
+        events:
+          description: What was done with the request, the oldest first. At most 200.
+          type: array
+          items:
+            $ref: "#/components/schemas/ExceptionRequestEvent"
+        version:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ExceptionCoveredFinding:
+      type: object
+      required: [findingId, zoneId, title, isOpen, isAfterApproval, isGoverning]
+      properties:
+        findingId:
+          type: string
+          format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        title:
+          type: string
+        severity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        isOpen:
+          description: False once the finding is resolved.
+          type: boolean
+        isAfterApproval:
+          type: boolean
+        isGoverning:
+          description: >-
+            False when the finding goes by another exception that is in effect too, and for a request not in
+            effect.
+          type: boolean
+        coveredAt:
+          description: Since when the request covers the finding. Absent while the request is not in effect.
+          type: string
+          format: date-time
+    ExceptionCoverageList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExceptionCoveredFinding"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ExceptionRequestPreview:
+      type: object
+      required:
+        - coveredCount
+        - findings
+        - isConditional
+        - steps
+        - isCutToLimit
+        - blockers
+      properties:
+        zoneId:
+          description: The zone the request would belong to. Absent for a whole control.
+          type: string
+          format: uuid
+        coveredCount:
+          description: How many findings that are still there it would cover now.
+          type: integer
+          minimum: 0
+        findings:
+          description: The first of them, the most severe first. At most 50.
+          type: array
+          items:
+            $ref: "#/components/schemas/ExceptionCoveredFinding"
+        severity:
+          description: The severity it would get. Absent when it covers nothing.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        isConditional:
+          type: boolean
+        steps:
+          description: The steps of approval it would get, with why each is there. Empty when it covers nothing.
+          type: array
+          items:
+            $ref: "#/components/schemas/ExceptionApprovalStep"
+        limitDays:
+          description: How many days the policy allows, counted from the day of approval.
+          type: integer
+          minimum: 1
+        limitUntil:
+          description: The latest day the policy would allow if it were approved today.
+          type: string
+          format: date
+        effectiveUntil:
+          description: The day an approval today would let it run to.
+          type: string
+          format: date
+        isCutToLimit:
+          description: True when requestedUntil lies past limitUntil and the request does not ask to go beyond.
+          type: boolean
+        policyId:
+          description: The policy the steps come from.
+          type: string
+          format: uuid
+        blockers:
+          description: What would keep the request from being submitted now. Empty when nothing would.
+          type: array
+          items:
+            type: object
+            required: [pointer, code]
+            properties:
+              pointer:
+                type: string
+              code:
+                type: string
+    ExceptionKind:
+      type: object
+      required: [code, name, description, requiredFields, rateEffect, scoreEffect]
+      properties:
+        code:
+          type: string
+          x-extensible-enum: [compensating, risk-accepted, maintenance, no-fix, false-positive]
+        name:
+          type: string
+        description:
+          type: string
+        requiredFields:
+          description: What a request of this kind must fill in besides what every request must.
+          type: array
+          items:
+            type: string
+            x-extensible-enum: [compensatingControls, residualRisk, plannedFixDate]
+        rateEffect:
+          description: >-
+            What a finding under an exception of this kind is in the compliance rate that takes exceptions
+            into account. compliant counts as passing, excluded is left out, none still fails.
+          type: string
+          x-extensible-enum: [compliant, excluded, none]
+        scoreEffect:
+          description: excluded is left out of the score, residual counts by the risk left, none counts as before.
+          type: string
+          x-extensible-enum: [excluded, residual, none]
+    ExceptionKindList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExceptionKind"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ExceptionPolicyContent:
+      type: object
+      additionalProperties: false
+      required: [maxDays, approverGroupRefs, isCompensatingRequired, maxRenewals]
+      properties:
+        maxDays:
+          description: How many days an exception may run from the day it is approved.
+          type: integer
+          minimum: 1
+          maximum: 730
+        approverGroupRefs:
+          description: >-
+            The groups that approve, one step each, in order, as the identity provider names them. Empty for
+            one step anybody who may approve decides.
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        escalationGroupRef:
+          description: The group a request is passed to, and that decides the extra step when one is called for.
+          type: string
+          minLength: 1
+          maxLength: 200
+        isCompensatingRequired:
+          description: True when every request must list what is done instead, whatever its kind.
+          type: boolean
+        maxRenewals:
+          description: How often an exception may be renewed before a renewal takes one more step.
+          type: integer
+          minimum: 0
+          maximum: 20
+    NewExceptionPolicy:
+      type: object
+      additionalProperties: false
+      required: [zoneId, severity, maxDays, approverGroupRefs, isCompensatingRequired, maxRenewals]
+      properties:
+        zoneId:
+          type: string
+          format: uuid
+        severity:
+          $ref: "#/components/schemas/FindingSeverity"
+        maxDays:
+          type: integer
+          minimum: 1
+          maximum: 730
+        approverGroupRefs:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            minLength: 1
+            maxLength: 200
+        escalationGroupRef:
+          type: string
+          minLength: 1
+          maxLength: 200
+        isCompensatingRequired:
+          type: boolean
+        maxRenewals:
+          type: integer
+          minimum: 0
+          maximum: 20
+    ExceptionPolicy:
+      type: object
+      required:
+        - id
+        - isDefault
+        - severity
+        - maxDays
+        - approverGroupRefs
+        - isCompensatingRequired
+        - maxRenewals
+        - effectiveMaxDays
+        - version
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        isDefault:
+          description: True for the policy of a severity where no zone on the way up sets one.
+          type: boolean
+        zoneId:
+          type: string
+          format: uuid
+        zoneName:
+          type: string
+        severity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        maxDays:
+          type: integer
+          minimum: 1
+        effectiveMaxDays:
+          description: >-
+            The days that count for a request of this zone and severity, the fewest of this policy, the
+            policies of the zones above it and the default. Smaller than maxDays when one of those was
+            shortened after this one was set.
+          type: integer
+          minimum: 1
+        approverGroupRefs:
+          type: array
+          items:
+            type: string
+        escalationGroupRef:
+          type: string
+        isCompensatingRequired:
+          type: boolean
+        maxRenewals:
+          type: integer
+          minimum: 0
+        version:
+          type: integer
+          minimum: 0
+        updatedAt:
+          type: string
+          format: date-time
+    ExceptionPolicyList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExceptionPolicy"
         nextPageToken:
           type: string
         totalSize:
