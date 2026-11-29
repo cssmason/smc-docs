@@ -3,7 +3,7 @@
 總覽上能放的小工具都在這裡：每一種算什麼、點下去是哪一張清單。小工具只有這一份清單；`scripts/check.sh` 拿它和契約比對，前端和後端的測試照它寫。
 
 - **讀者。** 做總覽的人（前端照它送請求、連到清單；後端照它存每天的快照）、想知道「這個數字怎麼算」的人、要加一種小工具的人。
-- **資料範圍。** MVP-3 的十二種，跟著 FEAT-0010 的草稿進來；合規的三種（DASH-C13），跟著 FEAT-0015 的草稿進來；「還沒有任務的發現」一種，跟著 FEAT-0016 的草稿進來。都還沒核定。違規、例外、弱點的小工具由各自的里程碑加（元件頁 `report/dashboard.md` 的 DASH-C14 到 DASH-C16）。
+- **資料範圍。** MVP-3 的十二種，跟著 FEAT-0010 的草稿進來；合規的三種（DASH-C13），跟著 FEAT-0015 的草稿進來；「還沒有任務的發現」一種，跟著 FEAT-0016 的草稿進來。區域矩陣的兩種（違規、判斷不了的規則），跟著 FEAT-0021 的草稿進來。都還沒核定。違規、例外、弱點的小工具由各自的里程碑加（元件頁 `report/dashboard.md` 的 DASH-C14 到 DASH-C16）。
 
 ## 一種小工具是什麼
 
@@ -41,6 +41,8 @@
 | `evaluation-results-failing` | 不合格的結果 | `countEvaluationResults` | `outcome=fail`、`isObserved=false` | `severity`、`zone`、`rule-type`、`control` | 是 | 是 | 快照帶嚴重度和規則類型 |
 | `evaluation-results-unevaluated` | 評估不了的結果 | `countEvaluationResults` | `outcome=error`、`isObserved=false` | `error-reason`、`zone` | 是 | 是 | 快照帶原因 |
 | `findings-without-task` | 還沒有任務的發現 | `countTrackedFindings` | `hasTask=false` | `severity`、`zone` | 是 | 是 | 快照帶嚴重度 |
+| `matrix-violations` | 區域矩陣的違規 | `countMatrixViolations` | | `zone` | 是 | 是 | |
+| `rules-undetermined` | 判斷不了的規則 | `countRuleComparisons` | `outcome=undetermined` | `zone` | 是 | 是 | |
 
 ## 比率的清單
 
@@ -71,6 +73,8 @@
 | `evaluation-results-failing` | 不合格的評估結果：一台設備對一條適用的控制項一筆，控制項是正式的 | 只觀察的控制項的不合格；評估不了的 | 送設定的來源裡，最久沒更新的那一個最後一次成功的時間；有來源過期時標出來。設定一進來就評，結果和設定一樣新 |
 | `evaluation-results-unevaluated` | 評估不了的評估結果：平台沒有定義、設定讀不出來、控制項沒有這個平台的檢查、少了參數、設定太舊；控制項是正式的 | 完全沒有收到設定的設備：它沒有結果，這裡數不到 | 同上 |
 | `findings-without-task` | 還在、而且不在任何一張還沒結束的任務裡的發現：自己資料範圍內的區域的 | 已經解決的；已經在任務裡的。只觀察的控制項的不合格不登記發現，所以不在裡面 | 數的那一刻。發現靠事件進到任務這一邊，通常慢幾秒 |
+| `matrix-violations` | 違規：一條設備規則放行的超出區域矩陣的一格。歸在流量進去的那個區域，流量是往外面時歸在它出來的那個區域。矩陣只觀察的時候也數 | 沒有政策管的流量；判斷不了的規則（它在「判斷不了的規則」）；關著的和拒絕的規則 | 送規則的來源裡，最久沒更新的那一個最後一次成功的時間；有設備在等著重新比的時候標出來 |
+| `rules-undetermined` | 開著的允許規則裡比不出結果的：整條判斷不了，或有一部分判斷不了、而比得到的部分沒有違規。依設備所在的區域算 | 有一部分判斷不了、但已經比出違規的（它算違規）；關著的和拒絕的規則 | 同上 |
 | `compliance-rate` | 合格的結果占「合格加不合格」的比例；每一筆是一台設備對一條適用的控制項（CONTROL-Q07） | 評估不了的結果；只觀察的控制項的結果；沒有收到設定、或沒有任何控制項適用的設備，它們沒有結果 | 同上 |
 
 ## 加一種小工具
