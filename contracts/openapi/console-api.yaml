@@ -5669,6 +5669,195 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/device-rule-sets:
+    get:
+      operationId: listDeviceRuleSets
+      description: >-
+        Lists, for the devices in the data scope of the caller, the set of firewall rules each device is held
+        with: which source gave it, when it was taken from the device and how many rules it has. A device that
+        two sources give rules for is listed with the set taken last. Sets for which no device of the inventory
+        was found are kept under the built-in zone for what is not placed yet, so that only a caller with that
+        zone in their data scope sees any. The set taken last comes first. The rules themselves are not in the
+        list. Reading the list is recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: device-rule-set
+        ids: /items/*/id
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: assetId
+          in: query
+          required: false
+          description: Only the set of this device.
+          schema:
+            type: string
+            format: uuid
+        - name: dataSourceId
+          in: query
+          required: false
+          description: Only sets this source gave.
+          schema:
+            type: string
+            format: uuid
+        - name: isMatched
+          in: query
+          required: false
+          description: True for sets of a device of the inventory, false for sets no device was found for.
+          schema:
+            type: boolean
+        - name: isStale
+          in: query
+          required: false
+          description: True for sets taken longer ago than rules stay fresh, false for the others.
+          schema:
+            type: boolean
+        - name: hasReadIssue
+          in: query
+          required: false
+          description: True for sets with a rule that has an address or a service that could not be read.
+          schema:
+            type: boolean
+        - name: zoneId
+          in: query
+          required: false
+          description: Only devices of these zones. Zones under them are not included unless named too.
+          schema:
+            type: array
+            maxItems: 100
+            items:
+              type: string
+              format: uuid
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: One page of rule sets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceRuleSetList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/device-rule-sets/{ruleSetId}:
+    get:
+      operationId: getDeviceRuleSet
+      description: >-
+        Gives one set of rules with its counts: how many rules allow, deny or do something else, how many are
+        switched off, how many the source no longer gives, how many have something that could not be read, and
+        the names of the zones of the device its rules use. The device must be in the data scope of the caller;
+        code device-rule-set.not-found answers 404 otherwise. Reading it is recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: device-rule-set
+        ids: /id
+        zone: /zoneId
+      parameters:
+        - $ref: "#/components/parameters/RuleSetId"
+      responses:
+        "200":
+          description: The rule set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceRuleSet"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/device-rule-sets/{ruleSetId}/rules:
+    get:
+      operationId: listDeviceRules
+      description: >-
+        Lists the rules of one set in the order they stand on the device, each with its addresses and services
+        as they were read. Rules without a position come last, by key. Rules the source no longer gives stay
+        in the list until isGone false is asked for. The set must be in the data scope of the caller; code
+        device-rule-set.not-found answers 404 otherwise. Reading the list is recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: device-rule
+        ids: /items/*/id
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/RuleSetId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: action
+          in: query
+          required: false
+          description: Only rules that do one of these. Given once for each.
+          schema:
+            type: array
+            maxItems: 3
+            items:
+              $ref: "#/components/schemas/DeviceRuleAction"
+        - name: isEnabled
+          in: query
+          required: false
+          description: True for rules that are switched on, false for those switched off.
+          schema:
+            type: boolean
+        - name: hasReadIssue
+          in: query
+          required: false
+          description: True for rules with an address or a service that could not be read.
+          schema:
+            type: boolean
+        - name: isGone
+          in: query
+          required: false
+          description: True for rules the source no longer gives, false for those it gives.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceRuleList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/device-rules/{ruleId}:
+    get:
+      operationId: getDeviceRule
+      description: >-
+        Gives one rule of a device as it was read. The device must be in the data scope of the caller; code
+        device-rule.not-found answers 404 otherwise. Reading it is recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: device-rule
+        ids: /id
+        zone: /zoneId
+      parameters:
+        - $ref: "#/components/parameters/DeviceRuleId"
+      responses:
+        "200":
+          description: The rule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceRule"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /api/v1/zone-matrices/current:
     get:
       operationId: getZoneMatrix
@@ -6847,6 +7036,20 @@ components:
         format: uuid
     MatrixChangeId:
       name: changeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RuleSetId:
+      name: ruleSetId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DeviceRuleId:
+      name: ruleId
       in: path
       required: true
       schema:
@@ -14654,6 +14857,381 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ZoneMatrixTemplate"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    DeviceRuleAction:
+      description: >-
+        What a rule does with the traffic it matches. allow lets it through and deny stops it. other is
+        anything else the source says; such a rule is kept and never compared.
+      type: string
+      enum: [allow, deny, other]
+    DeviceRuleAddress:
+      description: >-
+        One address a rule names. cidr goes with cidr, a single address being a network of one. range goes
+        with from and to. fqdn goes with text, a domain name. unreadable goes with text, what the source wrote
+        where no address could be read, such as the name of a group.
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          x-extensible-enum: [cidr, range, fqdn, unreadable]
+        cidr:
+          type: string
+        from:
+          type: string
+        to:
+          type: string
+        text:
+          type: string
+    DeviceZoneUse:
+      description: A zone or interface of the device, by the name its rules use, and how many rules name it.
+      type: object
+      required: [name, sourceRuleCount, destinationRuleCount]
+      properties:
+        name:
+          type: string
+        sourceRuleCount:
+          description: How many rules that are switched on and allow name it as where traffic comes from.
+          type: integer
+          minimum: 0
+        destinationRuleCount:
+          description: How many rules that are switched on and allow name it as where traffic goes.
+          type: integer
+          minimum: 0
+    DeviceRuleSetSummary:
+      type: object
+      required:
+        - id
+        - deviceName
+        - zoneId
+        - dataSourceId
+        - isMatched
+        - collectedAt
+        - lastReceivedAt
+        - ruleCount
+        - comparableRuleCount
+        - readIssueCount
+        - isStale
+      properties:
+        id:
+          type: string
+          format: uuid
+        assetId:
+          description: The device of the inventory. Absent while none was found.
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        deviceName:
+          description: What the source calls the device.
+          type: string
+        zoneId:
+          description: The zone of the device, or the built-in zone for what is not placed yet.
+          type: string
+          format: uuid
+        dataSourceId:
+          type: string
+          format: uuid
+        isMatched:
+          type: boolean
+        collectedAt:
+          description: When the rules were taken from the device, as the source says.
+          type: string
+          format: date-time
+        lastReceivedAt:
+          description: When rules of this device last arrived here.
+          type: string
+          format: date-time
+        sourceGoneAt:
+          description: Since when the source no longer gives rules for the device.
+          type: string
+          format: date-time
+        ruleCount:
+          description: How many rules the source gives now.
+          type: integer
+          minimum: 0
+        comparableRuleCount:
+          description: How many of them are switched on and allow.
+          type: integer
+          minimum: 0
+        readIssueCount:
+          description: How many of them have an address or a service that could not be read.
+          type: integer
+          minimum: 0
+        isStale:
+          description: True when the rules were taken longer ago than rules stay fresh.
+          type: boolean
+    DeviceRuleSetList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceRuleSetSummary"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    DeviceRuleSet:
+      type: object
+      required:
+        - id
+        - deviceName
+        - zoneId
+        - dataSourceId
+        - isMatched
+        - isCurrent
+        - collectedAt
+        - lastReceivedAt
+        - ruleCount
+        - comparableRuleCount
+        - readIssueCount
+        - isStale
+        - allowCount
+        - denyCount
+        - otherCount
+        - disabledCount
+        - goneRuleCount
+        - contentRevision
+        - deviceZones
+      properties:
+        id:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        deviceName:
+          type: string
+        zoneId:
+          type: string
+          format: uuid
+        dataSourceId:
+          type: string
+          format: uuid
+        isMatched:
+          type: boolean
+        isCurrent:
+          description: >-
+            True when this is the set the device is held with. False when another source gave a set taken
+            later, or when no device was found.
+          type: boolean
+        collectedAt:
+          type: string
+          format: date-time
+        lastReceivedAt:
+          type: string
+          format: date-time
+        sourceGoneAt:
+          type: string
+          format: date-time
+        ruleCount:
+          type: integer
+          minimum: 0
+        comparableRuleCount:
+          type: integer
+          minimum: 0
+        readIssueCount:
+          type: integer
+          minimum: 0
+        isStale:
+          type: boolean
+        allowCount:
+          type: integer
+          minimum: 0
+        denyCount:
+          type: integer
+          minimum: 0
+        otherCount:
+          type: integer
+          minimum: 0
+        disabledCount:
+          description: How many rules are switched off, whatever they do.
+          type: integer
+          minimum: 0
+        goneRuleCount:
+          description: How many rules the source gave before and no longer gives.
+          type: integer
+          minimum: 0
+        contentRevision:
+          description: Goes up by one each time what arrives changes a rule of the set.
+          type: integer
+          minimum: 0
+        ingestRunId:
+          description: The run that last brought rules of this device.
+          type: string
+          format: uuid
+        deviceZones:
+          description: The zones of the device its rules name, by name. At most 500.
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceZoneUse"
+    DeviceRule:
+      type: object
+      required:
+        - id
+        - ruleSetId
+        - zoneId
+        - ruleKey
+        - action
+        - isEnabled
+        - sourceZones
+        - destinationZones
+        - isSourceAny
+        - sourceAddresses
+        - isDestinationAny
+        - destinationAddresses
+        - isAnyService
+        - services
+        - unreadableServices
+        - applications
+        - isSourceNegated
+        - isDestinationNegated
+        - hasAddressTranslation
+        - readIssues
+        - firstSeenAt
+        - lastSeenAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        ruleSetId:
+          type: string
+          format: uuid
+        assetId:
+          type: string
+          format: uuid
+        zoneId:
+          description: The zone of the device.
+          type: string
+          format: uuid
+        ruleKey:
+          description: What the source uses to tell the rules of the device apart. It stays when the rule moves.
+          type: string
+        position:
+          description: Where the rule stands on the device, counted from 1. Absent when the source does not say.
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        action:
+          type: string
+          x-extensible-enum: [allow, deny, other]
+        sourceAction:
+          description: The word of the source for what the rule does.
+          type: string
+        isEnabled:
+          type: boolean
+        sourceZones:
+          description: The zones or interfaces of the device traffic must come from. Empty when any.
+          type: array
+          items:
+            type: string
+        destinationZones:
+          description: The zones or interfaces of the device traffic must go to. Empty when any.
+          type: array
+          items:
+            type: string
+        isSourceAny:
+          description: True when the rule matches traffic from any address. sourceAddresses is empty then.
+          type: boolean
+        sourceAddresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceRuleAddress"
+        isDestinationAny:
+          description: True when the rule matches traffic to any address. destinationAddresses is empty then.
+          type: boolean
+        destinationAddresses:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceRuleAddress"
+        isAnyService:
+          description: True when the rule matches any service. services is empty then.
+          type: boolean
+        services:
+          description: The services read, ports that touch or overlap joined, in a fixed order.
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkServiceRange"
+        unreadableServices:
+          description: What the source wrote where no service could be read, such as the name of a group.
+          type: array
+          items:
+            type: string
+        applications:
+          description: The applications the rule is limited to, in the words of the source. Empty when none.
+          type: array
+          items:
+            type: string
+        isSourceNegated:
+          description: True when the rule matches every address but the ones listed as source.
+          type: boolean
+        isDestinationNegated:
+          description: True when the rule matches every address but the ones listed as destination.
+          type: boolean
+        hasAddressTranslation:
+          description: True when the source says addresses are rewritten for traffic the rule matches.
+          type: boolean
+        isLogged:
+          description: Whether traffic the rule matches is logged. Absent when the source does not say.
+          type: boolean
+        comment:
+          type: string
+        hitCount:
+          description: How often the rule matched, as the device counts it. Absent when the source does not say.
+          type: integer
+          minimum: 0
+        lastHitAt:
+          type: string
+          format: date-time
+        sourceLabel:
+          description: How the source shows where traffic comes from, such as the names of its groups.
+          type: string
+        destinationLabel:
+          type: string
+        serviceLabel:
+          type: string
+        readIssues:
+          description: Which parts hold something that could not be read. Empty when all of it was.
+          type: array
+          items:
+            type: string
+            x-extensible-enum: [source-unreadable, destination-unreadable, service-unreadable]
+        firstSeenAt:
+          description: When the rule first arrived here.
+          type: string
+          format: date-time
+        lastSeenAt:
+          description: When the rule last arrived here.
+          type: string
+          format: date-time
+        sourceGoneAt:
+          description: Since when the source no longer gives the rule.
+          type: string
+          format: date-time
+    DeviceRuleList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceRule"
         nextPageToken:
           type: string
         totalSize:
