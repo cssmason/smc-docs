@@ -1,0 +1,22 @@
+# core 的事件
+
+格式照 `README.md`〈領域事件〉和資料設計慣例 DC-51。每個事件除了下表的內容，都帶事件的名稱、實體的種類和識別碼、變更之後的 `version`、發生的時間。
+
+內容只放識別碼和不敏感的值（MODEL-Q10 的建議，還沒核定）：標題、證據、設定內容不放，訂閱者要用就回頭讀公開的 view。實體的種類用 `../entity-kinds.md` 的代碼。
+
+| 事件 | 實體 | 什麼時候發 | 內容 | 從哪份規格開始 |
+|---|---|---|---|---|
+| `smc.core.finding-opened` | `finding` | 一筆發現第一次登記 | `kind`、`zoneId`、`assetId`、`subjectKind`、`subjectId`、`reportedSeverity` | FEAT-0005（草稿） |
+| `smc.core.finding-reopened` | `finding` | 已解決的發現又被登記 | 和 `finding-opened` 一樣 | FEAT-0005（草稿） |
+| `smc.core.finding-changed` | `finding` | 標題、區域、資產、依據或來源給的嚴重度變了 | 和 `finding-opened` 一樣。標題不在裡面，要用就讀 `core.pub_finding` | FEAT-0005（草稿） |
+| `smc.core.finding-resolved` | `finding` | 標成已解決 | `kind`、`zoneId` | FEAT-0005（草稿） |
+| `smc.core.finding-disposition-changed` | `finding` | 處置變了：開始有生效中的例外蓋著、換成照另一張例外算、或不再被蓋著 | `kind`、`zoneId`、`disposition`、`dispositionRef`、`rateEffect`（沒有被蓋著時後兩個是空的） | FEAT-0022（草稿） |
+| `smc.core.asset-created` | `asset` | 多了一台資產：來源第一次說到它，或有人手動新增 | `zoneId`、`assetType`、`lifecycle` | FEAT-0007（草稿） |
+| `smc.core.asset-changed` | `asset` | 名稱、類型、作業系統、廠牌型號或負責單位變了 | `zoneId`、`assetType`、`osFamily`。名稱不在裡面，要用就讀 `core.pub_asset` | FEAT-0007（草稿） |
+| `smc.core.asset-zone-changed` | `asset` | 換了區域：位址變了、網段變了，或有人指定 | `zoneId`、`previousZoneId` | FEAT-0007（草稿） |
+| `smc.core.asset-lifecycle-changed` | `asset` | 變成可能已不存在、退場，或又回來了 | `zoneId`、`lifecycle`、`previousLifecycle` | FEAT-0008（草稿） |
+| `smc.core.asset-merged` | `asset` | 這一台併進了另一台。存著它的識別碼的模組要換成 `mergedIntoId` | `zoneId`、`mergedIntoId` | FEAT-0007（草稿） |
+
+還沒有的事件：區域和資料範圍的變更、使用者和角色的對應的變更。等第一個要訂閱的元件再加（MODEL-Q09）：沒有人訂閱的事件只是多一份要維護的東西。
+
+資產的事件是這條原則的例外，理由寫在 FEAT-0007 的〈先假設的答案〉：發出事件的地方在整併裡面，之後才由別的規格回頭加比現在一起做容易錯。MODEL-Q09 決定不同時，這幾列和對應的 AC 一起拿掉。
