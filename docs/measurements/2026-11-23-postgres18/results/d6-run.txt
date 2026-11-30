@@ -1,0 +1,29 @@
+== 1. a batch of 1,000 assets by identifier: no policy, and the policy with every zone in scope (1,000 zones, a 37 kB setting)
+                                   no policy              policy, every zone
+read 1,000 by identifier           435 tps 2.297 ms       188 tps 5.306 ms
+update 1,000 by identifier         80 tps 12.446 ms       63 tps 15.755 ms
+== 2. the cost of only setting the scope: an empty transaction, with 20 zones and with 1,000
+no scope set                       6133 tps 0.163 ms
+scope of 20 zones                  4301 tps 0.233 ms
+scope of 1,000 zones               3182 tps 0.314 ms
+== 3. new assets with two addresses each, 1,000 assets per transaction
+no policy, no zone on the address  39 tps 25.506 ms
+policy on both, every zone         29 tps 34.415 ms
+== 4. moving 1,000 assets to another zone (2,000 address rows follow through the foreign key in the second row)
+no policy, no zone on the address  49 tps 20.320 ms
+policy on both, every zone         10 tps 103.821 ms
+== 5. the addresses of one page of 50 assets, caller's scope 20 zones
+address table without a policy, no join (unsafe)     1947 tps 0.514 ms
+address table without a policy, joined to the asset  909 tps 1.101 ms
+address table with its own zone and policy           1266 tps 0.790 ms
+address table whose policy looks the asset up        1057 tps 0.946 ms
+== 6. which asset has this address: 100 lookups per transaction, caller's scope 20 zones
+address table without a policy, joined to the asset  483 tps 2.069 ms
+address table with its own zone and policy           882 tps 1.133 ms
+address table whose policy looks the asset up        633 tps 1.579 ms
+== 7. what the rules do (not a timing)
+no scope set, assets visible:                                0
+no scope set, addresses visible (own zone / looks asset up): 0 / 0
+scope 20, move an asset to a zone outside the scope:         psql:/tmp/smc-measure/run.sql:1: ERROR:  new row violates row-level security policy for table "asset_rls"
+scope 20, add an address with another zone than its asset:   DETAIL:  Key is not present in table "asset_rls".
+every zone in scope, move an asset: address rows that followed: 2

@@ -1,0 +1,23 @@
+== 1. how many unfinished tasks each caller sees (zone-only policy / zone-or-group policy)
+analyst: 6243 / 6243
+handler: 0 / 1352
+both: 6243 / 7500
+no settings at all: 0 / 0
+== 2. the first page of unfinished tasks by due date, and three counts
+query     caller   | zone only              zone or group
+list      analyst  | 1911 tps 0.523 ms      1291 tps 0.775 ms
+list      handler  | 88 tps 11.370 ms       733 tps 1.364 ms
+list      both     | 1610 tps 0.621 ms      1315 tps 0.760 ms
+count     analyst  | 997 tps 1.003 ms       58 tps 17.180 ms
+count     handler  | 2867 tps 0.349 ms      65 tps 15.452 ms
+count     both     | 1009 tps 0.991 ms      56 tps 17.848 ms
+overdue   analyst  | 360 tps 2.779 ms       343 tps 2.916 ms
+overdue   handler  | 2798 tps 0.357 ms      843 tps 1.186 ms
+overdue   both     | 371 tps 2.696 ms       305 tps 3.279 ms
+mine      analyst  | 66 tps 15.162 ms       85 tps 11.759 ms
+mine      handler  | 92 tps 10.921 ms       759 tps 1.318 ms
+mine      both     | 125 tps 7.969 ms       775 tps 1.290 ms
+== 3. what a member of the group may write under the zone-or-group policy (not a timing)
+handler moves a task of the group on to in-progress:  1 row changed
+handler gives the task to a group that is not theirs: psql:/tmp/smc-measure/run.sql:1: ERROR:  new row violates row-level security policy for table "task_both"
+analyst gives a task of a zone in scope to any group:  1 row changed

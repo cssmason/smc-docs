@@ -1,0 +1,28 @@
+== the capped count, 20 zones, scope written: direct
+Aggregate (actual rows=1.00 loops=1)
+  ->  Limit (actual rows=10001.00 loops=1)
+        ->  Gather (actual rows=10001.00 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              ->  Parallel Index Only Scan using asset_plain_type_name on asset_plain (actual rows=3623.33 loops=3)
+                    Index Cond: (asset_type = 'firewall'::text)
+                    Filter: (zone_id = ANY ((string_to_array(current_setting('app.zones'::text, true), ','::text))::uuid[]))
+                    Rows Removed by Filter: 98987
+                    Heap Fetches: 0
+                    Index Searches: 1
+Execution Time: 781.357 ms
+== the capped count, 20 zones, scope written: once
+Aggregate (actual rows=1.00 loops=1)
+  ->  Limit (actual rows=10001.00 loops=1)
+        InitPlan 1
+          ->  Result (actual rows=1.00 loops=1)
+        ->  Gather (actual rows=10001.00 loops=1)
+              Workers Planned: 2
+              Workers Launched: 2
+              ->  Parallel Index Only Scan using asset_plain_type_name on asset_plain (actual rows=3420.00 loops=3)
+                    Index Cond: (asset_type = 'firewall'::text)
+                    Filter: (zone_id = ANY ((InitPlan 1).col1))
+                    Rows Removed by Filter: 93822
+                    Heap Fetches: 0
+                    Index Searches: 1
+Execution Time: 35.487 ms
