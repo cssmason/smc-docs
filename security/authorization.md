@@ -96,6 +96,8 @@ SMC 用區域（zone）劃分資料：資產、規則、發現、例外都屬於
 | `exception:write` | 起草、修改、送出和收回例外的申請；試算一張申請會蓋住什麼、要誰核准、最長到哪一天。申請列的東西要是自己看得到的：自己範圍內的，或派給自己群組的任務裡的發現（EXCEPT-Q17）。送出不等於生效：要別人核准。申請續期：一張連到原本那一張的新申請，一樣要別人核准。自己申請的例外不需要了，可以提前結束。建、改、停用和續降噪規則，規則的區域要在自己的範圍內；降噪不用別人核准，因為它不改任何數字、蓋不住最嚴重的發現、一定有理由和到期日（MUTE-Q02） | FEAT-0022（草稿）；續期和結束從 FEAT-0023（草稿）；降噪從 FEAT-0025（草稿） |
 | `exception:approve` | 核准、退回、駁回別人的申請，或往上送。例外的區域要在自己的範圍內（對整條控制項的要有全部區域），這一關指定了群組就要在那個群組裡。自己申請的不能自己決定（AUTHZ-20）；同一次送出裡決定過前面一關的人不能再決定後面的。撤銷一張生效中的例外：區域在範圍內就可以，不用在當初關卡的群組裡，要寫原因 | FEAT-0022（草稿）；撤銷從 FEAT-0023（草稿） |
 | `exception:admin` | 改例外的政策：一個區域、一級嚴重度最長幾天、哪些群組依序核准、往上送給誰。預設的政策有這個權限就能改；區域的政策要那個區域在自己的範圍內。把卡住的一關改派給別的群組（那張例外要是自己看得到的） | FEAT-0022（草稿） |
+| `vuln:read` | 看自己範圍內資產上的弱點發現：是哪個弱點、在哪一台的哪裡、每台掃描器各說了什麼（每一次都留讀取紀錄）；看一個弱點本身（弱點是公開的知識，不受區域管轄） | FEAT-0027（草稿） |
+| `vuln:admin` | 看掃描器報了、但對不到資產的主機：它們不屬於任何區域，有這個權限的人全部看得到（留讀取紀錄）。上傳掃描結果不是這個權限：那是資料來源的操作，`core:admin`（FEAT-0006） | FEAT-0027（草稿） |
 
 ## 內建的角色
 
@@ -103,9 +105,9 @@ FEAT-0004 的草稿加的，還沒核定（ACCESS-Q12）。角色只是一組權
 
 | 角色 | 代碼 | 給誰 | 包含的權限 |
 |---|---|---|---|
-| 平台管理者 | `platform-admin` | 管角色的對應、區域樹和資料範圍的人 | `core:read`、`core:write`、`core:admin`、`workflow:read`、`workflow:write`、`workflow:admin`、`report:read`、`report:write`、`report:admin`、`compliance:read`、`compliance:admin`、`connectivity:read`、`exception:read`、`exception:admin` |
-| 資安人員 | `security-analyst` | 每天用 Console 處理事情的人 | `core:read`、`core:write`、`workflow:read`、`workflow:write`、`report:read`、`report:write`、`compliance:read`、`compliance:write`、`connectivity:read`、`connectivity:write`、`exception:read`、`exception:write` |
-| 唯讀 | `read-only` | 主管、稽核 | `core:read`、`workflow:read`、`report:read`、`report:write`、`compliance:read`、`connectivity:read`、`exception:read` |
+| 平台管理者 | `platform-admin` | 管角色的對應、區域樹和資料範圍的人 | `core:read`、`core:write`、`core:admin`、`workflow:read`、`workflow:write`、`workflow:admin`、`report:read`、`report:write`、`report:admin`、`compliance:read`、`compliance:admin`、`connectivity:read`、`exception:read`、`exception:admin`、`vuln:read`、`vuln:admin` |
+| 資安人員 | `security-analyst` | 每天用 Console 處理事情的人 | `core:read`、`core:write`、`workflow:read`、`workflow:write`、`report:read`、`report:write`、`compliance:read`、`compliance:write`、`connectivity:read`、`connectivity:write`、`exception:read`、`exception:write`、`vuln:read` |
+| 唯讀 | `read-only` | 主管、稽核 | `core:read`、`workflow:read`、`report:read`、`report:write`、`compliance:read`、`connectivity:read`、`exception:read`、`vuln:read` |
 | 任務處理人員 | `task-handler` | 處理任務的人：IT、網路、系統的維運。不用有任何區域的資料範圍，看得到派給自己群組的任務 | `core:read`、`workflow:read`、`workflow:write`、`report:read`、`report:write`、`exception:read`、`exception:write` |
 | 規則核准人 | `rule-approver` | 核准規則庫變更的人：資安主管。加掛在別的角色上 | `core:read`、`report:read`、`report:write`、`compliance:read`、`compliance:approve`、`compliance:admin`、`connectivity:read`、`connectivity:approve`、`exception:read`、`exception:admin` |
 | 例外核准人 | `exception-approver` | 核准例外的人：資安人員、資安主管、最高的資安負責人裡被指定的。加掛在別的角色上 | `core:read`、`report:read`、`report:write`、`exception:read`、`exception:approve` |
@@ -122,6 +124,7 @@ FEAT-0004 的草稿加的，還沒核定（ACCESS-Q12）。角色只是一組權
 - `compliance:read`、`compliance:write`、`compliance:approve` 從 FEAT-0011 的草稿開始有。資安人員可以起草和送出，不能核准；「規則核准人」是第五個內建的角色，只帶核准和讀取，加掛在別的角色上：同時是資安人員和規則核准人的人可以核准別人送出的變更，自己送出的仍然不行，那是後端對每一筆變更檢查的（AUTHZ-20、AUTHZ-21）。任務處理人員先不給 `compliance:read`：他要知道的規則內容跟著任務給，FEAT-0016 的草稿做了這一件（任務上寫出依據的編號、名稱、說明和怎麼修；設備上哪一行不對、這個區域要的值還沒有給，是 TASK-Q17）。要不要另外有這個角色、誰拿到它是 CONTROL-Q14。`compliance:admin`（建框架、改條文和對應）從 FEAT-0012 的草稿開始有：平台管理者拿到它（每個模組的 `admin` 他都有），規則核准人也拿到它（框架和對應是資安主管在管）；資安人員沒有。要不要另外分一個角色是 CONTROL-Q22。FEAT-0013 的草稿讓 `compliance:admin` 多管三件事：看整份設定、看對不到資產的設定、定義平台（EVAL-Q11 的選項 1）。所以規則核准人在自己的資料範圍內看得到整份設定；不想讓他看的話，要把這三件事分到另一個權限，那是 EVAL-Q16。
 - 「規則核准人」沒有自己的總覽預設（FEAT-0010）：只有這個角色的人看到空的總覽，同時有別的角色的人照那個角色的。
 - 四個 `exception` 的權限從 FEAT-0022 的草稿開始有。「例外核准人」是第六個內建的角色，只帶核准和讀取，加掛在別的角色上（和「規則核准人」同一種做法，一樣沒有自己的總覽預設）：資安人員預設可以申請、不能核准，要核准的人另外給這個角色。誰簽哪一關不是權限：例外的政策在每一關寫一個群組，簽的人要在那個群組裡（EXCEPT-Q04）；動作仍然只有四種（AUTHZ-02）。自己申請的不能自己核准，是後端對每一張申請檢查的（AUTHZ-20、AUTHZ-21）。任務處理人員拿到 `exception:read` 和 `exception:write`：修不了的人自己申請（EXCEPT-Q08），他沒有資料範圍，申請得了的是派給他群組的任務裡的發現（EXCEPT-Q17）。`exception:admin` 給平台管理者（每個模組的 `admin` 他都有）和規則核准人（例外的政策是資安主管在管）；要不要另外分角色是 EXCEPT-Q16。
+- `vuln:read` 和 `vuln:admin` 從 FEAT-0027 的草稿開始有。平台管理者兩個都有；資安人員和唯讀的人有 `vuln:read`。任務處理人員沒有：他要知道的弱點跟著任務給（FEAT-0016 的〈依據的說明〉），和合規的發現同一種做法。兩個核准的角色也沒有：核准例外的人看得到的是那張例外蓋住的發現。
 
 ## 授權檢查由契約產生
 
