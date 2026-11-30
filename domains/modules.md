@@ -16,7 +16,7 @@
 | `vuln` | 發現的匯入與正規化、弱點情資 | EXP | 有骨架 | core | |
 | `ctem` | 有毒組合與曝險訊號、外部攻擊面、曝險驗證 | EXP | 有骨架 | vuln、core | P2 起才有功能 |
 | `graph` | 資產關係圖、攻擊路徑、阻塞點（read model） | AST、EXP | 有骨架 | vuln、core | P2 起才有功能 |
-| `scoring` | 風險評分：發現、資產、群組三層 | SCR | 有骨架 | ctem（已定）、vuln、core、exception | 計算放在 `smc-scoring-engine`；例外的效果由 `exception` 提供：FEAT-0031 的草稿讓它跟著處置寫在 `core` 的發現上，`scoring` 讀 `core.pub_finding`，不直接讀 `exception`。FEAT-0032 的草稿：公式的試算要問任務和降噪那兩邊會跟著動多少，經過 `core` 公開的介面（暫名 `SeverityTrialSource`），`workflow` 和 `exception` 各自實作；`scoring` 不依賴 `workflow` |
+| `scoring` | 風險評分：發現、資產、群組三層 | SCR | 有骨架 | ctem（已定）、vuln、core、exception | 計算放在 `smc-scoring-engine`；例外的效果由 `exception` 提供：FEAT-0031 的草稿讓它跟著處置寫在 `core` 的發現上，`scoring` 讀 `core.pub_finding`，不直接讀 `exception`。FEAT-0032 的草稿：公式的試算要問任務和降噪那兩邊會跟著動多少，經過 `core` 公開的介面（暫名 `SeverityTrialSource`），`workflow` 和 `exception` 各自實作；`scoring` 不依賴 `workflow`。FEAT-0033 的草稿：弱點的排行由 `scoring` 提供，發現的筆數讀 `vuln` 開放的 view（已經有的 `vuln.pub_finding_detail`，加上兩個新的：每個區域存起來的筆數；每個弱點全部區域的總數，只在讀的人的範圍涵蓋每一筆還在的發現時才回得出列）；`vuln` 不讀 `scoring` |
 | `compliance` | 控制項、框架對應、黃金規則的評估 | GRC | 有骨架 | core | |
 | `connectivity` | 區域矩陣、設備規則的比對與分析 | NET | 有骨架 | core、compliance | |
 | `exception` | 資安例外：申請、簽核、到期 | EXC | 有骨架 | vuln、compliance、connectivity | FEAT-0022 的草稿用到的是 `core` 和 `connectivity`（一對區域的例外要讀違規的位置）。FEAT-0031 的草稿起用到 `vuln`：讀 `vuln.pub_weakness`（弱點是不是已知被利用）、訂 `smc.vuln.weakness-intel-changed`。`compliance` 不能反過來讀 `exception`：例外的效果寫在 `core` 的發現上 |

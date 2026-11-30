@@ -3,7 +3,7 @@
 總覽上能放的小工具都在這裡：每一種算什麼、點下去是哪一張清單。小工具只有這一份清單；`scripts/check.sh` 拿它和契約比對，前端和後端的測試照它寫。
 
 - **讀者。** 做總覽的人（前端照它送請求、連到清單；後端照它存每天的快照）、想知道「這個數字怎麼算」的人、要加一種小工具的人。
-- **資料範圍。** MVP-3 的十二種，跟著 FEAT-0010 的草稿進來；合規的三種（DASH-C13），跟著 FEAT-0015 的草稿進來；「還沒有任務的發現」一種，跟著 FEAT-0016 的草稿進來。區域矩陣的兩種（違規、判斷不了的規則），跟著 FEAT-0021 的草稿進來。例外的四種，跟著 FEAT-0023 的草稿進來。「被降噪的發現」一種，跟著 FEAT-0025 的草稿進來。「高風險的資產」一種（DASH-C16 的後一半），跟著 FEAT-0030 的草稿進來。都還沒核定。違規、例外、弱點的小工具由各自的里程碑加（元件頁 `report/dashboard.md` 的 DASH-C14 到 DASH-C16）。
+- **資料範圍。** MVP-3 的十二種，跟著 FEAT-0010 的草稿進來；合規的三種（DASH-C13），跟著 FEAT-0015 的草稿進來；「還沒有任務的發現」一種，跟著 FEAT-0016 的草稿進來。區域矩陣的兩種（違規、判斷不了的規則），跟著 FEAT-0021 的草稿進來。例外的四種，跟著 FEAT-0023 的草稿進來。「被降噪的發現」一種，跟著 FEAT-0025 的草稿進來。「高風險的資產」一種（DASH-C16 的後一半），跟著 FEAT-0030 的草稿進來。弱點的三種（DASH-C16 的前一半），跟著 FEAT-0033 的草稿進來。都還沒核定。弱點的涵蓋和修法的小工具由之後的規格加。
 
 ## 一種小工具是什麼
 
@@ -32,6 +32,9 @@
 | `assets-unrated` | 未分級的資產 | `countAssets` | `hasCriticality=false` | `asset-type`、`zone` | 是 | 是 | |
 | `assets-criticality-lowered` | 關鍵度被調低的資產 | `countAssets` | `isCriticalityLowered=true` | `zone`、`criticality` | 是 | 是 | |
 | `assets-high-risk` | 高風險的資產 | `countAssetScores` | `level=critical`、`level=high` | `risk-level`、`zone`、`criticality` | 是 | 是 | 快照帶等級。點下去的清單照分數由高到低排；依關鍵度分時，未分級的自成一類 |
+| `vulnerability-findings` | 弱點的發現 | `countVulnerabilityFindings` | | `severity`、`zone` | 是 | 是 | 快照帶嚴重度。點下去的清單照嚴重度排 |
+| `vulnerability-findings-known-exploited` | 已知被利用的弱點的發現 | `countVulnerabilityFindings` | `isKnownExploited=true` | `severity`、`zone` | 是 | 是 | 快照帶嚴重度 |
+| `weaknesses-known-exploited` | 已知被利用、我們還有的弱點 | `countWeaknessScores` | `isKnownExploited=true` | `severity` | 是 | 是 | 數的是弱點，不是發現。點下去是弱點的排行，帶同一個條件。快照帶嚴重度，存的是每個區域各自的個數：同一個弱點在兩個區域各算一次，區域之間不能加；全公司的個數另外存成 `weaknesses-known-exploited-total`，記在區域是空的那一列，只能給範圍涵蓋全部的人看 |
 | `data-sources-stale` | 過期的來源 | `countDataSources` | `isStale=true`、`isEnabled=true` | | 否 | 是 | |
 | `tasks-open` | 未完成的任務 | `countTasks` | | `assignee-group`、`zone`、`priority`、`state` | 是 | 是 | |
 | `tasks-overdue` | 逾期的任務 | `countTasks` | `isOverdue=true` | `assignee-group`、`zone`、`priority` | 是 | 是 | |
@@ -72,6 +75,9 @@
 | `assets-unrated` | 沒有任何一條在用的關鍵度規則符合、也沒有人指定關鍵度的資產 | 規則或人給了關鍵度的，不管是哪一級；已經退場和已經併入別台的 | 同上。規則剛改、還在重算的那幾分鐘，數字可能有一部分是舊的 |
 | `assets-criticality-lowered` | 人指定的關鍵度比規則算出來的低的資產 | 人指定得比規則高或一樣的；規則沒有給關鍵度、人指定了的 | 數的那一刻 |
 | `assets-high-risk` | 風險等級是重大或高的資產：分數在高的門檻以上。分數由它還在的發現、它的關鍵度、它的區域對不對外算出來（`scoring`）；有例外或被降噪的發現照樣算，等例外進分數的那一份 | 沒有任何還在的發現的資產（它沒有分數）；已經退場和已經併入別台的 | 數的那一刻。資產的分數靠事件和背景的工作跟上發現，通常慢幾秒；每天整張重算一次 |
+| `vulnerability-findings` | 弱點掃描器報的、還在的發現：一筆是一個弱點在一台資產的一個位置，歸在那台資產的區域。有例外的、被降噪的照樣算：例外和降噪不改這個數字，要分開看用清單上的條件 | 已解決的；對不到資產的主機上的結果（它們還不是發現） | 送掃描結果的來源裡，最久沒更新的那一個最後一次成功的時間；有來源過期時標出來。數字本身是存起來的，跟著每一筆發現的變動更新 |
+| `vulnerability-findings-known-exploited` | 上面那些發現裡，弱點在已知被利用的清單上的 | 弱點離開清單之後的發現 | 同上；已知被利用的清單照最後一批情資 |
+| `weaknesses-known-exploited` | 在已知被利用的清單上、而且在看的人的範圍內至少有一筆還在的發現的弱點。一個弱點不管有幾筆發現都只算一個 | 清單上、但我們沒有發現的弱點 | 同上 |
 | `data-sources-stale` | 在用、有預期的更新間隔、超過間隔沒有成功匯入的來源 | 停用的來源；沒有預期間隔的來源（人整理的清單） | 數的那一刻 |
 | `tasks-open` | 還沒開始、處理中、等確認的任務：自己資料範圍內的區域的，加上派給自己群組的 | 已經結束的；已經取消的 | 數的那一刻 |
 | `tasks-overdue` | 還沒開始或處理中，而且過了到期的時刻 | 等確認的（回報做完之後不算逾期）；已經結束或取消的 | 數的那一刻 |

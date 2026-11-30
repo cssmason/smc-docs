@@ -8682,6 +8682,8 @@ paths:
         - $ref: "#/components/parameters/VulnerabilityFindingDataSourceIdFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingIsAuthenticatedFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingIsKnownExploitedFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingIsExceptedFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingIsMutedFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingZoneIdFilter"
         - $ref: "#/components/parameters/WithinZoneId"
         - $ref: "#/components/parameters/ZoneEnvironmentFilter"
@@ -9476,6 +9478,132 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/v1/vulnerability-finding-counts:
+    get:
+      operationId: countVulnerabilityFindings
+      description: >-
+        Counts the findings of vulnerability scanners the caller may see that match, with the parameters the list
+        of findings takes. The total is exact, however many there are. With groupBy the count of each group comes
+        with it, the largest first. Nothing of a finding is given, so a count is not recorded as a read.
+      tags: [vuln]
+      x-smc-permission: vuln:read
+      x-smc-count-of: listVulnerabilityFindings
+      parameters:
+        - $ref: "#/components/parameters/VulnerabilityFindingStateFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingSeverityFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingWeaknessIdFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingAssetIdFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingCategoryFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingDataSourceIdFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingIsAuthenticatedFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingIsKnownExploitedFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingIsExceptedFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingIsMutedFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - name: groupBy
+          in: query
+          required: false
+          description: >-
+            Also count each group of this kind. A zone counts the findings filed under the zone itself, without
+            the zones under it.
+          schema:
+            $ref: "#/components/schemas/VulnerabilityFindingCountGroupBy"
+        - $ref: "#/components/parameters/GroupLimit"
+      responses:
+        "200":
+          description: How many findings match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/weakness-scores:
+    get:
+      operationId: listWeaknessScores
+      description: >-
+        Lists the weaknesses that have an open finding on the assets in the data scope of the caller, the highest
+        score first, each with how many open findings it has there. A weakness without a rating stands where the
+        highest of the scores its findings can get puts it. The conditions on zones narrow which findings count;
+        the others choose among the weaknesses. A weakness is public knowledge and the count is only a number, so
+        reading the list is not recorded.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - $ref: "#/components/parameters/WeaknessScoreSeverityFilter"
+        - $ref: "#/components/parameters/WeaknessScoreCategoryFilter"
+        - $ref: "#/components/parameters/WeaknessScoreIsKnownExploitedFilter"
+        - $ref: "#/components/parameters/WeaknessScoreIsExploitAvailableFilter"
+        - $ref: "#/components/parameters/WeaknessScoreMinCvssBaseScoreFilter"
+        - $ref: "#/components/parameters/WeaknessScoreMinEpssPercentileFilter"
+        - $ref: "#/components/parameters/WeaknessScoreZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - name: sort
+          in: query
+          required: false
+          description: The order of the list. By score when left out.
+          schema:
+            $ref: "#/components/schemas/WeaknessScoreSort"
+      responses:
+        "200":
+          description: One page of weaknesses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeaknessScoreList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/weakness-score-counts:
+    get:
+      operationId: countWeaknessScores
+      description: >-
+        Counts the weaknesses with an open finding the caller may see that match, with the parameters the list of
+        weakness scores takes. The total is exact, however many there are. With groupBy the count of each group
+        comes with it, the largest first.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      x-smc-count-of: listWeaknessScores
+      parameters:
+        - $ref: "#/components/parameters/WeaknessScoreSeverityFilter"
+        - $ref: "#/components/parameters/WeaknessScoreCategoryFilter"
+        - $ref: "#/components/parameters/WeaknessScoreIsKnownExploitedFilter"
+        - $ref: "#/components/parameters/WeaknessScoreIsExploitAvailableFilter"
+        - $ref: "#/components/parameters/WeaknessScoreMinCvssBaseScoreFilter"
+        - $ref: "#/components/parameters/WeaknessScoreMinEpssPercentileFilter"
+        - $ref: "#/components/parameters/WeaknessScoreZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - name: groupBy
+          in: query
+          required: false
+          description: >-
+            Also count each group of this kind.
+          schema:
+            $ref: "#/components/schemas/WeaknessScoreCountGroupBy"
+        - $ref: "#/components/parameters/GroupLimit"
+      responses:
+        "200":
+          description: How many weaknesses match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   parameters:
     OccurredAfter:
@@ -10657,6 +10785,89 @@ components:
       schema:
         type: string
         format: uuid
+    VulnerabilityFindingIsExceptedFilter:
+      name: isExcepted
+      in: query
+      required: false
+      description: True for findings an exception in effect covers, false for the others.
+      schema:
+        type: boolean
+    VulnerabilityFindingIsMutedFilter:
+      name: isMuted
+      in: query
+      required: false
+      description: True for findings a mute rule in effect covers and no exception does, false for the others.
+      schema:
+        type: boolean
+    WeaknessScoreSeverityFilter:
+      name: severity
+      in: query
+      required: false
+      description: Only weaknesses that give their findings one of these severities. Given once for each.
+      schema:
+        type: array
+        maxItems: 4
+        items:
+          $ref: "#/components/schemas/FindingSeverity"
+    WeaknessScoreCategoryFilter:
+      name: category
+      in: query
+      required: false
+      description: Only weaknesses of these categories. Given once for each.
+      schema:
+        type: array
+        maxItems: 4
+        items:
+          $ref: "#/components/schemas/WeaknessCategory"
+    WeaknessScoreIsKnownExploitedFilter:
+      name: isKnownExploited
+      in: query
+      required: false
+      description: True for weaknesses known to be exploited, false for the others. Both when left out.
+      schema:
+        type: boolean
+    WeaknessScoreIsExploitAvailableFilter:
+      name: isExploitAvailable
+      in: query
+      required: false
+      description: >-
+        True for weaknesses a source says a public exploit exists for, false for the others, those nothing is
+        known about among them.
+      schema:
+        type: boolean
+    WeaknessScoreMinCvssBaseScoreFilter:
+      name: minCvssBaseScore
+      in: query
+      required: false
+      description: >-
+        Only weaknesses whose severity rating that counts has at least this base score. A weakness without a
+        rating is left out.
+      schema:
+        type: number
+        minimum: 0
+        maximum: 10
+    WeaknessScoreMinEpssPercentileFilter:
+      name: minEpssPercentile
+      in: query
+      required: false
+      description: >-
+        Only weaknesses whose probability of exploitation stands at least this high among all weaknesses, from
+        0 to 1. A weakness without one is left out.
+      schema:
+        type: number
+        minimum: 0
+        maximum: 1
+    WeaknessScoreZoneIdFilter:
+      name: zoneId
+      in: query
+      required: false
+      description: Only findings of these zones count. Zones under them are not included unless named too.
+      schema:
+        type: array
+        maxItems: 100
+        items:
+          type: string
+          format: uuid
     IfMatch:
       name: If-Match
       in: header
@@ -14132,6 +14343,9 @@ components:
         - assets-unrated
         - assets-criticality-lowered
         - assets-high-risk
+        - vulnerability-findings
+        - vulnerability-findings-known-exploited
+        - weaknesses-known-exploited
     WidgetBreakdown:
       description: What a widget may split its number by.
       type: string
@@ -14206,6 +14420,9 @@ components:
             - assets-unrated
             - assets-criticality-lowered
             - assets-high-risk
+            - vulnerability-findings
+            - vulnerability-findings-known-exploited
+            - weaknesses-known-exploited
         breakdown:
           type: string
           x-extensible-enum:
@@ -24086,6 +24303,66 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ScoringTrialWeakness"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    VulnerabilityFindingCountGroupBy:
+      type: string
+      enum: [severity, zone, category]
+    WeaknessScoreSort:
+      description: score puts the highest score first, finding-count the weakness with the most open findings in scope.
+      type: string
+      enum: [score, finding-count]
+    WeaknessScoreCountGroupBy:
+      type: string
+      enum: [severity, category]
+    WeaknessScoreItem:
+      description: One weakness that has an open finding where the caller may look.
+      type: object
+      required: [weakness, isRated, sortScore, severity, openFindingCount]
+      properties:
+        weakness:
+          $ref: "#/components/schemas/WeaknessReference"
+        isRated:
+          description: >-
+            False when no source gave a severity rating. Its findings then score by the severity their scanner
+            reported, so they can differ; getWeaknessScore lists them.
+          type: boolean
+        score:
+          description: The score every finding of the weakness gets. Only when isRated is true.
+          type: integer
+          minimum: 0
+          maximum: 100
+        sortScore:
+          description: >-
+            What the weakness is ordered by: its score, or without a rating the highest of the scores its
+            findings can get.
+          type: integer
+          minimum: 0
+          maximum: 100
+        severity:
+          description: The severity that goes with sortScore, the rules after the score applied.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        openFindingCount:
+          description: >-
+            How many open findings it has on the assets the caller may see, in the zones asked for. Findings
+            under an exception or a mute rule are among them.
+          type: integer
+          minimum: 1
+    WeaknessScoreList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeaknessScoreItem"
         nextPageToken:
           type: string
         totalSize:
