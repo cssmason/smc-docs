@@ -1,0 +1,28 @@
+-- shared table of findings, pages filled to 85 %: 1116 MB table, 604 MB indexes
+== 1. the severities of the findings of 20,000 weaknesses, a row a weakness
+written for the first time, one statement                                                     227 ms    9111 kB WAL
+written again with nothing changed: no row written                                             87 ms    1097 kB WAL
+   rows: 20000, 3136 kB with its index; weaknesses whose four values are not all the same: 0
+== 2. every open finding gets its severity for the first time (2550744 open findings), 500 weaknesses a transaction
+the pass, with an event for every finding                                                  169400 ms      20 GB WAL
+   findings with a severity: 2550744; events: 2550744; rows of delivery: 5101488
+   of them, findings that show another level than the scanner reported: 1713067
+the same pass again: nothing to write                                                       12851 ms   56 bytes WAL
+== 3. the most common weakness changes level (94085 open findings)
+one transaction: its row, its findings, an event for each                                    5153 ms     700 MB WAL
+once more (another level)                                                                    4723 ms     518 MB WAL
+in transactions of 10,000 findings, until none is left                                       7268 ms     607 MB WAL
+   its findings not in line afterwards: 0
+== 4. registering 100,000 new findings, 1,000 a transaction, a 'finding opened' event for each
+turn 1: without a severity (as FEAT-0005 has it)                                             5707 ms     489 MB WAL
+        then given their severity by a second write, an event for each                       4110 ms     375 MB WAL
+turn 1: with the severity looked up while registering (the row of the subject, else of the kind)     5823 ms     474 MB WAL
+        of 100,000, registered with a severity: 100000
+turn 2: without a severity (as FEAT-0005 has it)                                             4926 ms     475 MB WAL
+turn 2: with the severity looked up while registering (the row of the subject, else of the kind)     5922 ms     474 MB WAL
+turn 3: without a severity (as FEAT-0005 has it)                                             5724 ms     677 MB WAL
+turn 3: with the severity looked up while registering (the row of the subject, else of the kind)     7216 ms     655 MB WAL
+== 5. once a day: every open finding compared with the rows, by its identifier, 10,000 findings a transaction
+the walk, nothing to write                                                                   8515 ms  184 bytes WAL
+the walk after the rows of 100 weaknesses changed behind its back                           10058 ms      39 MB WAL
+   findings it put right: 7283
