@@ -1,0 +1,49 @@
+== 0. what there is
+5000 controls, a definition of 3361 characters
+200 entries in the document of one set, 690 kB as text
+== 1. a set and its members
+made from 200 entries: 80 new controls, 100 changed, 20 left out because they say what is in force; 180 members
+its members: draft 180
+which parts the changed ones change: checks+mode+name+parameters in 1; checks+name+parameters in 8; mode+name+parameters in 13; name+parameters in 78
+the set is handed in (one UPDATE of the set): proposed 180
+one member moved by itself: refused: insert or update on table "control_change" violates foreign key constraint "control_change_change_set_fkey"
+one member thrown away by itself: 1 row deleted: the database lets a member go, the code must not
+one member taken out of its set: 1 row changed: the database lets a member leave, the code must not
+the set is taken back: draft 180
+a change that belongs to no set moves by itself: draft, then proposed
+== 2. what the database refuses by itself
+a control of the set already has a change waiting; the set is handed in: refused: duplicate key value violates unique constraint "control_change_proposed_control_key"
+after that, the set and its members: draft; draft 180
+that change is gone; the set is handed in: proposed
+while the set waits, a change to one of its controls is handed in: refused: duplicate key value violates unique constraint "control_change_proposed_control_key"
+while the set waits, a new control with a code of the set is handed in: refused: duplicate key value violates unique constraint "control_change_proposed_code_key"
+while the set waits, drafts for its controls are still made: 1 draft
+the author approves their own set: refused: new row for relation "control_change_set" violates check constraint "control_change_set_decided_by_check"
+somebody else approves it: 180 members took effect
+after that, its members: approved 180; decided by user-b
+versions written: 180 (80 first versions, 100 second versions)
+the new controls exist: 80 of 80; the changed ones moved on: 100 of 100
+approved a second time: refused: not waiting for approval
+the same document once more: 0 members, 200 left out
+== 3. two sets that overlap, handed in at the same moment (100 pairs of sets of 22 members; each side takes first what the other takes last)
+-- no lock of its own: 6.2 s for the 100 rounds
+deadlock + handed in: 6 rounds
+handed in + refused: 94 rounds
+longest wait of one side: 1003.93 ms; median: 0.56 ms
+0 pairs with both sets waiting, 100 pairs with one, 0 pairs with none
+0 members whose state is not the state of their set
+-- one set at a time (an advisory lock for the length of the transaction): 0.3 s for the 100 rounds
+handed in + refused: 100 rounds
+longest wait of one side: 3.36 ms; median: 0.83 ms
+0 pairs with both sets waiting, 100 pairs with one, 0 pairs with none
+0 members whose state is not the state of their set
+== 4. how long the steps take, a set of 200 entries (180 members)
+make the draft set out of the document (compare 200, write 180)                    57 tps 17.399 ms
+before handing in, look at every member for what would block it                    281 tps 3.562 ms
+hand it in (the set is moved, 180 members follow)                                  148 tps 6.750 ms
+approve it (180 controls made or changed, 180 versions written)                    36 tps 27.851 ms
+reject it                                                                          170 tps 5.896 ms
+throw the draft away                                                               1899 tps 0.527 ms
+one page of 50 entries with what approving each would start                        1417 tps 0.706 ms
+the three numbers of what approving would start                                    254 tps 3.940 ms
+what approving would start, the waiting set: enforce 90, none 26, observe 64

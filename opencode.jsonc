@@ -11,6 +11,10 @@
     { "action": "edit", "resource": "*/opencode.jsonc", "effect": "ask" },
     { "action": "edit", "resource": "*/AGENTS.md", "effect": "ask" },
     { "action": "edit", "resource": "*/.spectral.yaml", "effect": "ask" },
+    { "action": "edit", "resource": "*/tools/*", "effect": "ask" },
+    // Claude Code reads the same rules through .claude/hooks/permissions.mjs; its files are harness files too
+    { "action": "edit", "resource": "*/.claude/*", "effect": "ask" },
+    { "action": "edit", "resource": "*/CLAUDE.md", "effect": "ask" },
     // The two code repos are readable (current state when splitting tickets, trace.sh) but not editable
     { "action": "external_directory", "resource": "*/smc-backend/*", "effect": "allow" },
     { "action": "external_directory", "resource": "*/smc-frontend/*", "effect": "allow" },
