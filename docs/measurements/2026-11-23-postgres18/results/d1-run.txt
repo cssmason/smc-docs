@@ -1,0 +1,13 @@
+query  zones | query, direct        query, once          | policy, direct       policy, once        
+list   1     | 1533 tps 0.652 ms    275 tps 3.631 ms     | 1505 tps 0.664 ms    289 tps 3.456 ms    
+list   20    | 169 tps 5.910 ms     2595 tps 0.385 ms    | 175 tps 5.726 ms     2443 tps 0.409 ms   
+list   200   | 149 tps 6.725 ms     2512 tps 0.398 ms    | 150 tps 6.687 ms     2501 tps 0.400 ms   
+type   1     | 47 tps 21.488 ms     295 tps 3.391 ms     | 51 tps 19.479 ms     297 tps 3.365 ms    
+type   20    | 120 tps 8.330 ms     2077 tps 0.481 ms    | 121 tps 8.280 ms     2078 tps 0.481 ms   
+type   200   | 136 tps 7.352 ms     2657 tps 0.376 ms    | 144 tps 6.923 ms     2656 tps 0.377 ms   
+count  1     | 523 tps 1.912 ms     45 tps 22.045 ms     | 585 tps 1.709 ms     48 tps 20.734 ms    
+count  20    | 1 tps 717.510 ms     42 tps 23.789 ms     | 1 tps 705.215 ms     42 tps 23.550 ms    
+count  200   | 1 tps 1278.512 ms    79 tps 12.608 ms     | 1 tps 1253.921 ms    78 tps 12.741 ms    
+like   1     | 1707 tps 0.586 ms    184 tps 5.439 ms     | 1927 tps 0.519 ms    1862 tps 0.537 ms   
+like   20    | 169 tps 5.914 ms     174 tps 5.734 ms     | 164 tps 6.101 ms     164 tps 6.100 ms    
+like   200   | 81 tps 12.306 ms     173 tps 5.779 ms     | 0 tps 47131.402 ms   17 tps 59.128 ms    
