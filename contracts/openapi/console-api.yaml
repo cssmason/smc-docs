@@ -21323,9 +21323,9 @@ components:
     VulnerabilityFindingSort:
       description: >-
         severity for the most severe first, and among findings of one severity the one seen first; -firstSeenAt
-        for the newest first; -lastSeenAt for the one a scanner reported last.
+        for the newest first.
       type: string
-      enum: [severity, "-firstSeenAt", "-lastSeenAt"]
+      enum: [severity, "-firstSeenAt"]
     WeaknessCategory:
       description: >-
         What kind of problem a weakness is. Vulnerability scanners bring the first two; the others are kept for
