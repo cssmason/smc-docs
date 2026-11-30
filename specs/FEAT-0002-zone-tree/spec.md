@@ -111,7 +111,7 @@
 | `listZones` | `GET /api/v1/zones` | `core:read` | 見〈誰看得到區域樹〉 | 不記（見〈稽核〉） |
 | `getZone` | `GET /api/v1/zones/{zoneId}` | `core:read` | 同上；範圍外回 404 `zone.not-found` | 不記 |
 | `createZone` | `POST /api/v1/zones` | `core:admin` | 全部 | 記 |
-| `updateZone` | `PATCH /api/v1/zones/{zoneId}` | `core:admin` | 全部 | 記，有變動的欄位的改前和改後 |
+| `updateZone` | `PATCH /api/v1/zones/{zoneId}` | `core:admin` | 全部 | 記，有變動的欄位的改前和改後。FEAT-0026 的草稿加了一件事：環境改了，就排一次資產的重算（規則的條件可以用區域的環境），驗它的是 AC-0026-36 |
 | `retireZone` | `POST /api/v1/zones/{zoneId}/retirement` | `core:admin` | 全部 | 記 |
 | `reactivateZone` | `POST /api/v1/zones/{zoneId}/reactivation` | `core:admin` | 全部 | 記 |
 | `listZoneSegments` | `GET /api/v1/zones/{zoneId}/segments` | `core:read` | 區域要在範圍內；只看得到名稱的上層也回 404 | 讀取紀錄由平台記（見〈稽核〉） |
