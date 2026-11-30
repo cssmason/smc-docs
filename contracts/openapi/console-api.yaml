@@ -8800,7 +8800,8 @@ paths:
       operationId: getScoringFormula
       description: >-
         Gives the formula in force: how many points each input is worth, where the levels of severity begin,
-        and the rules that apply after the score. The formula is no secret and is under no zone.
+        and the rules that apply after the score. The formula is no secret and is under no zone. It changes
+        only through a change somebody else approved; listScoringFormulaChanges has them.
       tags: [scoring]
       x-smc-permission: scoring:read
       responses:
@@ -8918,7 +8919,7 @@ paths:
           description: Only runs set off by one of these. Given once for each.
           schema:
             type: array
-            maxItems: 3
+            maxItems: 4
             items:
               $ref: "#/components/schemas/ScoringRunTrigger"
       responses:
@@ -9065,6 +9066,416 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/scoring-formula-changes:
+    get:
+      operationId: listScoringFormulaChanges
+      description: >-
+        Lists the changes to the formula, the newest first, without their numbers. A draft is only seen by its
+        author; every other change by everybody who may read the formula. The approved ones are the history of
+        the formula, each with the number of the formula it made.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: state
+          in: query
+          required: false
+          description: Only changes in these states. Given once for each state.
+          schema:
+            type: array
+            maxItems: 4
+            items:
+              $ref: "#/components/schemas/ScoringFormulaChangeState"
+        - name: isMine
+          in: query
+          required: false
+          description: True for the changes the caller wrote, false for those of others.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of changes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringFormulaChangeList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createScoringFormulaChange
+      description: >-
+        Starts a change to the formula as a draft only its author sees: every number of the formula as it
+        should be, and why. It is written against the formula in force, given as baseNumber. Which inputs
+        there are cannot be changed, only what they are worth. Nothing takes effect before somebody else
+        approves it. Numbers that do not hold together answer 422 with code
+        scoring-formula-change.content-invalid and one entry in errors for each setting. Code
+        scoring-formula-change.stale answers 409 when baseNumber is not the formula in force.
+      tags: [scoring]
+      x-smc-permission: scoring:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewScoringFormulaChange"
+      responses:
+        "201":
+          description: The draft
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringFormulaChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/scoring-formula-changes/{changeId}:
+    get:
+      operationId: getScoringFormulaChange
+      description: >-
+        Gives one change: every number as it would be, the formula it was written against, and which settings
+        differ between the two. Code scoring-formula-change.not-found answers 404, also for the draft of
+        somebody else.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      parameters:
+        - $ref: "#/components/parameters/ScoringFormulaChangeId"
+      responses:
+        "200":
+          description: The change
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringFormulaChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: replaceScoringFormulaChange
+      description: >-
+        Replaces the content of a draft, whole. Only its author may, and only while it is a draft: code
+        scoring-formula-change.not-author answers 403, scoring-formula-change.not-draft 409. With baseNumber
+        the draft moves onto the formula in force. Content is checked as for createScoringFormulaChange. A
+        trial of the content before is outdated from then on.
+      tags: [scoring]
+      x-smc-permission: scoring:write
+      parameters:
+        - $ref: "#/components/parameters/ScoringFormulaChangeId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScoringFormulaChangeContent"
+      responses:
+        "200":
+          description: The draft as replaced
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringFormulaChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+    delete:
+      operationId: deleteScoringFormulaChange
+      description: >-
+        Throws a draft away, with its trial. Only its author may, and only while it is a draft: code
+        scoring-formula-change.not-author answers 403, scoring-formula-change.not-draft 409.
+      tags: [scoring]
+      x-smc-permission: scoring:write
+      parameters:
+        - $ref: "#/components/parameters/ScoringFormulaChangeId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The draft is gone
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/scoring-formula-changes/{changeId}/submission:
+    post:
+      operationId: submitScoringFormulaChange
+      description: >-
+        Hands a draft in for approval, and starts a trial of it unless its last trial still holds. The numbers
+        are checked again. Only the author may: code scoring-formula-change.not-author answers 403. One change
+        waits for approval at a time: code scoring-formula-change.pending-exists answers 409, and so do
+        scoring-formula-change.not-draft and scoring-formula-change.stale. Codes
+        scoring-formula-change.content-invalid and scoring-formula-change.no-change, for numbers that are
+        those of the formula in force, answer 422.
+      tags: [scoring]
+      x-smc-permission: scoring:write
+      parameters:
+        - $ref: "#/components/parameters/ScoringFormulaChangeId"
+      responses:
+        "200":
+          description: The change, waiting for approval
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringFormulaChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/scoring-formula-changes/{changeId}/withdrawal:
+    post:
+      operationId: withdrawScoringFormulaChange
+      description: >-
+        Takes back a change that waits for approval, so that it is a draft again. Only the author may: code
+        scoring-formula-change.not-author answers 403, scoring-formula-change.not-proposed 409.
+      tags: [scoring]
+      x-smc-permission: scoring:write
+      parameters:
+        - $ref: "#/components/parameters/ScoringFormulaChangeId"
+      responses:
+        "200":
+          description: The change, a draft again
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringFormulaChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/scoring-formula-changes/{changeId}/approval:
+    post:
+      operationId: approveScoringFormulaChange
+      description: >-
+        Approves a change, with a comment. Its numbers are the formula in force from that moment, under the
+        next number, and every score is worked out again in the background: the weaknesses, the severity of
+        their findings, the assets. The approver approves the version of the change they read, given in
+        If-Match, and must not be its author (code scoring-formula-change.own-proposal, 403). There has to be
+        a finished trial of these numbers that is not outdated: code scoring-formula-change.trial-required
+        answers 409. So do scoring-formula-change.not-proposed, scoring-formula-change.stale, and
+        scoring-formula-change.recalculation-running while the scores still follow an earlier change. Code
+        scoring-formula-change.content-invalid answers 422.
+      tags: [scoring]
+      x-smc-permission: scoring:approve
+      parameters:
+        - $ref: "#/components/parameters/ScoringFormulaChangeId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScoringFormulaChangeDecision"
+      responses:
+        "200":
+          description: The change, approved and in force
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringFormulaChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/scoring-formula-changes/{changeId}/rejection:
+    post:
+      operationId: rejectScoringFormulaChange
+      description: >-
+        Rejects a change with a comment that says why; a rejected change stays as it is. The one who rejects
+        must not be the author (code scoring-formula-change.own-proposal, 403). Code
+        scoring-formula-change.not-proposed answers 409.
+      tags: [scoring]
+      x-smc-permission: scoring:approve
+      parameters:
+        - $ref: "#/components/parameters/ScoringFormulaChangeId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScoringFormulaChangeDecision"
+      responses:
+        "200":
+          description: The change, rejected
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringFormulaChange"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/scoring-formula-changes/{changeId}/trial:
+    get:
+      operationId: getScoringFormulaChangeTrial
+      description: >-
+        Gives the last trial of a change: how far it is and, once it is finished, what approving the change
+        would move. Every number is for the whole company, whoever may see the findings and assets behind it.
+        Code scoring-formula-change.not-found answers 404, also for the draft of somebody else; code
+        scoring-formula-change-trial.not-found answers 404 when the change was never tried.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      parameters:
+        - $ref: "#/components/parameters/ScoringFormulaChangeId"
+      responses:
+        "200":
+          description: The trial
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringFormulaChangeTrial"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: startScoringFormulaChangeTrial
+      description: >-
+        Works out what the change would move if it were approved now: the score and severity every weakness
+        would get, how many open findings would show another severity, how many assets another score or
+        level, and what the task module and the mute rules would do about it. Nothing of it counts and no
+        finding is written. The answer comes before the work is done; one trial runs at a time and the others
+        wait. A new trial replaces the one before. A draft is tried by its author, a change that waits for
+        approval by anybody who may write changes. Code scoring-formula-change-trial.running answers 409 while
+        a trial of this change waits or runs, and scoring-formula-change-trial.change-decided once the change
+        is approved or rejected. Numbers that do not hold together answer 422 with code
+        scoring-formula-change.content-invalid.
+      tags: [scoring]
+      x-smc-permission: scoring:write
+      parameters:
+        - $ref: "#/components/parameters/ScoringFormulaChangeId"
+      responses:
+        "202":
+          description: The trial that was started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringFormulaChangeTrial"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/scoring-formula-changes/{changeId}/trial/weaknesses:
+    get:
+      operationId: listScoringFormulaChangeTrialWeaknesses
+      description: >-
+        Lists the weaknesses the last trial of a change would give another score or severity, those whose
+        severity would rise the most first. A weakness is public knowledge and so is what it would score; the
+        list is under no zone. Codes scoring-formula-change.not-found and
+        scoring-formula-change-trial.not-found answer 404, the latter also while the trial is not finished.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      parameters:
+        - $ref: "#/components/parameters/ScoringFormulaChangeId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: movement
+          in: query
+          required: false
+          description: Only weaknesses that would move this way. Given once for each.
+          schema:
+            type: array
+            maxItems: 3
+            items:
+              $ref: "#/components/schemas/ScoringTrialMovement"
+      responses:
+        "200":
+          description: One page of weaknesses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringTrialWeaknessList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
   parameters:
     OccurredAfter:
@@ -10239,6 +10650,13 @@ components:
         the internet, as its score does.
       schema:
         $ref: "#/components/schemas/ZoneExposure"
+    ScoringFormulaChangeId:
+      name: changeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     IfMatch:
       name: If-Match
       in: header
@@ -22343,7 +22761,7 @@ components:
               minimum: 1
     ScoringFormula:
       type: object
-      required: [number, effectiveAt, definition]
+      required: [number, effectiveAt, isRecalculating, definition]
       properties:
         number:
           description: Which formula this is, counted from 1.
@@ -22352,6 +22770,15 @@ components:
         effectiveAt:
           type: string
           format: date-time
+        changeId:
+          description: The change that made this formula. Left out for the first formula, which came with the platform.
+          type: string
+          format: uuid
+        isRecalculating:
+          description: >-
+            True while the scores are being worked out again after this formula took effect. Until that is
+            done a score can still carry the number of the formula before, and is explained by that one.
+          type: boolean
         definition:
           $ref: "#/components/schemas/ScoringFormulaDefinition"
     ScoreFactor:
@@ -22668,7 +23095,7 @@ components:
             x-extensible-enum: [severity-rating, exploitation-probability, exploit-available]
     ScoringRunTrigger:
       type: string
-      enum: [intel, new-weakness, daily]
+      enum: [intel, new-weakness, daily, formula]
     ScoringRun:
       type: object
       required:
@@ -22690,9 +23117,13 @@ components:
           description: >-
             intel after the intelligence on weaknesses changed, new-weakness after findings came in whose
             weakness had no score yet, daily for the check of every weakness and every open finding once a
-            day.
+            day, formula after a change to the formula was approved.
           type: string
-          x-extensible-enum: [intel, new-weakness, daily]
+          x-extensible-enum: [intel, new-weakness, daily, formula]
+        changeId:
+          description: The change to the formula that set it off. Only on formula.
+          type: string
+          format: uuid
         ingestRunId:
           description: The run of intelligence that set it off. Only on intel.
           type: string
@@ -22734,8 +23165,8 @@ components:
           minimum: 0
         changedAssetCount:
           description: >-
-            How many assets got another score in the pass over every asset the run ended with. Left out for a
-            run that ended without such a pass.
+            How many assets got another score or another level in the pass over every asset the run ended
+            with. Left out for a run that ended without such a pass.
           type: integer
           minimum: 0
     ScoringRunList:
@@ -23062,6 +23493,607 @@ components:
           maxItems: 100
           items:
             $ref: "#/components/schemas/AssetScoreSummary"
+    ScoringFormulaChangeState:
+      type: string
+      enum: [draft, proposed, approved, rejected]
+    ScoringTrialMovement:
+      description: >-
+        raised when the severity would be graver, lowered when it would be lighter, score-only when only the
+        score would move.
+      type: string
+      enum: [raised, lowered, score-only]
+    ScoreBySeverityInput:
+      description: One number for each level of severity.
+      type: object
+      additionalProperties: false
+      required: [critical, high, medium, low]
+      properties:
+        critical:
+          type: number
+          minimum: 0
+          maximum: 100
+        high:
+          type: number
+          minimum: 0
+          maximum: 100
+        medium:
+          type: number
+          minimum: 0
+          maximum: 100
+        low:
+          type: number
+          minimum: 0
+          maximum: 100
+    ScoringFormulaDefinitionInput:
+      description: >-
+        Every number of a formula, whole; ScoringFormulaDefinition says what each is. The numbers must hold
+        together. The levels begin in order, medium below high below critical, and the margin is smaller than
+        the gap between any two. A rating of 10 with the most points exploitation can give comes to no more
+        than 100. The points for probability and for a public exploit together are no more than those for
+        known exploitation. The ratings that stand in for a reported severity run from 0 to 10 and do not rise
+        from critical to low. Each defined score and each residual-risk score lies within the level it is
+        named after. The factors of an asset are above 0 and at most 1, do not rise from critical to low, and
+        the one of the intranet is not above the one facing the internet. The most the other findings add is
+        not below what one adds.
+      type: object
+      additionalProperties: false
+      required:
+        - vulnerability
+        - definedSeverityScores
+        - thresholds
+        - knownExploitedFloor
+        - downgradeMargin
+        - residualRiskScores
+        - asset
+      properties:
+        vulnerability:
+          type: object
+          additionalProperties: false
+          required:
+            - ratingPointsPerUnit
+            - reportedSeverityAsRating
+            - knownExploitedPoints
+            - probabilityMaxPoints
+            - exploitAvailablePoints
+          properties:
+            ratingPointsPerUnit:
+              type: number
+              minimum: 0
+              maximum: 10
+            reportedSeverityAsRating:
+              $ref: "#/components/schemas/ScoreBySeverityInput"
+            knownExploitedPoints:
+              type: number
+              minimum: 0
+              maximum: 100
+            probabilityMaxPoints:
+              type: number
+              minimum: 0
+              maximum: 100
+            exploitAvailablePoints:
+              type: number
+              minimum: 0
+              maximum: 100
+        definedSeverityScores:
+          $ref: "#/components/schemas/ScoreBySeverityInput"
+        thresholds:
+          type: object
+          additionalProperties: false
+          required: [critical, high, medium]
+          properties:
+            critical:
+              type: integer
+              minimum: 1
+              maximum: 100
+            high:
+              type: integer
+              minimum: 1
+              maximum: 100
+            medium:
+              type: integer
+              minimum: 1
+              maximum: 100
+        knownExploitedFloor:
+          $ref: "#/components/schemas/FindingSeverity"
+        downgradeMargin:
+          type: integer
+          minimum: 0
+          maximum: 20
+        residualRiskScores:
+          type: object
+          additionalProperties: false
+          required: [high, medium, low]
+          properties:
+            high:
+              type: integer
+              minimum: 0
+              maximum: 100
+            medium:
+              type: integer
+              minimum: 0
+              maximum: 100
+            low:
+              type: integer
+              minimum: 0
+              maximum: 100
+        asset:
+          type: object
+          additionalProperties: false
+          required:
+            - otherFindingPoints
+            - otherFindingsMaxPoints
+            - otherFindingsFromSeverity
+            - criticalityFactors
+            - unratedCriticalityFactor
+            - internetFacingFactor
+            - intranetFactor
+            - whatIfSize
+          properties:
+            otherFindingPoints:
+              type: number
+              minimum: 0
+              maximum: 100
+            otherFindingsMaxPoints:
+              type: number
+              minimum: 0
+              maximum: 100
+            otherFindingsFromSeverity:
+              $ref: "#/components/schemas/FindingSeverity"
+            criticalityFactors:
+              $ref: "#/components/schemas/ScoreBySeverityInput"
+            unratedCriticalityFactor:
+              type: number
+              minimum: 0
+              maximum: 1
+            internetFacingFactor:
+              type: number
+              minimum: 0
+              maximum: 1
+            intranetFactor:
+              type: number
+              minimum: 0
+              maximum: 1
+            whatIfSize:
+              type: integer
+              minimum: 1
+              maximum: 20
+    NewScoringFormulaChange:
+      type: object
+      additionalProperties: false
+      required: [baseNumber, reason, definition]
+      properties:
+        baseNumber:
+          description: The number of the formula in force the draft is written against.
+          type: integer
+          minimum: 1
+        reason:
+          description: Why the formula should change. Kept with the change and shown to the approver.
+          type: string
+          minLength: 1
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/ScoringFormulaDefinitionInput"
+    ScoringFormulaChangeContent:
+      description: The content of a draft, whole.
+      type: object
+      additionalProperties: false
+      required: [reason, definition]
+      properties:
+        baseNumber:
+          description: >-
+            Given to move the draft onto the formula in force. Left out, the draft stays on the formula it was
+            written against.
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        definition:
+          $ref: "#/components/schemas/ScoringFormulaDefinitionInput"
+    ScoringFormulaChangeDecision:
+      type: object
+      additionalProperties: false
+      required: [comment]
+      properties:
+        comment:
+          description: What the one who decides has to say about it. Kept with the change.
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ScoringFormulaChangeSummary:
+      type: object
+      required: [id, state, baseNumber, isStale, reason, changedSettingCount, createdBy, version, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          x-extensible-enum: [draft, proposed, approved, rejected]
+        baseNumber:
+          description: The number of the formula the change was written against.
+          type: integer
+          minimum: 1
+        isStale:
+          description: True for a change not decided yet when another formula has taken effect since.
+          type: boolean
+        reason:
+          type: string
+        changedSettingCount:
+          description: How many settings differ from the formula the change was written against.
+          type: integer
+          minimum: 0
+        resultNumber:
+          description: For an approved change, the number of the formula it made.
+          type: integer
+          minimum: 2
+        createdBy:
+          type: string
+        createdByName:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        decidedBy:
+          type: string
+        decidedByName:
+          type: string
+        decidedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ScoringFormulaChangeList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScoringFormulaChangeSummary"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ScoringFormulaChange:
+      type: object
+      required:
+        - id
+        - state
+        - baseNumber
+        - isStale
+        - reason
+        - definition
+        - definitionBefore
+        - changedSettings
+        - changedSettingCount
+        - hasCurrentTrial
+        - createdBy
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          x-extensible-enum: [draft, proposed, approved, rejected]
+        baseNumber:
+          description: The number of the formula the change was written against.
+          type: integer
+          minimum: 1
+        isStale:
+          description: True for a change not decided yet when another formula has taken effect since.
+          type: boolean
+        reason:
+          type: string
+        definition:
+          $ref: "#/components/schemas/ScoringFormulaDefinition"
+        definitionBefore:
+          description: The formula the change was written against; for an approved change, the one it replaced.
+          $ref: "#/components/schemas/ScoringFormulaDefinition"
+        changedSettings:
+          description: >-
+            The settings whose number differs between the two, each as the path to it, such as
+            thresholds.critical.
+          type: array
+          maxItems: 60
+          items:
+            type: string
+        changedSettingCount:
+          type: integer
+          minimum: 0
+        hasCurrentTrial:
+          description: >-
+            True when the last trial of the change is finished and not outdated. A change is approved only
+            then.
+          type: boolean
+        resultNumber:
+          description: For an approved change, the number of the formula it made.
+          type: integer
+          minimum: 2
+        createdBy:
+          type: string
+        createdByName:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        decidedBy:
+          type: string
+        decidedByName:
+          type: string
+        decidedAt:
+          type: string
+          format: date-time
+        decisionComment:
+          type: string
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    SeverityMoveCount:
+      description: How many would go from one level to another.
+      type: object
+      required: [from, to, count]
+      properties:
+        from:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        to:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        count:
+          type: integer
+          minimum: 0
+    ScoringTrialTaskImpact:
+      description: >-
+        What the task module would do about the findings whose severity would move, by the due-date policy and
+        the grouping rules in force. It does not look at the findings that would leave a mute rule and be
+        placed in a task after that.
+      type: object
+      required:
+        - dueSoonerFindingCount
+        - dueLaterFindingCount
+        - inTaskFindingCount
+        - affectedTaskCount
+        - dueChangedTaskCount
+        - overdueAtOnceTaskCount
+        - autoOpenFindingCount
+        - autoOpenTaskCount
+      properties:
+        dueSoonerFindingCount:
+          description: How many open findings would be due sooner, counted from the same moment as now.
+          type: integer
+          minimum: 0
+        dueLaterFindingCount:
+          type: integer
+          minimum: 0
+        inTaskFindingCount:
+          description: How many of the findings of the two numbers above are in a task.
+          type: integer
+          minimum: 0
+        affectedTaskCount:
+          description: How many tasks hold such a finding.
+          type: integer
+          minimum: 0
+        dueChangedTaskCount:
+          description: How many of those tasks would get another due date.
+          type: integer
+          minimum: 0
+        overdueAtOnceTaskCount:
+          description: How many tasks that are not overdue now would be overdue the moment the change is approved.
+          type: integer
+          minimum: 0
+        autoOpenFindingCount:
+          description: >-
+            How many findings in no task would reach the severity from which tasks open by themselves. 0 while that is
+            switched off.
+          type: integer
+          minimum: 0
+        autoOpenTaskCount:
+          description: >-
+            How many tasks would open for them, at the least; a task takes no more findings than its grouping rule
+            allows.
+          type: integer
+          minimum: 0
+    ScoringTrialMuteImpact:
+      description: What the mute rules in effect would do about the findings whose severity would move.
+      type: object
+      required: [unmutedFindingCount, newlyMutedFindingCount]
+      properties:
+        unmutedFindingCount:
+          description: >-
+            How many muted findings would match no rule any more, because they would be critical or graver than their
+            rules take.
+          type: integer
+          minimum: 0
+        newlyMutedFindingCount:
+          description: How many findings under no exception and no rule now would match a rule.
+          type: integer
+          minimum: 0
+    ScoringFormulaChangeTrial:
+      description: >-
+        One trial of a change. The numbers of what would move are only present once the trial is finished, and
+        are for the whole company.
+      type: object
+      required: [id, changeId, state, isOutdated, isAutomatic, createdAt, baseNumber]
+      properties:
+        id:
+          type: string
+          format: uuid
+        changeId:
+          type: string
+          format: uuid
+        state:
+          description: failed when a part of it could not be worked out; another trial has to be started.
+          type: string
+          x-extensible-enum: [queued, running, finished, failed]
+        isOutdated:
+          description: >-
+            True when the change was edited after the trial started, when another formula has taken effect
+            since, or when the trial is older than the platform lets a trial count for.
+          type: boolean
+        startedBy:
+          type: string
+        startedByName:
+          type: string
+        isAutomatic:
+          description: True for the trial that is started when a change is submitted.
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        baseNumber:
+          description: The number of the formula in force the trial set the change against.
+          type: integer
+          minimum: 1
+        weaknessCount:
+          description: How many weaknesses were worked out.
+          type: integer
+          minimum: 0
+        scoreChangedWeaknessCount:
+          description: How many of them would get another score.
+          type: integer
+          minimum: 0
+        severityChangedWeaknessCount:
+          description: How many would give their findings another severity.
+          type: integer
+          minimum: 0
+        findingCount:
+          description: How many open findings of weaknesses there are.
+          type: integer
+          minimum: 0
+        severityChangedFindingCount:
+          description: How many of them would show another severity than they show now.
+          type: integer
+          minimum: 0
+        findingSeverityMoves:
+          description: Those findings by the severity they show now and the one they would show.
+          type: array
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/SeverityMoveCount"
+        assetCount:
+          description: How many assets have a score.
+          type: integer
+          minimum: 0
+        scoreChangedAssetCount:
+          description: How many of them would get another score.
+          type: integer
+          minimum: 0
+        levelChangedAssetCount:
+          description: How many would get another risk level, with or without another score.
+          type: integer
+          minimum: 0
+        assetLevelMoves:
+          description: Those assets by the level they have now and the one they would have.
+          type: array
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/SeverityMoveCount"
+        tasks:
+          $ref: "#/components/schemas/ScoringTrialTaskImpact"
+        muteRules:
+          $ref: "#/components/schemas/ScoringTrialMuteImpact"
+    ScoringTrialReportedSeverity:
+      description: What the findings of an unrated weakness whose scanner reported one level would get.
+      type: object
+      required: [reportedSeverity, score, severity]
+      properties:
+        reportedSeverity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        currentScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        currentSeverity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        severity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+    ScoringTrialWeakness:
+      type: object
+      required: [weakness, isRated, movement]
+      properties:
+        weakness:
+          $ref: "#/components/schemas/WeaknessReference"
+        isRated:
+          description: >-
+            False when no source gave a severity rating; scoresByReportedSeverity then lists what its findings
+            would get.
+          type: boolean
+        currentScore:
+          description: >-
+            What every finding of the weakness scores now. Left out without a rating, or while it has no
+            score.
+          type: integer
+          minimum: 0
+          maximum: 100
+        currentSeverity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        score:
+          description: What it would score. Only when isRated is true.
+          type: integer
+          minimum: 0
+          maximum: 100
+        severity:
+          description: >-
+            The severity its findings would get, the rules after the score applied. Only when isRated is
+            true.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        scoresByReportedSeverity:
+          description: Only when isRated is false, one entry for each level a scanner can report.
+          type: array
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/ScoringTrialReportedSeverity"
+        movement:
+          type: string
+          x-extensible-enum: [raised, lowered, score-only]
+    ScoringTrialWeaknessList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScoringTrialWeakness"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)

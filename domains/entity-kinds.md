@@ -59,5 +59,7 @@
 | `weakness` | 弱點：一個問題本身，例如一個公開編號的漏洞 | `vuln` | `/vulnerabilities/weaknesses/{id}` | FEAT-0027（草稿） |
 | `scan-host` | 掃描器報的一台主機（對不到資產的那些會被列出來） | `vuln` | | FEAT-0027（草稿） |
 | `scoring-run` | 一次重算：為什麼算、算了幾個弱點、幾筆發現換了嚴重度 | `scoring` | | FEAT-0029（草稿） |
+| `scoring-formula` | 公式的一版：每個因子占幾分、門檻、係數 | `scoring` | `/scoring/formula` | FEAT-0032（草稿） |
+| `scoring-formula-change` | 對公式的一次修改：改幾個數字，核准才生效 | `scoring` | `/scoring/formula/changes/{id}` | FEAT-0032（草稿） |
 
 `exception-request`（例外）原本是先保留的代碼，FEAT-0022 的草稿把它加進表裡。它和資產、發現、任務、控制項是 MODEL-C04 說的有自己頁面的五種實體。

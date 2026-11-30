@@ -98,7 +98,9 @@ SMC 用區域（zone）劃分資料：資產、規則、發現、例外都屬於
 | `exception:admin` | 改例外的政策：一個區域、一級嚴重度最長幾天、哪些群組依序核准、往上送給誰。預設的政策有這個權限就能改；區域的政策要那個區域在自己的範圍內。把卡住的一關改派給別的群組（那張例外要是自己看得到的） | FEAT-0022（草稿） |
 | `vuln:read` | 看自己範圍內資產上的弱點發現：是哪個弱點、在哪一台的哪裡、每台掃描器各說了什麼（每一次都留讀取紀錄）；看一個弱點本身（弱點是公開的知識，不受區域管轄） | FEAT-0027（草稿） |
 | `vuln:admin` | 看掃描器報了、但對不到資產的主機：它們不屬於任何區域，有這個權限的人全部看得到（留讀取紀錄）。上傳掃描結果不是這個權限：那是資料來源的操作，`core:admin`（FEAT-0006） | FEAT-0027（草稿） |
-| `scoring:read` | 看公式：每個因子占幾分、嚴重度的門檻（不是祕密，不受區域管轄）；看自己範圍內還在的發現的分數和它怎麼來的（每一次都留讀取紀錄）；看一個弱點的分數（和弱點一樣不受區域管轄）；看每一次重算的紀錄（只有識別碼和數字）。看自己範圍內資產的分數：依分數排的清單和筆數、一台資產的分數怎麼來的和先修哪一筆（清單和一台的分數留讀取紀錄）。一筆發現有例外或被降噪時，看得到它在資產的分數裡算幾分、照哪一張；那張例外或那條規則打不打得開，看的是 `exception:read` 和資料範圍。清單上的嚴重度不靠它：那是發現自己的欄位，看得到那筆發現就看得到 | FEAT-0029（草稿）；資產的分數從 FEAT-0030（草稿）；例外的效果從 FEAT-0031（草稿） |
+| `scoring:read` | 看公式：每個因子占幾分、嚴重度的門檻（不是祕密，不受區域管轄）；看自己範圍內還在的發現的分數和它怎麼來的（每一次都留讀取紀錄）；看一個弱點的分數（和弱點一樣不受區域管轄）；看每一次重算的紀錄（只有識別碼和數字）。看自己範圍內資產的分數：依分數排的清單和筆數、一台資產的分數怎麼來的和先修哪一筆（清單和一台的分數留讀取紀錄）。一筆發現有例外或被降噪時，看得到它在資產的分數裡算幾分、照哪一張；那張例外或那條規則打不打得開，看的是 `exception:read` 和資料範圍。清單上的嚴重度不靠它：那是發現自己的欄位，看得到那筆發現就看得到。看對公式的修改（別人還沒送出的草稿除外）和每一份的試算：試算只有筆數，是全公司的，不照資料範圍 | FEAT-0029（草稿）；資產的分數從 FEAT-0030（草稿）；例外的效果從 FEAT-0031（草稿）；公式的修改從 FEAT-0032（草稿） |
+| `scoring:write` | 起草、修改、送出和收回對公式的修改；替一份修改開始試算。送出不等於生效：要別人核准。公式不受區域管轄，這幾個操作不看資料範圍 | FEAT-0032（草稿） |
+| `scoring:approve` | 核准或退回別人送出的公式修改。自己送出的不能自己決定（AUTHZ-20）。核准的那一刻新的公式生效：全公司的分數、發現的嚴重度、資產的風險等級重算，任務的期限和降噪跟著動 | FEAT-0032（草稿） |
 
 ## 內建的角色
 
@@ -107,10 +109,10 @@ FEAT-0004 的草稿加的，還沒核定（ACCESS-Q12）。角色只是一組權
 | 角色 | 代碼 | 給誰 | 包含的權限 |
 |---|---|---|---|
 | 平台管理者 | `platform-admin` | 管角色的對應、區域樹和資料範圍的人 | `core:read`、`core:write`、`core:admin`、`workflow:read`、`workflow:write`、`workflow:admin`、`report:read`、`report:write`、`report:admin`、`compliance:read`、`compliance:admin`、`connectivity:read`、`exception:read`、`exception:admin`、`vuln:read`、`vuln:admin`、`scoring:read` |
-| 資安人員 | `security-analyst` | 每天用 Console 處理事情的人 | `core:read`、`core:write`、`workflow:read`、`workflow:write`、`report:read`、`report:write`、`compliance:read`、`compliance:write`、`connectivity:read`、`connectivity:write`、`exception:read`、`exception:write`、`vuln:read`、`scoring:read` |
+| 資安人員 | `security-analyst` | 每天用 Console 處理事情的人 | `core:read`、`core:write`、`workflow:read`、`workflow:write`、`report:read`、`report:write`、`compliance:read`、`compliance:write`、`connectivity:read`、`connectivity:write`、`exception:read`、`exception:write`、`vuln:read`、`scoring:read`、`scoring:write` |
 | 唯讀 | `read-only` | 主管、稽核 | `core:read`、`workflow:read`、`report:read`、`report:write`、`compliance:read`、`connectivity:read`、`exception:read`、`vuln:read`、`scoring:read` |
 | 任務處理人員 | `task-handler` | 處理任務的人：IT、網路、系統的維運。不用有任何區域的資料範圍，看得到派給自己群組的任務 | `core:read`、`workflow:read`、`workflow:write`、`report:read`、`report:write`、`exception:read`、`exception:write` |
-| 規則核准人 | `rule-approver` | 核准規則庫變更的人：資安主管。加掛在別的角色上 | `core:read`、`report:read`、`report:write`、`compliance:read`、`compliance:approve`、`compliance:admin`、`connectivity:read`、`connectivity:approve`、`exception:read`、`exception:admin`、`scoring:read` |
+| 規則核准人 | `rule-approver` | 核准規則庫變更的人：資安主管。加掛在別的角色上 | `core:read`、`report:read`、`report:write`、`compliance:read`、`compliance:approve`、`compliance:admin`、`connectivity:read`、`connectivity:approve`、`exception:read`、`exception:admin`、`scoring:read`、`scoring:approve` |
 | 例外核准人 | `exception-approver` | 核准例外的人：資安人員、資安主管、最高的資安負責人裡被指定的。加掛在別的角色上 | `core:read`、`report:read`、`report:write`、`exception:read`、`exception:approve`、`scoring:read` |
 
 - 每個角色都包含 `core:read`：「我是誰」是 `core:read` 的操作，畫面一啟動就要問。之後加的角色也一樣。
@@ -126,7 +128,7 @@ FEAT-0004 的草稿加的，還沒核定（ACCESS-Q12）。角色只是一組權
 - 「規則核准人」沒有自己的總覽預設（FEAT-0010）：只有這個角色的人看到空的總覽，同時有別的角色的人照那個角色的。
 - 四個 `exception` 的權限從 FEAT-0022 的草稿開始有。「例外核准人」是第六個內建的角色，只帶核准和讀取，加掛在別的角色上（和「規則核准人」同一種做法，一樣沒有自己的總覽預設）：資安人員預設可以申請、不能核准，要核准的人另外給這個角色。誰簽哪一關不是權限：例外的政策在每一關寫一個群組，簽的人要在那個群組裡（EXCEPT-Q04）；動作仍然只有四種（AUTHZ-02）。自己申請的不能自己核准，是後端對每一張申請檢查的（AUTHZ-20、AUTHZ-21）。任務處理人員拿到 `exception:read` 和 `exception:write`：修不了的人自己申請（EXCEPT-Q08），他沒有資料範圍，申請得了的是派給他群組的任務裡的發現（EXCEPT-Q17）。`exception:admin` 給平台管理者（每個模組的 `admin` 他都有）和規則核准人（例外的政策是資安主管在管）；要不要另外分角色是 EXCEPT-Q16。
 - `vuln:read` 和 `vuln:admin` 從 FEAT-0027 的草稿開始有。平台管理者兩個都有；資安人員和唯讀的人有 `vuln:read`。任務處理人員沒有：他要知道的弱點跟著任務給（FEAT-0016 的〈依據的說明〉），和合規的發現同一種做法。兩個核准的角色也沒有：核准例外的人看得到的是那張例外蓋住的發現。
-- `scoring:read` 從 FEAT-0029 的草稿開始有。除了任務處理人員，每個內建的角色都有：資安人員和唯讀的人要看分數怎麼來的；規則核准人是管公式的人（資安主管）；例外核准人決定一張例外之前要知道那筆發現為什麼是這一級。看一筆發現的分數還要那筆發現在自己的範圍內，所以只有核准角色、沒有資料範圍的人只看得到公式和弱點的分數。任務處理人員先不給：他沒有資料範圍，看不到任何一筆發現的分數；「做完這一張會差多少」跟著任務給，在資產的分數那一份（SCORE-Q16）。`scoring:write` 和 `scoring:approve`（提出和核准公式的修改）等公式可以改的那一份才加。
+- `scoring:read` 從 FEAT-0029 的草稿開始有。除了任務處理人員，每個內建的角色都有：資安人員和唯讀的人要看分數怎麼來的；規則核准人是管公式的人（資安主管）；例外核准人決定一張例外之前要知道那筆發現為什麼是這一級。看一筆發現的分數還要那筆發現在自己的範圍內，所以只有核准角色、沒有資料範圍的人只看得到公式和弱點的分數。任務處理人員先不給：他沒有資料範圍，看不到任何一筆發現的分數；「做完這一張會差多少」跟著任務給，在資產的分數那一份（SCORE-Q16）。`scoring:write` 和 `scoring:approve` 從 FEAT-0032 的草稿開始有，分法和 `compliance`、`connectivity` 的一樣：資安人員可以提出公式的修改，核准的是「規則核准人」；同時有兩個角色的人，自己提出的仍然不能自己核准（AUTHZ-20、AUTHZ-21）。平台管理者兩個都沒有：公式是資安的政策，不是平台的設定。誰可以提、誰可以核准是 SCORE-Q24。
 
 ## 授權檢查由契約產生
 
