@@ -77,8 +77,8 @@ FEAT-0022 和 FEAT-0023 做完，例外自己是完整的：申請、簽核、�
 - 沒有新的操作（還是 222 個），沒有新的權限和種類代碼。
 - 五個共用的條件：`listTrackedFindings` 和 `countTrackedFindings` 多 `isExcepted`、`hasPendingException`；`listTasks` 和 `countTasks` 多 `hasPendingException`；`listEvaluationResults` 和 `countEvaluationResults` 多 `isExcepted`；`listMatrixViolations` 和 `countMatrixViolations` 多 `isExcepted`。
 - 回應多的欄位：
-  - `TrackedFinding`：`disposition`、`exceptionRequestId`、`exceptedAt`、`returnedFromExceptionAt`、`pendingExceptionRequestId`、`pendingExceptionSubmittedAt`。
-  - `TaskFinding`：`releaseReason` 多 `excepted`；`exceptionRequestId`、`returnedFromExceptionAt`、兩個申請中的欄位。
+  - `TrackedFinding`：`disposition`、`exceptionRequestId`、`pausedAt`、`resumedAt`、`pendingExceptionRequestId`、`pendingExceptionSubmittedAt`。
+  - `TaskFinding`：`releaseReason` 多 `excepted`；`exceptionRequestId`、`resumedAt`、兩個申請中的欄位。
   - 任務：`exceptedFindingCount`、`pendingExceptionFindingCount`；紀錄的原因多 `findings-excepted`、`findings-returned`；開任務時跳過的原因多 `excepted`。
   - `ComplianceCounts`：`exceptedCompliantCount`、`exceptedExcludedCount`、`exceptedOtherCount`。
   - 評估結果（清單和明細）：`exceptionRequestId`、`exceptionRateEffect`。
@@ -152,7 +152,7 @@ T1 一開始的到期日是 12 月 10 日（F1）。原始的合規率是 4/8，
 
 發現不再有例外（到期、撤銷、結束，或它不再符合範圍），而且還在：
 
-1. **期限**：新的到期時刻是現在加上「還剩多久」，還剩的不到 7 天（設定值 `smc.workflow.min-days-after-exception`）就用 7 天。`dueDays`（政策給的天數）不變；記下回來的時刻（`returnedFromExceptionAt`）。
+1. **期限**：新的到期時刻是現在加上「還剩多久」，還剩的不到 7 天（設定值 `smc.workflow.min-days-after-resume`）就用 7 天。`dueDays`（政策給的天數）不變；記下回來的時刻（`resumedAt`）。
 2. 有例外的期間嚴重度或區域變了：先照 FEAT-0016 用新的值把原本的期限重算一次，「還剩多久」用重算的到期時刻減開始有例外的那一刻，再做第 1 步。
 3. **放回哪裡**：
    - 它當初離開的那張任務還沒結束（`open`、`in-progress`、`pending-confirmation`），而且它的區域沒有變：回到那一張。用回原本那一筆（狀態回到 `open`、離開的原因清掉、帶回來的時刻），不多一筆。任務重算，紀錄多一筆 `findings-returned`。等確認的任務因此回到 `in-progress`：它有一筆還在、而且沒有人說修好了。
@@ -222,8 +222,8 @@ T1 一開始的到期日是 12 月 10 日（F1）。原始的合規率是 4/8，
 
 ### 資料
 
-- **`workflow.tracked_finding`** 多：`disposition`、`disposition_ref`、`excepted_at`、`remaining_seconds`（可以是負的）、`returned_at`。「還沒有任務」的四個索引的條件多「沒有例外」（FEAT-0016 量過這四個索引；條件多一項之後票 01 重量一次那張表的六個數字）。
-- **`workflow.task_item`**：`release_reason` 多一個值；多 `exception_request_id`、`returned_at`。
+- **`workflow.tracked_finding`** 多：`disposition`、`disposition_ref`、`paused_at`、`remaining_seconds`（可以是負的）、`resumed_at`。「還沒有任務」的四個索引的條件多「沒有例外」（FEAT-0016 量過這四個索引；條件多一項之後票 01 重量一次那張表的六個數字）。
+- **`workflow.task_item`**：`release_reason` 多一個值；多 `exception_request_id`、`resumed_at`。
 - **`compliance.evaluation_result`** 多：`exception_request_id`、`rate_effect`（`CHECK`：有值時 `outcome` 是 `fail` 而且 `finding_id` 有值）。多一個索引 `(zone_id) WHERE exception_request_id IS NOT NULL`，給 `isExcepted=true` 的清單。這是它的第十一個索引。
 - **FEAT-0015 的彙總表**多三欄；觸發器的函數跟著改；放進去的那一刻（建欄位、改函數、把現有的加總進去）在同一個 migration、同一個交易，先鎖住結果表。
 - **`connectivity.violation`** 多：`exception_request_id`；索引 `(zone_id) WHERE exception_request_id IS NOT NULL`。

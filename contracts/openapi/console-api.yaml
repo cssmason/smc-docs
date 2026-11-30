@@ -15313,14 +15313,14 @@ components:
           description: The exception the finding goes by, while it is excepted.
           type: string
           format: uuid
-        exceptedAt:
-          description: Since when the finding is excepted.
+        pausedAt:
+          description: Since when the finding is covered and its days stand still.
           type: string
           format: date-time
-        returnedFromExceptionAt:
+        resumedAt:
           description: >-
-            When the exception that covered the finding ended and its days started to run again. The due date was
-            then set to what was left of the days, and to no less than the fewest days the deployment gives back.
+            When what covered the finding ended and its days started to run again. The due date was then set to
+            what was left of the days, and to no less than the fewest days the deployment gives back.
           type: string
           format: date-time
         pendingExceptionRequestId:
@@ -15621,8 +15621,8 @@ components:
           description: The exception that covers the finding, for one released as excepted.
           type: string
           format: uuid
-        returnedFromExceptionAt:
-          description: When the finding came back into the task because the exception that covered it ended.
+        resumedAt:
+          description: When the finding came back into the task because what covered it ended.
           type: string
           format: date-time
         pendingExceptionRequestId:
