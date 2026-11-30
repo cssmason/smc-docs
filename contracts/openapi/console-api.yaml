@@ -2064,6 +2064,7 @@ paths:
         - $ref: "#/components/parameters/TaskKindFilter"
         - $ref: "#/components/parameters/TaskSubjectIdFilter"
         - $ref: "#/components/parameters/TaskIsConfirmationStaleFilter"
+        - $ref: "#/components/parameters/TaskHasPendingExceptionFilter"
         - name: sort
           in: query
           required: false
@@ -2951,6 +2952,8 @@ paths:
         - $ref: "#/components/parameters/TrackedFindingSeverityFilter"
         - $ref: "#/components/parameters/TrackedFindingIdFilter"
         - $ref: "#/components/parameters/TrackedFindingIsOverdueFilter"
+        - $ref: "#/components/parameters/TrackedFindingIsExceptedFilter"
+        - $ref: "#/components/parameters/TrackedFindingHasPendingExceptionFilter"
         - $ref: "#/components/parameters/TrackedFindingZoneIdFilter"
         - $ref: "#/components/parameters/WithinZoneId"
         - $ref: "#/components/parameters/ZoneEnvironmentFilter"
@@ -2990,6 +2993,8 @@ paths:
         - $ref: "#/components/parameters/TrackedFindingSeverityFilter"
         - $ref: "#/components/parameters/TrackedFindingIdFilter"
         - $ref: "#/components/parameters/TrackedFindingIsOverdueFilter"
+        - $ref: "#/components/parameters/TrackedFindingIsExceptedFilter"
+        - $ref: "#/components/parameters/TrackedFindingHasPendingExceptionFilter"
         - $ref: "#/components/parameters/TrackedFindingZoneIdFilter"
         - $ref: "#/components/parameters/WithinZoneId"
         - $ref: "#/components/parameters/ZoneEnvironmentFilter"
@@ -3226,6 +3231,7 @@ paths:
         - $ref: "#/components/parameters/TaskKindFilter"
         - $ref: "#/components/parameters/TaskSubjectIdFilter"
         - $ref: "#/components/parameters/TaskIsConfirmationStaleFilter"
+        - $ref: "#/components/parameters/TaskHasPendingExceptionFilter"
         - name: groupBy
           in: query
           required: false
@@ -5228,6 +5234,7 @@ paths:
         - $ref: "#/components/parameters/EvaluationResultSeverityFilter"
         - $ref: "#/components/parameters/EvaluationResultIsObservedFilter"
         - $ref: "#/components/parameters/EvaluationResultIsStaleFilter"
+        - $ref: "#/components/parameters/EvaluationResultIsExceptedFilter"
         - $ref: "#/components/parameters/EvaluationResultFrameworkIdFilter"
         - $ref: "#/components/parameters/EvaluationResultZoneIdFilter"
         - $ref: "#/components/parameters/WithinZoneId"
@@ -5528,6 +5535,7 @@ paths:
         - $ref: "#/components/parameters/EvaluationResultSeverityFilter"
         - $ref: "#/components/parameters/EvaluationResultIsObservedFilter"
         - $ref: "#/components/parameters/EvaluationResultIsStaleFilter"
+        - $ref: "#/components/parameters/EvaluationResultIsExceptedFilter"
         - $ref: "#/components/parameters/EvaluationResultFrameworkIdFilter"
         - $ref: "#/components/parameters/EvaluationResultZoneIdFilter"
         - $ref: "#/components/parameters/WithinZoneId"
@@ -6646,6 +6654,7 @@ paths:
         - $ref: "#/components/parameters/MatrixViolationBasisFilter"
         - $ref: "#/components/parameters/MatrixViolationStateFilter"
         - $ref: "#/components/parameters/MatrixViolationHasFindingFilter"
+        - $ref: "#/components/parameters/MatrixViolationIsExceptedFilter"
         - $ref: "#/components/parameters/MatrixViolationZoneIdFilter"
         - $ref: "#/components/parameters/WithinZoneId"
         - $ref: "#/components/parameters/ZoneEnvironmentFilter"
@@ -6831,6 +6840,7 @@ paths:
         - $ref: "#/components/parameters/MatrixViolationBasisFilter"
         - $ref: "#/components/parameters/MatrixViolationStateFilter"
         - $ref: "#/components/parameters/MatrixViolationHasFindingFilter"
+        - $ref: "#/components/parameters/MatrixViolationIsExceptedFilter"
         - $ref: "#/components/parameters/MatrixViolationZoneIdFilter"
         - $ref: "#/components/parameters/WithinZoneId"
         - $ref: "#/components/parameters/ZoneEnvironmentFilter"
@@ -8881,6 +8891,49 @@ components:
       schema:
         type: string
         format: uuid
+    TrackedFindingIsExceptedFilter:
+      name: isExcepted
+      in: query
+      required: false
+      description: >-
+        True for findings an exception in effect covers, false for the others.
+      schema:
+        type: boolean
+    TrackedFindingHasPendingExceptionFilter:
+      name: hasPendingException
+      in: query
+      required: false
+      description: >-
+        True for findings named by an exception request that waits for a decision or was returned, false for the
+        others.
+      schema:
+        type: boolean
+    TaskHasPendingExceptionFilter:
+      name: hasPendingException
+      in: query
+      required: false
+      description: >-
+        True for tasks with an open finding named by an exception request that waits for a decision or was returned,
+        false for the others.
+      schema:
+        type: boolean
+    EvaluationResultIsExceptedFilter:
+      name: isExcepted
+      in: query
+      required: false
+      description: >-
+        True for results whose finding an exception in effect covers, false for the others. Only a result that fails
+        and counts has a finding.
+      schema:
+        type: boolean
+    MatrixViolationIsExceptedFilter:
+      name: isExcepted
+      in: query
+      required: false
+      description: >-
+        True for violations whose finding an exception in effect covers, false for the others.
+      schema:
+        type: boolean
     IfMatch:
       name: If-Match
       in: header
@@ -11452,6 +11505,18 @@ components:
           description: Only for a task opened from findings. How many of its findings are still open.
           type: integer
           minimum: 0
+        exceptedFindingCount:
+          description: >-
+            Only for a task opened from findings. How many of its findings left it because an exception came to
+            cover them.
+          type: integer
+          minimum: 0
+        pendingExceptionFindingCount:
+          description: >-
+            Only for a task opened from findings. How many of its open findings are named by an exception request
+            that waits for a decision or was returned.
+          type: integer
+          minimum: 0
         createdAt:
           type: string
           format: date-time
@@ -11742,6 +11807,8 @@ components:
             - findings-added
             - findings-resolved
             - findings-released
+            - findings-excepted
+            - findings-returned
             - severity-changed
             - zone-changed
             - task-cancelled
@@ -11769,6 +11836,8 @@ components:
             - findings-added
             - findings-resolved
             - findings-released
+            - findings-excepted
+            - findings-returned
             - due-changed
             - returned-by-findings
             - closed-by-findings
@@ -14436,6 +14505,14 @@ components:
           description: The finding registered for the fail, while there is one.
           type: string
           format: uuid
+        exceptionRequestId:
+          description: The exception the finding goes by, while one in effect covers it.
+          type: string
+          format: uuid
+        exceptionRateEffect:
+          description: What that exception makes of the result in the rate with exceptions.
+          type: string
+          x-extensible-enum: [compliant, excluded, none]
     EvaluationResultList:
       type: object
       required: [items, totalSize, isTotalSizeCapped]
@@ -14556,6 +14633,14 @@ components:
         findingId:
           type: string
           format: uuid
+        exceptionRequestId:
+          description: The exception the finding goes by, while one in effect covers it.
+          type: string
+          format: uuid
+        exceptionRateEffect:
+          description: What that exception makes of the result in the rate with exceptions.
+          type: string
+          x-extensible-enum: [compliant, excluded, none]
     ControlCheckTrialResult:
       type: object
       required: [snapshotId, assetId, zoneId, outcome, missingParameters, rules, evidence, evidenceCount]
@@ -14897,7 +14982,9 @@ components:
     ComplianceCounts:
       description: >-
         How a set of results stands. The compliance rate is passCount out of passCount and failCount together;
-        there is no rate when both are 0. The other four counts are outside the rate.
+        there is no rate when both are 0. The four counts of errors and of controls that only observe are outside
+        the rate. The three excepted counts are parts of failCount. The rate with exceptions is passCount and
+        exceptedCompliantCount together, out of passCount and failCount together less exceptedExcludedCount.
       type: object
       required:
         - passCount
@@ -14906,6 +14993,9 @@ components:
         - observedPassCount
         - observedFailCount
         - observedErrorCount
+        - exceptedCompliantCount
+        - exceptedExcludedCount
+        - exceptedOtherCount
       properties:
         passCount:
           description: Results that pass, of controls whose results count.
@@ -14929,6 +15019,22 @@ components:
           minimum: 0
         observedErrorCount:
           description: Results that could not be evaluated, of controls that only observe.
+          type: integer
+          minimum: 0
+        exceptedCompliantCount:
+          description: >-
+            Of failCount, the results under an exception of a kind that counts as compliant in the rate with
+            exceptions.
+          type: integer
+          minimum: 0
+        exceptedExcludedCount:
+          description: >-
+            Of failCount, the results under an exception of a kind that is left out of the rate with
+            exceptions.
+          type: integer
+          minimum: 0
+        exceptedOtherCount:
+          description: Of failCount, the results under an exception of a kind that still counts as failing.
           type: integer
           minimum: 0
     ComplianceRate:
@@ -15142,6 +15248,7 @@ components:
         - dueAt
         - dueDays
         - isOverdue
+        - disposition
       properties:
         findingId:
           type: string
@@ -15194,8 +15301,36 @@ components:
           type: integer
           minimum: 1
         isOverdue:
-          description: True once the due date has passed.
+          description: True once the due date has passed. Never while the finding is excepted.
           type: boolean
+        disposition:
+          description: >-
+            excepted while an exception in effect covers the finding. Its days then stand still, it is not overdue
+            and it is in no task.
+          type: string
+          x-extensible-enum: [none, excepted, muted]
+        exceptionRequestId:
+          description: The exception the finding goes by, while it is excepted.
+          type: string
+          format: uuid
+        exceptedAt:
+          description: Since when the finding is excepted.
+          type: string
+          format: date-time
+        returnedFromExceptionAt:
+          description: >-
+            When the exception that covered the finding ended and its days started to run again. The due date was
+            then set to what was left of the days, and to no less than the fewest days the deployment gives back.
+          type: string
+          format: date-time
+        pendingExceptionRequestId:
+          description: An exception request that names the finding and waits for a decision or was returned.
+          type: string
+          format: uuid
+        pendingExceptionSubmittedAt:
+          description: When that request was submitted. The days of the finding run on meanwhile.
+          type: string
+          format: date-time
         task:
           description: The unfinished task the finding is in. Left out for a finding in no task.
           $ref: "#/components/schemas/TaskReference"
@@ -15256,9 +15391,10 @@ components:
         reason:
           description: >-
             not-found for a finding that is not open any more, does not exist or lies outside the data scope of
-            the caller; already-in-task for one that is in an unfinished task.
+            the caller; already-in-task for one that is in an unfinished task; excepted for one an exception in
+            effect covers.
           type: string
-          x-extensible-enum: [not-found, already-in-task]
+          x-extensible-enum: [not-found, already-in-task, excepted]
         task:
           description: The task the finding is in, when the reason is already-in-task.
           $ref: "#/components/schemas/TaskReference"
@@ -15478,9 +15614,24 @@ components:
         releaseReason:
           description: >-
             zone-changed when the finding moved to another zone, task-cancelled when the task was cancelled while
-            the finding was open.
+            the finding was open, excepted when an exception came to cover it.
           type: string
-          x-extensible-enum: [zone-changed, task-cancelled]
+          x-extensible-enum: [zone-changed, task-cancelled, excepted]
+        exceptionRequestId:
+          description: The exception that covers the finding, for one released as excepted.
+          type: string
+          format: uuid
+        returnedFromExceptionAt:
+          description: When the finding came back into the task because the exception that covered it ended.
+          type: string
+          format: date-time
+        pendingExceptionRequestId:
+          description: An exception request that names the finding and waits for a decision or was returned.
+          type: string
+          format: uuid
+        pendingExceptionSubmittedAt:
+          type: string
+          format: date-time
         lastSeenAt:
           description: When the platform last saw the finding, as of the last time the task module looked.
           type: string
@@ -17613,6 +17764,10 @@ components:
           description: The finding the violation is. Absent while the matrix is only observed.
           type: string
           format: uuid
+        exceptionRequestId:
+          description: The exception the finding goes by, while one in effect covers it.
+          type: string
+          format: uuid
         matrixVersion:
           description: The version of the matrix the rule was last compared with.
           type: integer
@@ -17799,6 +17954,10 @@ components:
         findingId:
           type: string
           format: uuid
+        exceptionRequestId:
+          description: The exception the finding goes by, while one in effect covers it.
+          type: string
+          format: uuid
         matrixVersion:
           type: integer
           minimum: 0
@@ -17833,13 +17992,24 @@ components:
             $ref: "#/components/schemas/MatrixEndpointInput"
     ZoneMatrixViolationSummaryCell:
       type: object
-      required: [source, destination, violationCount, ruleCount, deviceCount, uncoveredRuleCount]
+      required:
+        - source
+        - destination
+        - violationCount
+        - exceptedViolationCount
+        - ruleCount
+        - deviceCount
+        - uncoveredRuleCount
       properties:
         source:
           $ref: "#/components/schemas/MatrixEndpoint"
         destination:
           $ref: "#/components/schemas/MatrixEndpoint"
         violationCount:
+          type: integer
+          minimum: 0
+        exceptedViolationCount:
+          description: How many of them an exception in effect covers.
           type: integer
           minimum: 0
         ruleCount:

@@ -40,7 +40,7 @@
 | `my-tasks-overdue` | 我的群組逾期的任務 | `countTasks` | `isAssignedToMyGroups=true`、`isOverdue=true` | `priority` | 是 | 否 | |
 | `evaluation-results-failing` | 不合格的結果 | `countEvaluationResults` | `outcome=fail`、`isObserved=false` | `severity`、`zone`、`rule-type`、`control` | 是 | 是 | 快照帶嚴重度和規則類型 |
 | `evaluation-results-unevaluated` | 評估不了的結果 | `countEvaluationResults` | `outcome=error`、`isObserved=false` | `error-reason`、`zone` | 是 | 是 | 快照帶原因 |
-| `findings-without-task` | 還沒有任務的發現 | `countTrackedFindings` | `hasTask=false` | `severity`、`zone` | 是 | 是 | 快照帶嚴重度 |
+| `findings-without-task` | 還沒有任務的發現 | `countTrackedFindings` | `hasTask=false`、`isExcepted=false` | `severity`、`zone` | 是 | 是 | 快照帶嚴重度 |
 | `matrix-violations` | 區域矩陣的違規 | `countMatrixViolations` | | `zone` | 是 | 是 | |
 | `rules-undetermined` | 判斷不了的規則 | `countRuleComparisons` | `outcome=undetermined` | `zone` | 是 | 是 | |
 | `exceptions-active` | 生效中的例外 | `countExceptionRequests` | `state=active` | `exception-kind`、`severity`、`zone` | 是 | 是 | 快照帶類型和嚴重度。對整條控制項的例外沒有區域：快照存在區域是空的那一列；帶了環境範圍時不算它們 |
@@ -54,7 +54,7 @@
 
 | 代碼 | 名稱 | 比率操作 | 條件 | 可以分 | 跟環境範圍 | 存快照 | 還要 |
 |---|---|---|---|---|---|---|---|
-| `compliance-rate` | 合規率 | `getComplianceRate` | | `zone`、`rule-type`、`severity`、`control`、`framework` | 是 | 是 | 點數字到合規總覽；點一類到評估結果的清單，條件是「不合格、不是只觀察」加那一類。快照存分子和分母（合格、不合格各一列），帶規則類型和嚴重度；依框架的另外存成 `compliance-rate-by-framework`，一筆結果可以算在好幾個框架，不能和別的分類放在一起加 |
+| `compliance-rate` | 合規率 | `getComplianceRate` | | `zone`、`rule-type`、`severity`、`control`、`framework` | 是 | 是 | 點數字到合規總覽；點一類到評估結果的清單，條件是「不合格、不是只觀察」加那一類。快照存分子和分母（合格、不合格各一列），帶規則類型和嚴重度；依框架的另外存成 `compliance-rate-by-framework`，一筆結果可以算在好幾個框架，不能和別的分類放在一起加。FEAT-0024 的草稿：同一個操作另外回不合格裡有例外蓋著的三個數字，畫面在合規率旁邊多顯示「計入例外的合規率」；快照多存兩種 `part`：`excepted-compliant`、`excepted-excluded` |
 
 ## 定義
 
@@ -74,16 +74,16 @@
 | `my-tasks-open` | 未完成，而且派給我所在的群組 | 派給別的群組、只因為在我的資料範圍內才看得到的 | 數的那一刻 |
 | `my-tasks-due-soon` | 派給我所在的群組、還沒逾期、七天內到期 | 同「七天內到期的任務」 | 數的那一刻 |
 | `my-tasks-overdue` | 派給我所在的群組，而且逾期 | 同「逾期的任務」 | 數的那一刻 |
-| `evaluation-results-failing` | 不合格的評估結果：一台設備對一條適用的控制項一筆，控制項是正式的 | 只觀察的控制項的不合格；評估不了的 | 送設定的來源裡，最久沒更新的那一個最後一次成功的時間；有來源過期時標出來。設定一進來就評，結果和設定一樣新 |
+| `evaluation-results-failing` | 不合格的評估結果：一台設備對一條適用的控制項一筆，控制項是正式的。有例外蓋著的也在裡面：結果還是不合格，要分開看用清單的 `isExcepted` | 只觀察的控制項的不合格；評估不了的 | 送設定的來源裡，最久沒更新的那一個最後一次成功的時間；有來源過期時標出來。設定一進來就評，結果和設定一樣新 |
 | `evaluation-results-unevaluated` | 評估不了的評估結果：平台沒有定義、設定讀不出來、控制項沒有這個平台的檢查、少了參數、設定太舊；控制項是正式的 | 完全沒有收到設定的設備：它沒有結果，這裡數不到 | 同上 |
-| `findings-without-task` | 還在、而且不在任何一張還沒結束的任務裡的發現：自己資料範圍內的區域的 | 已經解決的；已經在任務裡的。只觀察的控制項的不合格不登記發現，所以不在裡面 | 數的那一刻。發現靠事件進到任務這一邊，通常慢幾秒 |
-| `matrix-violations` | 違規：一條設備規則放行的超出區域矩陣的一格。歸在流量進去的那個區域，流量是往外面時歸在它出來的那個區域。矩陣只觀察的時候也數 | 沒有政策管的流量；判斷不了的規則（它在「判斷不了的規則」）；關著的和拒絕的規則 | 送規則的來源裡，最久沒更新的那一個最後一次成功的時間；有設備在等著重新比的時候標出來 |
+| `findings-without-task` | 還在、而且不在任何一張還沒結束的任務裡的發現：自己資料範圍內的區域的 | 已經解決的；已經在任務裡的。只觀察的控制項的不合格不登記發現，所以不在裡面；有生效中的例外蓋著的（它們在例外那一邊，FEAT-0024） | 數的那一刻。發現靠事件進到任務這一邊，通常慢幾秒 |
+| `matrix-violations` | 違規：一條設備規則放行的超出區域矩陣的一格。歸在流量進去的那個區域，流量是往外面時歸在它出來的那個區域。矩陣只觀察的時候也數。有例外蓋著的也數，要分開看用清單的 `isExcepted` | 沒有政策管的流量；判斷不了的規則（它在「判斷不了的規則」）；關著的和拒絕的規則 | 送規則的來源裡，最久沒更新的那一個最後一次成功的時間；有設備在等著重新比的時候標出來 |
 | `rules-undetermined` | 開著的允許規則裡比不出結果的：整條判斷不了，或有一部分判斷不了、而比得到的部分沒有違規。依設備所在的區域算 | 有一部分判斷不了、但已經比出違規的（它算違規）；關著的和拒絕的規則 | 同上 |
 | `exceptions-active` | 生效中的例外：最後一關核准了，還沒到期、沒有被撤銷、也沒有結束。看得到的才算：歸在自己範圍內區域的、自己申請的、對整條控制項的 | 還在等核准的；已經結束的。它數的是幾張例外，不是蓋住幾筆發現 | 數的那一刻。到期由每小時的工作處理，剛過期的最慢一小時後才不算 |
 | `exceptions-expiring` | 生效中、30 天內到期（設定值）的例外 | 已經有續期生效的：它到期時發現不會回來 | 同上 |
 | `exceptions-pending` | 送出了、還沒有最後決定的例外 | 草稿；被退回、等申請人補件的 | 數的那一刻 |
 | `my-exceptions-awaiting` | 打開的那一關現在輪到我可以決定的例外：區域在我的範圍內、我在那一關的群組裡、不是我申請的、這一次送出我沒有決定過前面的關 | 等別人的；我自己申請的 | 數的那一刻 |
-| `compliance-rate` | 合格的結果占「合格加不合格」的比例；每一筆是一台設備對一條適用的控制項（CONTROL-Q07） | 評估不了的結果；只觀察的控制項的結果；沒有收到設定、或沒有任何控制項適用的設備，它們沒有結果 | 同上 |
+| `compliance-rate` | 合格的結果占「合格加不合格」的比例；每一筆是一台設備對一條適用的控制項（CONTROL-Q07）。旁邊的「計入例外的合規率」把兩種例外算進去：誤判的那一筆不算，有補償控制的當作合格；其餘的例外仍然算不合格（EXCEPT-Q01）。原始的合規率永遠顯示 | 評估不了的結果；只觀察的控制項的結果；沒有收到設定、或沒有任何控制項適用的設備，它們沒有結果 | 同上 |
 
 ## 加一種小工具
 
