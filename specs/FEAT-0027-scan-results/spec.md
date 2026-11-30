@@ -406,6 +406,8 @@
 4. **FEAT-0007**：兩個找資產的函數各多一個版本，回符合的每一台資產和它的狀態（最多十台；已經併入別台的回它併進去的那一台），退場的也回。這一份靠它分出 `ambiguous`（並列出候選）、`asset-retired` 和 `no-asset`。原來那兩個照舊，FEAT-0013 和 FEAT-0019 在用。
 5. **資料來源的第二份**（還沒寫）：這個連接器加「收集器送」的送法。
 
+FEAT-0033 的草稿（弱點讀取面的第一份）請這裡多做四件事：`vuln.finding_detail` 多一欄 `disposition`（跟著「處置變了」的事件抄一份）和一個索引（區域、弱點，只收還在的發現）；`listVulnerabilityFindings` 多 `isExcepted`、`isMuted`，清單和明細的 `disposition` 改成讀那一欄；每天對一遍多看處置、並重數那一份存的筆數；寫這張表的每一段程式遇到死結整個交易重做。這張表上多了由觸發器維護的兩張表，寫入的一側不用知道它們。弱點的頁面上方的筆數改用 `countVulnerabilityFindings`。驗它們的是 AC-0033-01 到 AC-0033-30、AC-0033-68。
+
 FEAT-0028 的草稿請這裡多做三件事：連接器多五個可以對應的欄位（兩版評分的分數和向量、有沒有攻擊程式），寫入的一側把它們存成掃描器的情資來源紀錄；建弱點的時候照編號查已經有的情資；`vuln.pub_weakness` 多七個情資的欄位。弱點上情資的欄位也是那一份加的。驗它們的是 AC-0028-12、AC-0028-13、AC-0028-22、AC-0028-36。
 
 FEAT-0029 的草稿請這裡多做兩件事：登記的回應帶回 `severity` 時，`vuln.finding_detail` 的 `severity_rank` 用它、`severity_source` 是 `scored`；新的訂閱者 `vuln.finding-severity` 訂 `smc.core.finding-severity-changed`，把自己那一列對齊。在那一份的票 02 做，驗它的是 AC-0029-22。這一份的測試關著分數跑（部署的設定 `smc.scoring.enabled`）：它們驗的是沒有分數時的樣子。

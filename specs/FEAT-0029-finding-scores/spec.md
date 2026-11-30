@@ -356,7 +356,7 @@
 ### 給其他模組的
 
 - 嚴重度：`core.pub_finding` 的 `severity`（FEAT-0005 已經有這一欄）和上面的事件。
-- **`scoring` 不開放 view。** `vuln` 不能讀 `scoring`（`scoring` 需要 `vuln`，反過來就繞成一圈）：弱點的清單要顯示分數，和發現的清單一樣由畫面另外問，或由 `scoring` 提供清單的操作，那是 `vuln` 第三份的題目。資產的分數在同一個模組裡，直接讀。
+- **`scoring` 不開放 view。** `vuln` 不能讀 `scoring`（`scoring` 需要 `vuln`，反過來就繞成一圈）：弱點的清單要顯示分數，和發現的清單一樣由畫面另外問，或由 `scoring` 提供清單的操作，那是 `vuln` 第三份的題目。FEAT-0033 的草稿選了後一種：`listWeaknessScores` 是 `scoring` 的操作，發現的筆數讀 `vuln` 開放的 view；`scoring.weakness_score` 多 `sort_score`、`sort_severity_rank` 兩欄，算分數的時候一起寫（AC-0033-31）。資產的分數在同一個模組裡，直接讀。
 
 ### 規則和錯誤碼
 
