@@ -1,0 +1,39 @@
+== one list page of 50 objects per transaction: the read alone, and the read plus its record. 5 s per cell
+clients  | read only            | R1 array + GIN         | R2 row per object      | R3 condition only     
+1        | 8918 tps, 0.112 ms   | 2468 tps, 0.405 ms     | 2067 tps, 0.484 ms     | 3344 tps, 0.299 ms    
+4        | 56052 tps, 0.071 ms  | 3951 tps, 1.012 ms     | 3328 tps, 1.202 ms     | 6233 tps, 0.642 ms    
+8        | 39234 tps, 0.204 ms  | 4297 tps, 1.862 ms     | 4102 tps, 1.950 ms     | 7328 tps, 1.092 ms    
+== the same, the record written without waiting for the disk (synchronous_commit off for that transaction)
+clients  | R1 array + GIN         | R2 row per object      | R3 condition only     
+1        | 3017 tps, 0.331 ms     | 2457 tps, 0.407 ms     | 4936 tps, 0.203 ms    
+8        | 6842 tps, 1.169 ms     | 4360 tps, 1.835 ms     | 19906 tps, 0.402 ms   
+== size: 200000 list pages of 50 objects each, over 100000 objects (each object read about 100 times)
+bulk load: R1 17.9 s, R2 31.3 s
+-- as loaded, indexes in place during the load
+R1 table 195 MB, GIN index 51 MB, total 251 MB = 1316 bytes per page
+R2 head 24 MB, per-object table 498 MB, its index 474 MB, total 995 MB = 5218 bytes per page
+R3 total 25 MB = 132 bytes per page
+== who saw one object (every read that returned it), 100000 objects
+R1 (GIN):   1287 tps, 0.777 ms
+R2 (btree): 2281 tps, 0.438 ms
+one answer: R1 100 reads by 100 people, R2 100 reads by 100 people
+-- after REINDEX
+R1 table 195 MB, GIN index 60 MB, total 260 MB = 1364 bytes per page
+R2 head 24 MB, per-object table 498 MB, its index 387 MB, total 909 MB = 4764 bytes per page
+R3 total 25 MB = 132 bytes per page
+-- the GIN index rebuilt by one process: 50 MB
+== size: 200000 list pages of 50 objects each, over 1000000 objects (each object read about 10 times)
+bulk load: R1 19.6 s, R2 20.2 s
+-- as loaded, indexes in place during the load
+R1 table 195 MB, GIN index 92 MB, total 292 MB = 1531 bytes per page
+R2 head 24 MB, per-object table 498 MB, its index 515 MB, total 1036 MB = 5432 bytes per page
+R3 total 25 MB = 132 bytes per page
+== who saw one object (every read that returned it), 1000000 objects
+R1 (GIN):   3519 tps, 0.284 ms
+R2 (btree): 5620 tps, 0.178 ms
+one answer: R1 10 reads by 10 people, R2 10 reads by 10 people
+-- after REINDEX
+R1 table 195 MB, GIN index 141 MB, total 341 MB = 1786 bytes per page
+R2 head 24 MB, per-object table 498 MB, its index 387 MB, total 909 MB = 4764 bytes per page
+R3 total 25 MB = 132 bytes per page
+-- the GIN index rebuilt by one process: 91 MB
