@@ -8684,6 +8684,7 @@ paths:
         - $ref: "#/components/parameters/VulnerabilityFindingIsKnownExploitedFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingIsExceptedFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingIsMutedFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingResolutionFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingZoneIdFilter"
         - $ref: "#/components/parameters/WithinZoneId"
         - $ref: "#/components/parameters/ZoneEnvironmentFilter"
@@ -9499,6 +9500,7 @@ paths:
         - $ref: "#/components/parameters/VulnerabilityFindingIsKnownExploitedFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingIsExceptedFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingIsMutedFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingResolutionFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingZoneIdFilter"
         - $ref: "#/components/parameters/WithinZoneId"
         - $ref: "#/components/parameters/ZoneEnvironmentFilter"
@@ -9604,6 +9606,231 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/scan-coverage-rates/overall:
+    get:
+      operationId: getScanCoverageRate
+      description: >-
+        Says how far vulnerability scans reach the assets in use in the data scope of the caller: how many a scan
+        reached within the window, how many of those by a scan that logged in, how many only longer ago, and how
+        many never. The coverage rate is the first out of all of them. The numbers are worked out every hour and
+        after each batch of scan results; countedAt says when. Only counts are given, so reading them is not
+        recorded.
+      tags: [vuln]
+      x-smc-permission: vuln:read
+      x-smc-rate-groups: listScanCoverageRates
+      parameters:
+        - $ref: "#/components/parameters/AssetScanCoverageAssetTypeFilter"
+        - $ref: "#/components/parameters/AssetScanCoverageCriticalityFilter"
+        - $ref: "#/components/parameters/AssetScanCoverageZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: The counts the coverage is made of
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanCoverageRate"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/scan-coverage-rates:
+    get:
+      operationId: listScanCoverageRates
+      description: >-
+        Lists the coverage of each group of one kind, over the assets getScanCoverageRate counts with the same
+        parameters: zones, types of asset, or criticalities. The group with the lowest rate comes first unless
+        another order is asked for. A group is listed when the caller sees at least one asset in use of it. A
+        zone stands for its own assets, without the zones under it. Assets without a type, and assets nobody
+        rated, make a group without a key.
+      tags: [vuln]
+      x-smc-permission: vuln:read
+      parameters:
+        - name: groupBy
+          in: query
+          required: true
+          description: What the groups are.
+          schema:
+            $ref: "#/components/schemas/ScanCoverageRateGroupBy"
+        - name: sort
+          in: query
+          required: false
+          description: The order of the groups. The lowest rate first when left out.
+          schema:
+            $ref: "#/components/schemas/ScanCoverageRateSort"
+        - $ref: "#/components/parameters/AssetScanCoverageAssetTypeFilter"
+        - $ref: "#/components/parameters/AssetScanCoverageCriticalityFilter"
+        - $ref: "#/components/parameters/AssetScanCoverageZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of groups
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanCoverageRateList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/asset-scan-coverage:
+    get:
+      operationId: listAssetScanCoverage
+      description: >-
+        Lists the assets in use in the data scope of the caller with when a vulnerability scan last reached each.
+        Assets no scan ever reached come first, by name, then the others, the longest ago first. Unlike the
+        numbers of coverage the list is read as things are when asked. Reading the list is recorded.
+      tags: [vuln]
+      x-smc-permission: vuln:read
+      x-smc-read-audit:
+        targetKind: asset
+        ids: /items/*/assetId
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - $ref: "#/components/parameters/AssetScanCoverageStateFilter"
+        - $ref: "#/components/parameters/AssetScanCoverageAssetTypeFilter"
+        - $ref: "#/components/parameters/AssetScanCoverageCriticalityFilter"
+        - $ref: "#/components/parameters/AssetScanCoverageZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: One page of assets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetScanCoverageList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/asset-scan-coverage-counts:
+    get:
+      operationId: countAssetScanCoverage
+      description: >-
+        Counts the assets in use the caller may see that match, with the parameters the list of assets by
+        coverage takes. The count comes from the numbers of coverage, which are worked out every hour and after
+        each batch of scan results, so it can differ from the list by what changed since; countedAt says when
+        they were worked out. With groupBy the count of each group comes with it, the largest first.
+      tags: [vuln]
+      x-smc-permission: vuln:read
+      x-smc-count-of: listAssetScanCoverage
+      parameters:
+        - $ref: "#/components/parameters/AssetScanCoverageStateFilter"
+        - $ref: "#/components/parameters/AssetScanCoverageAssetTypeFilter"
+        - $ref: "#/components/parameters/AssetScanCoverageCriticalityFilter"
+        - $ref: "#/components/parameters/AssetScanCoverageZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - name: groupBy
+          in: query
+          required: false
+          description: >-
+            Also count each group of this kind. A zone counts the assets of the zone itself, without the zones
+            under it.
+          schema:
+            $ref: "#/components/schemas/AssetScanCoverageCountGroupBy"
+        - $ref: "#/components/parameters/GroupLimit"
+      responses:
+        "200":
+          description: How many assets match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/asset-scan-coverage/{assetId}:
+    get:
+      operationId: getAssetScanCoverage
+      description: >-
+        Says when vulnerability scans last reached one asset, and what each source that scans it calls it. An
+        asset no scan ever reached answers with coverage never and no sources. An asset that does not exist,
+        lies outside the data scope of the caller, or was merged into another answers 404 (code
+        asset.not-found). Reading it is recorded.
+      tags: [vuln]
+      x-smc-permission: vuln:read
+      x-smc-read-audit:
+        targetKind: asset
+        ids: /assetId
+        zone: /zoneId
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+      responses:
+        "200":
+          description: When scans reached the asset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetScanCoverageDetail"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/finding-lapse-runs:
+    get:
+      operationId: listFindingLapseRuns
+      description: >-
+        Lists the daily looks for open findings of vulnerability scanners that no scan has confirmed for longer
+        than the platform waits, the newest first: how many each one found, how many it ended as not-confirmed,
+        and whether it is held because there were too many to end without a person saying so. The numbers are
+        of every zone together.
+      tags: [vuln]
+      x-smc-permission: vuln:admin
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+      responses:
+        "200":
+          description: One page of runs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingLapseRunList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/finding-lapse-runs/{runId}/release:
+    post:
+      operationId: releaseFindingLapseRun
+      description: >-
+        Lets a held look go on: the findings that are still not confirmed are ended, however many there are. The
+        answer comes before that is done. Who released it is recorded. Code finding-lapse-run.not-found answers
+        404 and finding-lapse-run.not-held answers 409.
+      tags: [vuln]
+      x-smc-permission: vuln:admin
+      parameters:
+        - $ref: "#/components/parameters/FindingLapseRunId"
+      responses:
+        "202":
+          description: The run, now going on
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingLapseRun"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 components:
   parameters:
     OccurredAfter:
@@ -10868,6 +11095,66 @@ components:
         items:
           type: string
           format: uuid
+    VulnerabilityFindingResolutionFilter:
+      name: resolution
+      in: query
+      required: false
+      description: >-
+        Only resolved findings that count as resolved for one of these reasons. Given once for each. An open
+        finding matches none, so the states asked for have to take in resolved.
+      schema:
+        type: array
+        maxItems: 6
+        items:
+          $ref: "#/components/schemas/VulnerabilityFindingResolution"
+    AssetScanCoverageStateFilter:
+      name: coverage
+      in: query
+      required: false
+      description: Only assets in one of these states of coverage. Given once for each.
+      schema:
+        type: array
+        maxItems: 3
+        items:
+          $ref: "#/components/schemas/AssetScanCoverageState"
+    AssetScanCoverageAssetTypeFilter:
+      name: assetType
+      in: query
+      required: false
+      description: Only assets of these types. Given once for each.
+      schema:
+        type: array
+        maxItems: 15
+        items:
+          $ref: "#/components/schemas/AssetType"
+    AssetScanCoverageCriticalityFilter:
+      name: criticality
+      in: query
+      required: false
+      description: Only assets rated one of these. Given once for each. An asset that is not rated matches none.
+      schema:
+        type: array
+        maxItems: 4
+        items:
+          $ref: "#/components/schemas/AssetCriticality"
+    AssetScanCoverageZoneIdFilter:
+      name: zoneId
+      in: query
+      required: false
+      description: Only assets of these zones. Zones under them are not included unless named too.
+      schema:
+        type: array
+        maxItems: 100
+        items:
+          type: string
+          format: uuid
+    FindingLapseRunId:
+      name: runId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     IfMatch:
       name: If-Match
       in: header
@@ -14314,7 +14601,7 @@ components:
     WidgetKind:
       description: >-
         The kinds of widget an overview may show. What each one counts is in domains/widgets.md. Most show a
-        count; compliance-rate shows a rate.
+        count; compliance-rate and scan-coverage show a rate.
       type: string
       enum:
         - assets
@@ -14346,6 +14633,9 @@ components:
         - vulnerability-findings
         - vulnerability-findings-known-exploited
         - weaknesses-known-exploited
+        - scan-coverage
+        - assets-not-scanned
+        - vulnerability-findings-lapsed
     WidgetBreakdown:
       description: What a widget may split its number by.
       type: string
@@ -14363,6 +14653,7 @@ components:
         - exception-kind
         - criticality
         - risk-level
+        - coverage
     DashboardWidgetInput:
       type: object
       additionalProperties: false
@@ -14423,6 +14714,9 @@ components:
             - vulnerability-findings
             - vulnerability-findings-known-exploited
             - weaknesses-known-exploited
+            - scan-coverage
+            - assets-not-scanned
+            - vulnerability-findings-lapsed
         breakdown:
           type: string
           x-extensible-enum:
@@ -14439,6 +14733,7 @@ components:
             - exception-kind
             - criticality
             - risk-level
+            - coverage
     Dashboard:
       type: object
       required:
@@ -22429,6 +22724,8 @@ components:
         - disposition
         - firstSeenAt
         - lastSeenAt
+        - lastConfirmedAt
+        - isStale
       properties:
         id:
           type: string
@@ -22457,9 +22754,9 @@ components:
             when a scan of the same kind looked at the asset and did not find it, fixed-by-scanner when the
             scanner said so, host-rematched when the host it was found on now fits another asset, asset-retired
             when the asset was retired, duplicate when it was folded into another finding of the same asset
-            after a merge.
+            after a merge, not-confirmed when no scan confirmed it for longer than the platform waits.
           type: string
-          x-extensible-enum: [not-seen, fixed-by-scanner, host-rematched, asset-retired, duplicate]
+          x-extensible-enum: [not-seen, fixed-by-scanner, host-rematched, asset-retired, duplicate, not-confirmed]
         severity:
           type: string
           x-extensible-enum: [critical, high, medium, low]
@@ -22494,6 +22791,17 @@ components:
           description: When a scanner last reported it, by the clock of the platform.
           type: string
           format: date-time
+        lastConfirmedAt:
+          description: >-
+            When the scan that last reported the finding ran, as its source says. A scan that could not have seen
+            it, such as one from the outside for a finding only a scan that logs in sees, does not confirm it.
+          type: string
+          format: date-time
+        isStale:
+          description: >-
+            True for an open finding no scan has confirmed within the window. It still counts; when it goes on
+            long enough the platform ends the finding as not-confirmed.
+          type: boolean
         resolvedAt:
           type: string
           format: date-time
@@ -22598,6 +22906,8 @@ components:
         - disposition
         - firstSeenAt
         - lastSeenAt
+        - lastConfirmedAt
+        - isStale
         - sources
       properties:
         id:
@@ -22622,7 +22932,7 @@ components:
           x-extensible-enum: [open, resolved]
         resolution:
           type: string
-          x-extensible-enum: [not-seen, fixed-by-scanner, host-rematched, asset-retired, duplicate]
+          x-extensible-enum: [not-seen, fixed-by-scanner, host-rematched, asset-retired, duplicate, not-confirmed]
         duplicateOfId:
           description: The finding this one was folded into. Only present when resolution is duplicate.
           type: string
@@ -22658,6 +22968,13 @@ components:
         lastSeenAt:
           type: string
           format: date-time
+        lastConfirmedAt:
+          description: When the scan that last reported the finding ran, as its source says.
+          type: string
+          format: date-time
+        isStale:
+          description: True for an open finding no scan has confirmed within the window.
+          type: boolean
         resolvedAt:
           type: string
           format: date-time
@@ -24363,6 +24680,319 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/WeaknessScoreItem"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    VulnerabilityFindingResolution:
+      description: >-
+        Why a resolved finding counts as resolved. not-confirmed is for one the platform ended because no scan
+        confirmed it for longer than it waits; a scan that finds it again opens it again.
+      type: string
+      enum: [not-seen, fixed-by-scanner, host-rematched, asset-retired, duplicate, not-confirmed]
+    AssetScanCoverageState:
+      description: >-
+        How a vulnerability scan stands to an asset. never when no scan ever reached it, recent when one did
+        within the window, stale when the last one is older than the window.
+      type: string
+      enum: [never, stale, recent]
+    ScanCoverageRateGroupBy:
+      description: What the coverage is given for. A zone stands for its own assets.
+      type: string
+      enum: [zone, asset-type, criticality]
+    ScanCoverageRateSort:
+      description: >-
+        rate puts the lowest rate first, and among equal rates the group with more assets no scan reached within
+        the window. -uncoveredCount puts the group with the most such assets first, and among equal counts the
+        lower rate.
+      type: string
+      enum: [rate, "-uncoveredCount"]
+    AssetScanCoverageCountGroupBy:
+      type: string
+      enum: [zone, asset-type, criticality, coverage]
+    ScanCoverageCounts:
+      description: >-
+        How far scans reach a set of assets in use. Every asset is in exactly one of recentCount, staleCount and
+        neverCount, so the three add up to assetCount; authenticatedCount is a part of recentCount. The coverage
+        rate is recentCount out of assetCount; there is no rate when assetCount is 0.
+      type: object
+      required: [assetCount, recentCount, authenticatedCount, staleCount, neverCount]
+      properties:
+        assetCount:
+          description: Assets in use.
+          type: integer
+          minimum: 0
+        recentCount:
+          description: Assets a scan reached within the window.
+          type: integer
+          minimum: 0
+        authenticatedCount:
+          description: Assets a scan that logged in reached within the window.
+          type: integer
+          minimum: 0
+        staleCount:
+          description: Assets a scan reached, the last time longer ago than the window.
+          type: integer
+          minimum: 0
+        neverCount:
+          description: Assets no scan ever reached.
+          type: integer
+          minimum: 0
+    ScanCoverageRate:
+      type: object
+      required: [counts, windowDays, hasAny, countedAt]
+      properties:
+        counts:
+          $ref: "#/components/schemas/ScanCoverageCounts"
+        windowDays:
+          description: How many days back a scan still counts as recent.
+          type: integer
+          minimum: 1
+        hasAny:
+          description: >-
+            False when the caller sees no asset in use at all in the zones the request asks for, whatever its
+            other conditions are.
+          type: boolean
+        countedAt:
+          description: When the numbers were worked out.
+          type: string
+          format: date-time
+        sources:
+          $ref: "#/components/schemas/CountSources"
+    ScanCoverageRateGroup:
+      type: object
+      required: [counts]
+      properties:
+        key:
+          description: >-
+            The identifier of the zone, or the code of the type or criticality. Left out for the group of assets
+            that have none.
+          type: string
+        name:
+          description: The name of the zone. Left out for a type or criticality.
+          type: string
+        counts:
+          $ref: "#/components/schemas/ScanCoverageCounts"
+    ScanCoverageRateList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped, windowDays, countedAt]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanCoverageRateGroup"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+        windowDays:
+          type: integer
+          minimum: 1
+        countedAt:
+          type: string
+          format: date-time
+    AssetScanCoverageItem:
+      description: One asset in use and when a vulnerability scan last reached it.
+      type: object
+      required: [assetId, zoneId, assetName, coverage, sourceCount]
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        assetName:
+          type: string
+        assetType:
+          type: string
+        criticality:
+          description: Left out for an asset nobody rated.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        coverage:
+          type: string
+          x-extensible-enum: [never, stale, recent]
+        lastScannedAt:
+          description: When a scan last reached the asset, as the source says. Left out when none ever did.
+          type: string
+          format: date-time
+        lastAuthenticatedScanAt:
+          description: When a scan that logged in last reached it. Left out when none ever did.
+          type: string
+          format: date-time
+        sourceCount:
+          description: How many sources have scanned the asset.
+          type: integer
+          minimum: 0
+    AssetScanCoverageList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped, windowDays]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetScanCoverageItem"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+        windowDays:
+          description: How many days back a scan still counts as recent.
+          type: integer
+          minimum: 1
+    AssetScanCoverageSource:
+      description: What one source of scan results says of the asset.
+      type: object
+      required: [dataSourceId, dataSourceName, hostKey, matchedBy, lastScannedAt, isAuthenticated]
+      properties:
+        dataSourceId:
+          type: string
+          format: uuid
+        dataSourceName:
+          type: string
+        hostKey:
+          description: What this source calls the host.
+          type: string
+        matchedBy:
+          description: What the host was matched to the asset by.
+          type: string
+          x-extensible-enum: [agent-id, serial, fqdn, hostname, address]
+        lastScannedAt:
+          description: When this source last scanned the host, as the source says.
+          type: string
+          format: date-time
+        isAuthenticated:
+          description: True when that last scan logged in to the host.
+          type: boolean
+        lastAuthenticatedScanAt:
+          description: When a scan of this source last logged in to the host. Left out when none ever did.
+          type: string
+          format: date-time
+    AssetScanCoverageDetail:
+      type: object
+      required: [assetId, zoneId, coverage, windowDays, sources]
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        coverage:
+          type: string
+          x-extensible-enum: [never, stale, recent]
+        lastScannedAt:
+          type: string
+          format: date-time
+        lastAuthenticatedScanAt:
+          type: string
+          format: date-time
+        windowDays:
+          type: integer
+          minimum: 1
+        sources:
+          description: The sources that have scanned the asset, the one that scanned it last first.
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetScanCoverageSource"
+    FindingLapseRun:
+      description: >-
+        One daily look for findings no scan has confirmed for long. Findings of a source that is itself stale
+        are left alone. While the run is held nothing is ended, and the look of each following day brings its
+        numbers up to date instead of starting another run.
+      type: object
+      required:
+        - id
+        - state
+        - lapseDays
+        - candidateCount
+        - skippedCount
+        - lapsedCount
+        - openFindingCount
+        - removedHostCount
+        - startedAt
+        - checkedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          description: >-
+            running while findings are being ended, completed when all were, held when there were too many to
+            end without a person saying so.
+          type: string
+          x-extensible-enum: [running, completed, held]
+        lapseDays:
+          description: How many days without a confirmation end a finding.
+          type: integer
+          minimum: 1
+        candidateCount:
+          description: >-
+            How many open findings had gone that long without a confirmation when last looked, not counting the
+            ones in skippedCount.
+          type: integer
+          minimum: 0
+        skippedCount:
+          description: >-
+            How many open findings had gone that long without a confirmation and were left alone when last looked
+            because a source that still reports them is itself stale. They are looked at again once the source
+            delivers or is disabled.
+          type: integer
+          minimum: 0
+        lapsedCount:
+          description: How many this run ended.
+          type: integer
+          minimum: 0
+        openFindingCount:
+          description: How many findings of vulnerability scanners were open when last looked.
+          type: integer
+          minimum: 0
+        removedHostCount:
+          description: >-
+            How many hosts that fit no asset, and that no scan reached for as long, this run took off the list
+            of unmatched hosts together with the results that waited on them.
+          type: integer
+          minimum: 0
+        maxCandidateCount:
+          description: The most findings a run ends by itself, worked out when last looked. Only for a held run.
+          type: integer
+          minimum: 0
+        startedAt:
+          type: string
+          format: date-time
+        checkedAt:
+          description: When the numbers were last brought up to date.
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        releasedBy:
+          $ref: "#/components/schemas/UserReference"
+        releasedAt:
+          type: string
+          format: date-time
+    FindingLapseRunList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FindingLapseRun"
         nextPageToken:
           type: string
         totalSize:
