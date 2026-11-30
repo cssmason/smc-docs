@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every measurement from scratch and keeps what each prints in results/. About two hours and fifty minutes on the machine in the report.
+# Runs every measurement from scratch and keeps what each prints in results/. About three hours on the machine in the report.
 # Needs: PostgreSQL 18 with pg_bigm, a superuser "postgres" reachable over the local socket, and a scratch database (see lib.sh).
 set -euo pipefail
 cd "$(dirname "$0")"; . ./lib.sh; mkdir -p results gen
