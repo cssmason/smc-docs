@@ -408,6 +408,8 @@
 
 FEAT-0028 的草稿請這裡多做三件事：連接器多五個可以對應的欄位（兩版評分的分數和向量、有沒有攻擊程式），寫入的一側把它們存成掃描器的情資來源紀錄；建弱點的時候照編號查已經有的情資；`vuln.pub_weakness` 多七個情資的欄位。弱點上情資的欄位也是那一份加的。驗它們的是 AC-0028-12、AC-0028-13、AC-0028-22、AC-0028-36。
 
+FEAT-0029 的草稿請這裡多做兩件事：登記的回應帶回 `severity` 時，`vuln.finding_detail` 的 `severity_rank` 用它、`severity_source` 是 `scored`；新的訂閱者 `vuln.finding-severity` 訂 `smc.core.finding-severity-changed`，把自己那一列對齊。在那一份的票 02 做，驗它的是 AC-0029-22。這一份的測試關著分數跑（部署的設定 `smc.scoring.enabled`）：它們驗的是沒有分數時的樣子。
+
 ### 平台要先做的事
 
 1. `vuln` 的骨架已經有（`domains/modules.md`）：資料庫帳號、schema、`package-info.java`。它用到 `core` 公開的型別，pom 已經宣告。

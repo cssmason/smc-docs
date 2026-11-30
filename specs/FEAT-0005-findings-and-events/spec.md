@@ -129,6 +129,7 @@ MODEL-Q12（例外和任務要不要有給人講的編號）由例外和任務�
 
 - 一種發現只有產生它的模組登記得了、解決得了。資料庫的函數認不出是誰在呼叫，所以每一種發現一組入口，只授權給那個模組的帳號：`vuln` 登記不了 `compliance` 的發現。
 - 登記的入口寫不到 `severity`、`disposition`、`disposition_ref`：新的發現 `severity` 是空的、`disposition` 是 `none`。寫這三欄的入口各自跟著計分（MVP-7）和例外（MVP-6）的規格加，只授權給 `scoring` 和 `exception`。FEAT-0022 的草稿加了例外的那一個，並請這裡多三件事：`core.finding` 多一欄 `rate_effect`（被例外蓋住時，它在「計入例外的合規率」裡當作合格、不算，還是仍然不合格），`core.pub_finding` 一起給；處置變了發 `smc.core.finding-disposition-changed`；公開的型別多一個介面（暫名 `FindingAccessSource`），讓 `workflow` 替「任務上看得到的發現」作保。驗它們的是 AC-0022-20、AC-0022-50、AC-0022-51。
+- FEAT-0029 的草稿加了計分的那一段，做法和上面寫的「一個寫 `severity` 的入口」不一樣（量過，見那一份〈嚴重度怎麼到每一筆發現〉）：`core` 多一張表 `core.subject_severity`，替每個依據記「它的發現是哪一級」，只有 `scoring` 寫得到；登記的入口照它填 `severity`、回應多回 `severity`，所以 AC-0005-21 的「登記之後 `severity` 是空的」改成「依據沒有列、種類也沒有預設時是空的」；三個只給 `scoring` 的入口（存依據的嚴重度、照依據對齊、照識別碼整張走）；存著的嚴重度變了發 `smc.core.finding-severity-changed`；`core.finding` 建表時頁面填到 85%。這些在 FEAT-0029 的票 02 做，驗它們的是 AC-0029-13 到 AC-0029-21。
 - 人不能直接改發現的狀態（MODEL-Q04）：這份規格沒有任何改發現的 HTTP 操作。
 - 登記和解決不寫稽核紀錄。它們是評估或匯入的結果，一批記一筆（AUDIT-Q14），由產生的元件在自己的規格裡寫。
 
