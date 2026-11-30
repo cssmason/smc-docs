@@ -275,7 +275,7 @@ FEAT-0022 做完，例外可以申請、可以核准，核准之後蓋住的發�
 
 1. **FEAT-0022**：`listExceptionRequests` 的條件搬成共用的參數（契約在這個 PR 改了）；`exception.coverage` 那個訂閱者不用改，「照哪一張」那一段要能被結束的四條路呼叫。
 2. **FEAT-0010**：`MetricSource` 多一個實作（`exception`）；小工具四種、分類一種；資安人員的預設多一格。
-3. **第三份**：例外結束時發的 `smc.core.finding-disposition-changed` 就是它要接的；這一份沒有替任務做任何事。
+3. **第三份**（FEAT-0024 的草稿）：例外結束時發的 `smc.core.finding-disposition-changed` 就是它要接的；這一份沒有替任務做任何事。
 
 ### 平台要先做的事
 

@@ -7,7 +7,7 @@
 | 里程碑 | MVP-3 |
 | 涵蓋的功能 | REM-01、REM-02、REM-03 |
 | 狀態 | 草稿 |
-| 規格 | `specs/FEAT-0009-tasks/spec.md` 是草稿，做 MVP-3 的那一半（手動開的任務、指派、期限、處理的人回報：TASK-C01 到 C09）：擋住規格的題目先照建議寫，題目定了才算數。由發現開任務和分組（TASK-C10 到 C13）在 `specs/FEAT-0016-tasks-from-findings/spec.md`，也是草稿：TASK-Q03、Q04、Q05、Q08 到 Q10 先照建議寫，另外多了 TASK-Q16 到 Q20 |
+| 規格 | `specs/FEAT-0009-tasks/spec.md` 是草稿，做 MVP-3 的那一半（手動開的任務、指派、期限、處理的人回報：TASK-C01 到 C09）：擋住規格的題目先照建議寫，題目定了才算數。由發現開任務和分組（TASK-C10 到 C13）在 `specs/FEAT-0016-tasks-from-findings/spec.md`，也是草稿：TASK-Q03、Q04、Q05、Q08 到 Q10 先照建議寫，另外多了 TASK-Q16 到 Q20。例外生效和結束之後任務怎麼跟著動（TASK-Q12）在 `specs/FEAT-0024-after-exceptions/spec.md`，草稿 |
 | 關鍵字 | 任務、指派、期限、逾期 |
 
 發現只說「這裡有問題」。任務回答的是後面三件事：誰去處理、什麼時候要好、現在做到哪裡。這個元件把發現依規則派給負責的群組，把同一件事合成一張任務，依嚴重度和區域算出期限，並且讓逾期的看得出來。
