@@ -16,10 +16,10 @@
 | `vuln` | 發現的匯入與正規化、弱點情資 | EXP | 有骨架 | core | |
 | `ctem` | 有毒組合與曝險訊號、外部攻擊面、曝險驗證 | EXP | 有骨架 | vuln、core | P2 起才有功能 |
 | `graph` | 資產關係圖、攻擊路徑、阻塞點（read model） | AST、EXP | 有骨架 | vuln、core | P2 起才有功能 |
-| `scoring` | 風險評分：發現、資產、群組三層 | SCR | 有骨架 | ctem（已定）、vuln、core、exception | 計算放在 `smc-scoring-engine`；例外的效果由 `exception` 提供 |
+| `scoring` | 風險評分：發現、資產、群組三層 | SCR | 有骨架 | ctem（已定）、vuln、core、exception | 計算放在 `smc-scoring-engine`；例外的效果由 `exception` 提供：FEAT-0031 的草稿讓它跟著處置寫在 `core` 的發現上，`scoring` 讀 `core.pub_finding`，不直接讀 `exception` |
 | `compliance` | 控制項、框架對應、黃金規則的評估 | GRC | 有骨架 | core | |
 | `connectivity` | 區域矩陣、設備規則的比對與分析 | NET | 有骨架 | core、compliance | |
-| `exception` | 資安例外：申請、簽核、到期 | EXC | 有骨架 | vuln、compliance、connectivity | FEAT-0022 的草稿用到的是 `core` 和 `connectivity`（一對區域的例外要讀違規的位置）。`compliance` 不能反過來讀 `exception`：例外的效果寫在 `core` 的發現上 |
+| `exception` | 資安例外：申請、簽核、到期 | EXC | 有骨架 | vuln、compliance、connectivity | FEAT-0022 的草稿用到的是 `core` 和 `connectivity`（一對區域的例外要讀違規的位置）。FEAT-0031 的草稿起用到 `vuln`：讀 `vuln.pub_weakness`（弱點是不是已知被利用）、訂 `smc.vuln.weakness-intel-changed`。`compliance` 不能反過來讀 `exception`：例外的效果寫在 `core` 的發現上 |
 | `workflow` | 任務、指派、期限、工單整合、自動化規則 | REM、PLT | 有骨架 | vuln、compliance、exception | |
 | `report` | 儀表板、趨勢、合規報表 | RPT | 契約先用 | 全部 | 只讀，讀快照與事件。骨架由 FEAT-0010〈平台要先做的事〉建 |
 | `notification` | 期限政策、通知規則、寄送 | NTF | 只定名 | core、workflow、exception | 2026-11-16 從 `workflow` 分出來 |

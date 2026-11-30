@@ -10,7 +10,7 @@
 | `smc.core.finding-reopened` | `finding` | 已解決的發現又被登記 | 和 `finding-opened` 一樣 | FEAT-0005（草稿） |
 | `smc.core.finding-changed` | `finding` | 標題、區域、資產、依據或來源給的嚴重度變了 | 和 `finding-opened` 一樣。標題不在裡面，要用就讀 `core.pub_finding` | FEAT-0005（草稿） |
 | `smc.core.finding-resolved` | `finding` | 標成已解決 | `kind`、`zoneId` | FEAT-0005（草稿） |
-| `smc.core.finding-disposition-changed` | `finding` | 處置變了：開始有生效中的例外蓋著、換成照另一張例外算、或不再被蓋著 | `kind`、`zoneId`、`disposition`、`dispositionRef`、`rateEffect`（沒有被蓋著時後兩個是空的） | FEAT-0022（草稿） |
+| `smc.core.finding-disposition-changed` | `finding` | 處置變了：開始有生效中的例外蓋著、換成照另一張例外算、或不再被蓋著 | `kind`、`zoneId`、`disposition`、`dispositionRef`、`rateEffect`、`scoreEffect`（沒有被蓋著時後三個是空的；被降噪時後兩個是空的）。對分數的效果變了、照的還是同一張時也發 | FEAT-0022（草稿）；`scoreEffect` 從 FEAT-0031（草稿） |
 | `smc.core.finding-severity-changed` | `finding` | 一筆已經登記的發現，`severity` 變了：它的依據換了嚴重度，或它原本沒有、現在有了。剛登記的發現一建就帶著嚴重度，不另外發這一個 | `kind`、`zoneId`、`severity`、`previousSeverity`（之前顯示的那一級：原本的 `severity`，沒有的話是來源給的） | FEAT-0029（草稿） |
 | `smc.core.asset-created` | `asset` | 多了一台資產：來源第一次說到它，或有人手動新增 | `zoneId`、`assetType`、`lifecycle` | FEAT-0007（草稿） |
 | `smc.core.asset-changed` | `asset` | 名稱、類型、作業系統、廠牌型號或負責單位變了 | `zoneId`、`assetType`、`osFamily`。名稱不在裡面，要用就讀 `core.pub_asset` | FEAT-0007（草稿） |

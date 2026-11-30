@@ -7151,10 +7151,10 @@ paths:
       operationId: listExceptionRequests
       description: >-
         Lists the exception requests the caller may see: those of a zone in their data scope, those they made
-        themselves, and those for a whole control. The drafts of somebody else are never listed. Unless sort asks
-        otherwise, requests that wait for a decision come first, the one whose open step waits longest on top; then
-        the rest, the newest first. Code exception-request.query-invalid answers 422 when only one of subjectKind and
-        subjectId is given. Reading the list is recorded.
+        themselves, and those for a whole control or a whole weakness. The drafts of somebody else are never listed.
+        Unless sort asks otherwise, requests that wait for a decision come first, the one whose open step waits
+        longest on top; then the rest, the newest first. Code exception-request.query-invalid answers 422 when only
+        one of subjectKind and subjectId is given. Reading the list is recorded.
       tags: [exception]
       x-smc-permission: exception:read
       x-smc-read-audit:
@@ -7409,8 +7409,10 @@ paths:
         takes effect: the findings it covers are marked as excepted, until the day it runs to. That day is the day
         asked for, or the last day the policy allows counted from today when that comes first and going beyond was not
         asked for and approved. The caller must have the zone of the request in their data scope, for a request for a
-        whole control every zone, and be in the group of the step when it names one; they must not be the requester
-        and must not have decided an earlier step of this submission. Codes exception-request.approver-is-requester,
+        whole control or a whole weakness every zone, and be in the group of the step when it names one; they must not
+        be the requester and must not have decided an earlier step of this submission. With the disposition, each
+        finding is given what the kind of the exception does to the compliance rate and to the score of its asset.
+        Codes exception-request.approver-is-requester,
         exception-request.decided-earlier-step, exception-request.not-in-step-group and
         exception-request.zone-scope-required answer 403; exception-request.not-pending answers 409. Code
         exception-request.until-passed answers 409 when the day asked for is not after today.
@@ -7878,7 +7880,8 @@ paths:
           required: false
           description: >-
             Also count each group of this kind. A zone counts the requests that belong to the zone itself, without
-            the zones under it; requests for a whole control belong to no zone and form a group of their own.
+            the zones under it; requests for a whole control or a whole weakness belong to no zone and form a group
+            of their own.
           schema:
             $ref: "#/components/schemas/ExceptionRequestCountGroupBy"
         - $ref: "#/components/parameters/GroupLimit"
@@ -7901,9 +7904,9 @@ paths:
       description: >-
         Ends an exception that is in effect before its day, with the reason. The findings it covers are no longer
         marked as excepted by it; those still there count again as before. The caller must have the zone of the
-        request in their data scope, for a request for a whole control every zone; they need not be an approver of its
-        steps, and may be the requester. Code exception-request.zone-scope-required answers 403,
-        exception-request.not-active 409.
+        request in their data scope, for a request for a whole control or a whole weakness every zone; they need not
+        be an approver of its steps, and may be the requester. Code exception-request.zone-scope-required answers
+        403, exception-request.not-active 409.
       tags: [exception]
       x-smc-permission: exception:approve
       parameters:
@@ -8033,7 +8036,8 @@ paths:
       description: >-
         Makes a mute rule for one zone and the zones under it. The zone must be in the data scope of the caller.
         Nobody approves a mute rule; instead it must give a reason and a day it runs out, at most a year ahead, and it
-        never covers findings of the highest severity. It starts to cover findings shortly after, in the background.
+        never covers findings of the highest severity, nor findings of a weakness known to be exploited. It starts to
+        cover findings shortly after, in the background.
         Code mute-rule.content-invalid answers 422 with an entry in errors for each part that does not hold.
       tags: [exception]
       x-smc-permission: exception:write
@@ -8201,9 +8205,9 @@ paths:
       operationId: previewMuteRule
       description: >-
         GET with body payload - no resources created. Says what a rule with this content would cover now: how many
-        findings, how many of each severity, how many meet the condition but are too severe to be covered, and the
-        first of them. Checked as for createMuteRule; code mute-rule.content-invalid answers 422. Reading the findings
-        it gives is recorded.
+        findings, how many of each severity, how many meet the condition but are too severe to be covered or are of
+        a weakness known to be exploited, and the first of them. Checked as for createMuteRule; code
+        mute-rule.content-invalid answers 422. Reading the findings it gives is recorded.
       tags: [exception]
       x-smc-permission: exception:write
       x-smc-read-audit:
@@ -8815,7 +8819,9 @@ paths:
       operationId: getFindingScore
       description: >-
         Gives the score of one finding and how it comes about: every factor with the value it follows from and
-        the points it adds, the rules that changed the severity, and the factors no source gave a value for.
+        the points it adds, the rules that changed the severity, and the factors no source gave a value for. An
+        exception or a mute rule changes neither; the answer says what covers the finding and what it counts as
+        in the score of its asset.
         Only an open finding the platform has given its severity has a score. Code finding-score.not-found
         answers 404 for a finding that does not exist, lies outside the data scope of the caller, is resolved,
         or was registered a moment ago and is not scored yet. Reading it is recorded.
@@ -8845,8 +8851,9 @@ paths:
       operationId: lookupFindingScores
       description: >-
         GET with body payload - no resources created. Gives the score and the severity of up to 100 findings
-        by their identifiers, for a list that shows scores beside its rows. A finding that has no score, as
-        getFindingScore tells, is left out of the answer. Reading it is recorded.
+        by their identifiers, and what each counts as in the score of its asset, for a list that shows scores
+        beside its rows. A finding that has no score, as getFindingScore tells, is left out of the answer. Reading
+        it is recorded.
       tags: [scoring]
       x-smc-permission: scoring:read
       x-smc-read-audit:
@@ -8930,7 +8937,7 @@ paths:
       operationId: listAssetScores
       description: >-
         Lists the assets in the data scope of the caller that have a score, the highest score first, one page
-        at a time. An asset has a score while it has an open finding. Reading the list is recorded.
+        at a time. An asset has a score while it has an open finding that counts. Reading the list is recorded.
       tags: [scoring]
       x-smc-permission: scoring:read
       x-smc-read-audit:
@@ -9000,11 +9007,13 @@ paths:
     get:
       operationId: getAssetScore
       description: >-
-        Gives the score of one asset and how it comes about: the finding with the highest score, what the
-        other findings add, the factors of its criticality and of its zone, and what the score would be with
-        each of its worst findings fixed. Worked out from the findings as they are when asked. Code
-        asset-score.not-found answers 404 for an asset that does not exist, lies outside the data scope of the
-        caller, is retired or merged, or has no open finding with a score. Reading it is recorded.
+        Gives the score of one asset and how it comes about: the finding that counts highest, what the other
+        findings add, the factors of its criticality and of its zone, and what the score would be with each of
+        its worst findings fixed. A finding an exception marks as a false positive does not count; one under a
+        compensating control counts by its residual risk; every other finding, muted ones too, counts by its own
+        score. Worked out from the findings as they are when asked. Code asset-score.not-found answers 404 for
+        an asset that does not exist, lies outside the data scope of the caller, is retired or merged, or has no
+        open finding that counts. Reading it is recorded.
       tags: [scoring]
       x-smc-permission: scoring:read
       x-smc-read-audit:
@@ -19946,19 +19955,23 @@ components:
       type: string
       enum: [compensating, risk-accepted, maintenance, no-fix, false-positive]
     ExceptionSubjectKind:
-      description: What rule an exception is from. control, a control of the rule library. zone-matrix, the zone matrix.
+      description: >-
+        What an exception is from. control, a control of the rule library. zone-matrix, the zone matrix. weakness,
+        a weakness that scanners report.
       type: string
-      enum: [control, zone-matrix]
+      enum: [control, zone-matrix, weakness]
     ExceptionScopeKind:
       description: >-
-        What a request covers of its subject. finding, the findings listed. asset, the findings the control
-        has on the assets listed. zone, every finding of the control in one zone and the zones under it.
-        zone-pair, every violation of the matrix whose traffic comes from one place and goes to another.
-        control, every finding of the control. A control takes finding, asset, zone and control; the zone
-        matrix takes finding and zone-pair. The first two name what is covered; the other three are conditions
-        that findings may come to meet later.
+        What a request covers of its subject. finding, the findings listed. asset, the findings the control or
+        the weakness has on the assets listed. zone, every finding of the control or the weakness in one zone and
+        the zones under it. zone-pair, every violation of the matrix whose traffic comes from one place and goes
+        to another. control, every finding of the control. weakness, every finding of the weakness. A control
+        takes finding, asset, zone and control; a weakness takes finding, asset, zone and weakness; the zone
+        matrix takes finding and zone-pair. The first two name what is covered; the other four are conditions
+        that findings may come to meet later. A weakness may come to have another finding on an asset that was
+        named, at another port or path; that finding is covered as well.
       type: string
-      enum: [finding, asset, zone, zone-pair, control]
+      enum: [finding, asset, zone, zone-pair, control, weakness]
     ExceptionResidualRisk:
       description: How much risk is left with the exception in effect, as the requester states and the approver accepts.
       type: string
@@ -19986,13 +19999,13 @@ components:
         kind:
           $ref: "#/components/schemas/ExceptionSubjectKind"
         id:
-          description: The control, or the zone matrix.
+          description: The control, the zone matrix or the weakness.
           type: string
           format: uuid
     ExceptionScopeInput:
       description: >-
         What the request covers. findingIds goes with finding, assetIds with asset, zoneId with zone, source
-        and destination with zone-pair, which may add services; control takes none of them.
+        and destination with zone-pair, which may add services; control and weakness take none of them.
       type: object
       additionalProperties: false
       required: [kind]
@@ -20121,7 +20134,7 @@ components:
       properties:
         kind:
           type: string
-          x-extensible-enum: [control, zone-matrix]
+          x-extensible-enum: [control, zone-matrix, weakness]
         id:
           type: string
           format: uuid
@@ -20135,7 +20148,7 @@ components:
       properties:
         kind:
           type: string
-          x-extensible-enum: [finding, asset, zone, zone-pair, control]
+          x-extensible-enum: [finding, asset, zone, zone-pair, control, weakness]
         isConditional:
           description: True when the scope is a condition findings may come to meet later.
           type: boolean
@@ -20287,11 +20300,11 @@ components:
           $ref: "#/components/schemas/ExceptionSubject"
         scopeKind:
           type: string
-          x-extensible-enum: [finding, asset, zone, zone-pair, control]
+          x-extensible-enum: [finding, asset, zone, zone-pair, control, weakness]
         isConditional:
           type: boolean
         zoneId:
-          description: The zone the request belongs to. Absent for a request for a whole control.
+          description: The zone the request belongs to. Absent for a request for a whole control or a whole weakness.
           type: string
           format: uuid
         severity:
@@ -20610,7 +20623,7 @@ components:
         - blockers
       properties:
         zoneId:
-          description: The zone the request would belong to. Absent for a whole control.
+          description: The zone the request would belong to. Absent for a whole control or a whole weakness.
           type: string
           format: uuid
         coveredCount:
@@ -20691,7 +20704,10 @@ components:
           type: string
           x-extensible-enum: [compliant, excluded, none]
         scoreEffect:
-          description: excluded is left out of the score, residual counts by the risk left, none counts as before.
+          description: >-
+            What a finding under an exception of this kind is in the score of its asset. excluded is left out,
+            residual counts by the residual risk the request states, none counts as before. The score and the
+            severity of the finding itself stay what they are.
           type: string
           x-extensible-enum: [excluded, residual, none]
     ExceptionKindList:
@@ -20866,7 +20882,9 @@ components:
       type: string
       enum: [active, disabled, expired]
     MuteRuleMaxSeverity:
-      description: The highest severity a rule covers. The highest severity there is cannot be muted.
+      description: >-
+        The highest severity a rule covers. The highest severity there is cannot be muted, and neither can a finding
+        of a weakness known to be exploited, whatever its severity.
       type: string
       enum: [high, medium, low]
     MuteRuleConditionInput:
@@ -21119,7 +21137,14 @@ components:
           type: boolean
     MuteRulePreview:
       type: object
-      required: [matchCount, isMatchCountCapped, severityCounts, tooSevereCount, exceptedCount, findings]
+      required:
+        - matchCount
+        - isMatchCountCapped
+        - severityCounts
+        - tooSevereCount
+        - knownExploitedCount
+        - exceptedCount
+        - findings
       properties:
         matchCount:
           description: How many findings that are still there the rule would cover now. Counted up to 10000.
@@ -21145,6 +21170,12 @@ components:
           description: >-
             How many findings meet every other part of the condition but are of the highest severity, which no
             rule covers.
+          type: integer
+          minimum: 0
+        knownExploitedCount:
+          description: >-
+            How many findings meet the condition and are not of the highest severity, but are of a weakness known
+            to be exploited, which no rule covers either.
           type: integer
           minimum: 0
         exceptedCount:
@@ -22202,7 +22233,14 @@ components:
         What a formula says. Every number here is a setting of the formula; which inputs there are is fixed by
         the platform.
       type: object
-      required: [vulnerability, definedSeverityScores, thresholds, knownExploitedFloor, downgradeMargin, asset]
+      required:
+        - vulnerability
+        - definedSeverityScores
+        - thresholds
+        - knownExploitedFloor
+        - downgradeMargin
+        - residualRiskScores
+        - asset
       properties:
         vulnerability:
           description: How the score of a vulnerability finding is put together, out of 100.
@@ -22251,6 +22289,19 @@ components:
             goes up as soon as the score reaches the next level.
           type: integer
           minimum: 0
+        residualRiskScores:
+          description: >-
+            What a finding under a compensating control counts as in the score of its asset, by the residual risk
+            the exception states. It never counts as more than its own score.
+          type: object
+          required: [high, medium, low]
+          properties:
+            high:
+              type: integer
+            medium:
+              type: integer
+            low:
+              type: integer
         asset:
           description: >-
             How the score of an asset follows from its open findings, its criticality and its zone. Its risk
@@ -22361,6 +22412,8 @@ components:
         - formulaNumber
         - factors
         - missingInputs
+        - disposition
+        - isCounted
       properties:
         findingId:
           type: string
@@ -22430,9 +22483,57 @@ components:
           items:
             type: string
             x-extensible-enum: [severity-rating, exploitation-probability, exploit-available]
+        disposition:
+          description: >-
+            What covers the finding now. excepted, an exception in effect. muted, a mute rule and no exception.
+            none, neither. The score and the severity above are the same in all three; an exception may change what
+            the finding counts as in the score of its asset.
+          type: string
+          x-extensible-enum: [none, excepted, muted]
+        exceptionRequestId:
+          description: The exception the finding follows. Only when disposition is excepted.
+          type: string
+          format: uuid
+        scoreEffect:
+          description: >-
+            What that exception does. excluded, the finding is left out of the score of its asset. residual, it
+            counts by the residual risk. none, it counts as before. Only when disposition is excepted.
+          type: string
+          x-extensible-enum: [excluded, residual, none]
+        residualRisk:
+          description: The residual risk the finding counts by. Only when scoreEffect is residual.
+          type: string
+          x-extensible-enum: [high, medium, low]
+        muteRuleId:
+          description: The mute rule that covers the finding. Only when disposition is muted.
+          type: string
+          format: uuid
+        isCounted:
+          description: False when the finding is in the score of no asset. notCountedReason says why.
+          type: boolean
+        notCountedReason:
+          description: >-
+            Only when isCounted is false. false-positive, an exception leaves the finding out. other-zone, the
+            finding is filed under a zone other than the one of its asset, as a violation of the zone matrix
+            often is, and the score of an asset follows only from the findings of its own zone.
+          type: string
+          x-extensible-enum: [false-positive, other-zone]
+        countedScore:
+          description: >-
+            What the finding counts as in the score of its asset. Its own score, or the score the formula gives
+            the residual risk when that is lower. Left out when the finding is not counted.
+          type: integer
+          minimum: 0
+          maximum: 100
+        countedSeverity:
+          description: >-
+            The severity the finding counts with there. Its own, or the residual risk when that is less severe.
+            Left out when the finding is not counted.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
     FindingScoreSummary:
       type: object
-      required: [findingId, zoneId, score, severity]
+      required: [findingId, zoneId, score, severity, isCounted]
       properties:
         findingId:
           type: string
@@ -22447,6 +22548,14 @@ components:
         severity:
           type: string
           x-extensible-enum: [critical, high, medium, low]
+        isCounted:
+          description: False when the finding is in the score of no asset, as getFindingScore tells.
+          type: boolean
+        countedScore:
+          description: What the finding counts as there, as getFindingScore tells. Left out when it is not counted.
+          type: integer
+          minimum: 0
+          maximum: 100
     FindingScoreLookupRequest:
       type: object
       additionalProperties: false
@@ -22697,16 +22806,16 @@ components:
           description: True for an asset in no zone, whose score counts it as facing the internet.
           type: boolean
         topFindingScore:
-          description: The highest score among the open findings of the asset.
+          description: The highest score an open finding of the asset counts as.
           type: integer
           minimum: 0
           maximum: 100
         highFindingCount:
-          description: How many of its open findings are high or critical.
+          description: How many of its open findings count as high or critical.
           type: integer
           minimum: 0
         openFindingCount:
-          description: How many open findings the score follows from.
+          description: How many open findings count in the score. False positives under an exception do not.
           type: integer
           minimum: 1
         computedAt:
@@ -22730,9 +22839,11 @@ components:
         isTotalSizeCapped:
           type: boolean
     AssetScoreFinding:
-      description: One open finding of an asset, as far as the score of the asset needs it.
+      description: >-
+        One open finding of an asset that counts in its score. score and severity are those of the finding itself;
+        countedScore and countedSeverity are what the score of the asset is worked out from.
       type: object
-      required: [findingId, findingKind, score, severity]
+      required: [findingId, findingKind, score, severity, countedScore, countedSeverity, disposition]
       properties:
         findingId:
           type: string
@@ -22751,6 +22862,31 @@ components:
         severity:
           type: string
           x-extensible-enum: [critical, high, medium, low]
+        countedScore:
+          description: The same as score, or the score of the residual risk when a compensating control makes it lower.
+          type: integer
+          minimum: 0
+          maximum: 100
+        countedSeverity:
+          description: The same as severity, or the residual risk when that is less severe.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        disposition:
+          description: A finding left out as a false positive never appears here. A muted finding counts as any other.
+          type: string
+          x-extensible-enum: [none, excepted, muted]
+        exceptionRequestId:
+          description: Only when disposition is excepted.
+          type: string
+          format: uuid
+        residualRisk:
+          description: Only when the finding counts by the residual risk of a compensating control.
+          type: string
+          x-extensible-enum: [high, medium, low]
+        muteRuleId:
+          description: Only when disposition is muted.
+          type: string
+          format: uuid
     AssetScoreWhatIf:
       description: What the score of the asset would be with one of its worst findings fixed.
       type: object
@@ -22780,6 +22916,9 @@ components:
         - otherHighFindingCount
         - otherFindingPoints
         - openFindingCount
+        - excludedFindingCount
+        - adjustedFindingCount
+        - mutedFindingCount
         - criticalityFactor
         - isCriticalityAssumed
         - exposureFactor
@@ -22804,15 +22943,15 @@ components:
           x-extensible-enum: [critical, high, medium, low]
         base:
           description: >-
-            The score of the finding with the highest score plus the points of the other findings, at most
-            100. What the score would be on a critical asset in a zone that faces the internet.
+            What the finding that counts highest counts as, plus the points of the other findings, at most 100.
+            What the score would be on a critical asset in a zone that faces the internet.
           type: integer
           minimum: 0
           maximum: 100
         topFinding:
           $ref: "#/components/schemas/AssetScoreFinding"
         otherHighFindingCount:
-          description: How many open findings besides topFinding are high or critical.
+          description: How many open findings besides topFinding count as high or critical.
           type: integer
           minimum: 0
         otherFindingPoints:
@@ -22820,8 +22959,21 @@ components:
           type: integer
           minimum: 0
         openFindingCount:
+          description: How many open findings count. Those left out as false positives are not among them.
           type: integer
           minimum: 1
+        excludedFindingCount:
+          description: How many open findings an exception leaves out as false positives.
+          type: integer
+          minimum: 0
+        adjustedFindingCount:
+          description: How many of the findings that count do so by the residual risk of a compensating control.
+          type: integer
+          minimum: 0
+        mutedFindingCount:
+          description: How many of the findings that count are muted. A mute rule changes nothing in the score.
+          type: integer
+          minimum: 0
         criticality:
           description: Left out for an asset that is not rated.
           type: string
@@ -22855,8 +23007,8 @@ components:
             x-extensible-enum: [criticality, zone]
         whatIf:
           description: >-
-            The open findings with the highest scores, the highest first, as many as the formula says, each
-            with the score the asset would have without it.
+            The findings that count highest, the highest first, as many as the formula says, each with the score
+            the asset would have without it.
           type: array
           maxItems: 20
           items:
