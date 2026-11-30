@@ -3,7 +3,7 @@
 總覽上能放的小工具都在這裡：每一種算什麼、點下去是哪一張清單。小工具只有這一份清單；`scripts/check.sh` 拿它和契約比對，前端和後端的測試照它寫。
 
 - **讀者。** 做總覽的人（前端照它送請求、連到清單；後端照它存每天的快照）、想知道「這個數字怎麼算」的人、要加一種小工具的人。
-- **資料範圍。** MVP-3 的十二種，跟著 FEAT-0010 的草稿進來；合規的三種（DASH-C13），跟著 FEAT-0015 的草稿進來；「還沒有任務的發現」一種，跟著 FEAT-0016 的草稿進來。區域矩陣的兩種（違規、判斷不了的規則），跟著 FEAT-0021 的草稿進來。例外的四種，跟著 FEAT-0023 的草稿進來。都還沒核定。違規、例外、弱點的小工具由各自的里程碑加（元件頁 `report/dashboard.md` 的 DASH-C14 到 DASH-C16）。
+- **資料範圍。** MVP-3 的十二種，跟著 FEAT-0010 的草稿進來；合規的三種（DASH-C13），跟著 FEAT-0015 的草稿進來；「還沒有任務的發現」一種，跟著 FEAT-0016 的草稿進來。區域矩陣的兩種（違規、判斷不了的規則），跟著 FEAT-0021 的草稿進來。例外的四種，跟著 FEAT-0023 的草稿進來。「被降噪的發現」一種，跟著 FEAT-0025 的草稿進來。都還沒核定。違規、例外、弱點的小工具由各自的里程碑加（元件頁 `report/dashboard.md` 的 DASH-C14 到 DASH-C16）。
 
 ## 一種小工具是什麼
 
@@ -40,13 +40,14 @@
 | `my-tasks-overdue` | 我的群組逾期的任務 | `countTasks` | `isAssignedToMyGroups=true`、`isOverdue=true` | `priority` | 是 | 否 | |
 | `evaluation-results-failing` | 不合格的結果 | `countEvaluationResults` | `outcome=fail`、`isObserved=false` | `severity`、`zone`、`rule-type`、`control` | 是 | 是 | 快照帶嚴重度和規則類型 |
 | `evaluation-results-unevaluated` | 評估不了的結果 | `countEvaluationResults` | `outcome=error`、`isObserved=false` | `error-reason`、`zone` | 是 | 是 | 快照帶原因 |
-| `findings-without-task` | 還沒有任務的發現 | `countTrackedFindings` | `hasTask=false`、`isExcepted=false` | `severity`、`zone` | 是 | 是 | 快照帶嚴重度 |
+| `findings-without-task` | 還沒有任務的發現 | `countTrackedFindings` | `hasTask=false`、`isExcepted=false`、`isMuted=false` | `severity`、`zone` | 是 | 是 | 快照帶嚴重度 |
 | `matrix-violations` | 區域矩陣的違規 | `countMatrixViolations` | | `zone` | 是 | 是 | |
 | `rules-undetermined` | 判斷不了的規則 | `countRuleComparisons` | `outcome=undetermined` | `zone` | 是 | 是 | |
 | `exceptions-active` | 生效中的例外 | `countExceptionRequests` | `state=active` | `exception-kind`、`severity`、`zone` | 是 | 是 | 快照帶類型和嚴重度。對整條控制項的例外沒有區域：快照存在區域是空的那一列；帶了環境範圍時不算它們 |
 | `exceptions-expiring` | 快到期的例外 | `countExceptionRequests` | `state=active`、`isExpiringSoon=true` | `exception-kind`、`zone` | 是 | 是 | 同上 |
 | `exceptions-pending` | 等核准的例外 | `countExceptionRequests` | `state=pending` | `severity`、`zone` | 是 | 是 | 快照帶嚴重度 |
 | `my-exceptions-awaiting` | 等我審核的例外 | `countExceptionRequests` | `isAwaitingMe=true` | `severity` | 是 | 否 | 有 `exception:approve` 的人才看得到這一種 |
+| `findings-muted` | 被降噪的發現 | `countTrackedFindings` | `isMuted=true` | `severity`、`zone` | 是 | 是 | 快照帶嚴重度 |
 
 ## 比率的清單
 
@@ -76,13 +77,14 @@
 | `my-tasks-overdue` | 派給我所在的群組，而且逾期 | 同「逾期的任務」 | 數的那一刻 |
 | `evaluation-results-failing` | 不合格的評估結果：一台設備對一條適用的控制項一筆，控制項是正式的。有例外蓋著的也在裡面：結果還是不合格，要分開看用清單的 `isExcepted` | 只觀察的控制項的不合格；評估不了的 | 送設定的來源裡，最久沒更新的那一個最後一次成功的時間；有來源過期時標出來。設定一進來就評，結果和設定一樣新 |
 | `evaluation-results-unevaluated` | 評估不了的評估結果：平台沒有定義、設定讀不出來、控制項沒有這個平台的檢查、少了參數、設定太舊；控制項是正式的 | 完全沒有收到設定的設備：它沒有結果，這裡數不到 | 同上 |
-| `findings-without-task` | 還在、而且不在任何一張還沒結束的任務裡的發現：自己資料範圍內的區域的 | 已經解決的；已經在任務裡的。只觀察的控制項的不合格不登記發現，所以不在裡面；有生效中的例外蓋著的（它們在例外那一邊，FEAT-0024） | 數的那一刻。發現靠事件進到任務這一邊，通常慢幾秒 |
+| `findings-without-task` | 還在、而且不在任何一張還沒結束的任務裡的發現：自己資料範圍內的區域的 | 已經解決的；已經在任務裡的。只觀察的控制項的不合格不登記發現，所以不在裡面；有生效中的例外蓋著的（它們在例外那一邊，FEAT-0024）；被降噪的（FEAT-0025） | 數的那一刻。發現靠事件進到任務這一邊，通常慢幾秒 |
 | `matrix-violations` | 違規：一條設備規則放行的超出區域矩陣的一格。歸在流量進去的那個區域，流量是往外面時歸在它出來的那個區域。矩陣只觀察的時候也數。有例外蓋著的也數，要分開看用清單的 `isExcepted` | 沒有政策管的流量；判斷不了的規則（它在「判斷不了的規則」）；關著的和拒絕的規則 | 送規則的來源裡，最久沒更新的那一個最後一次成功的時間；有設備在等著重新比的時候標出來 |
 | `rules-undetermined` | 開著的允許規則裡比不出結果的：整條判斷不了，或有一部分判斷不了、而比得到的部分沒有違規。依設備所在的區域算 | 有一部分判斷不了、但已經比出違規的（它算違規）；關著的和拒絕的規則 | 同上 |
 | `exceptions-active` | 生效中的例外：最後一關核准了，還沒到期、沒有被撤銷、也沒有結束。看得到的才算：歸在自己範圍內區域的、自己申請的、對整條控制項的 | 還在等核准的；已經結束的。它數的是幾張例外，不是蓋住幾筆發現 | 數的那一刻。到期由每小時的工作處理，剛過期的最慢一小時後才不算 |
 | `exceptions-expiring` | 生效中、30 天內到期（設定值）的例外 | 已經有續期生效的：它到期時發現不會回來 | 同上 |
 | `exceptions-pending` | 送出了、還沒有最後決定的例外 | 草稿；被退回、等申請人補件的 | 數的那一刻 |
 | `my-exceptions-awaiting` | 打開的那一關現在輪到我可以決定的例外：區域在我的範圍內、我在那一關的群組裡、不是我申請的、這一次送出我沒有決定過前面的關 | 等別人的；我自己申請的 | 數的那一刻 |
+| `findings-muted` | 還在、被至少一條生效中的降噪規則蓋住、而且沒有生效中的例外的發現：自己資料範圍內的區域的。它們照樣算在合規率和「不合格的結果」裡：降噪不改任何數字，這個數字是在說有多少東西被收起來了 | 有例外蓋著的（它們照例外算）；已經解決的 | 數的那一刻。降噪靠事件和背景的工作，規則剛建或剛改時慢幾秒到幾分鐘 |
 | `compliance-rate` | 合格的結果占「合格加不合格」的比例；每一筆是一台設備對一條適用的控制項（CONTROL-Q07）。旁邊的「計入例外的合規率」把兩種例外算進去：誤判的那一筆不算，有補償控制的當作合格；其餘的例外仍然算不合格（EXCEPT-Q01）。原始的合規率永遠顯示 | 評估不了的結果；只觀察的控制項的結果；沒有收到設定、或沒有任何控制項適用的設備，它們沒有結果 | 同上 |
 
 ## 加一種小工具
