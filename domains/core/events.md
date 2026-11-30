@@ -16,7 +16,9 @@
 | `smc.core.asset-zone-changed` | `asset` | 換了區域：位址變了、網段變了，或有人指定 | `zoneId`、`previousZoneId` | FEAT-0007（草稿） |
 | `smc.core.asset-lifecycle-changed` | `asset` | 變成可能已不存在、退場，或又回來了 | `zoneId`、`lifecycle`、`previousLifecycle` | FEAT-0008（草稿） |
 | `smc.core.asset-merged` | `asset` | 這一台併進了另一台。存著它的識別碼的模組要換成 `mergedIntoId` | `zoneId`、`mergedIntoId` | FEAT-0007（草稿） |
+| `smc.core.asset-criticality-changed` | `asset` | 關鍵度變了：規則算出來的不一樣了、人指定了，或人指定的被還原。只有最後算數的那個值變了才發 | `zoneId`、`criticality`、`previousCriticality`（未分級時是空的） | FEAT-0026（草稿） |
+| `smc.core.asset-tags-changed` | `asset` | 這台資產貼著的標籤多了或少了，不管是人改的還是規則改的。只是多一個來源（同一個標籤原本就貼著）不發 | `zoneId`、`addedTagIds`、`removedTagIds` | FEAT-0026（草稿） |
 
 還沒有的事件：區域和資料範圍的變更、使用者和角色的對應的變更。等第一個要訂閱的元件再加（MODEL-Q09）：沒有人訂閱的事件只是多一份要維護的東西。
 
-資產的事件是這條原則的例外，理由寫在 FEAT-0007 的〈先假設的答案〉：發出事件的地方在整併裡面，之後才由別的規格回頭加比現在一起做容易錯。MODEL-Q09 決定不同時，這幾列和對應的 AC 一起拿掉。
+資產的事件是這條原則的例外（FEAT-0026 的兩個也是，它們的第一個訂閱者是 MVP-7 的分數和之後的降噪規則），理由寫在 FEAT-0007 的〈先假設的答案〉：發出事件的地方在整併裡面，之後才由別的規格回頭加比現在一起做容易錯。MODEL-Q09 決定不同時，這幾列和對應的 AC 一起拿掉。

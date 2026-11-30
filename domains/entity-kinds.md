@@ -25,6 +25,8 @@
 | `asset` | 資產 | `core` | `/assets/{id}` | FEAT-0007（草稿） |
 | `asset-classification-rule` | 把來源的寫法轉成類型或作業系統家族的規則 | `core` | | FEAT-0007（草稿） |
 | `asset-merge-candidate` | 可能是同一台的一對資產 | `core` | | FEAT-0008（草稿） |
+| `asset-tag` | 資產的標籤（清單上的一個詞） | `core` | | FEAT-0026（草稿） |
+| `asset-rule` | 替資產貼標籤或定關鍵度的規則 | `core` | | FEAT-0026（草稿） |
 | `task` | 任務 | `workflow` | `/tasks/{id}` | FEAT-0009（草稿） |
 | `assignee-group` | 可以被指派任務的群組 | `workflow` | | FEAT-0009（草稿） |
 | `assignment-rule` | 指派規則 | `workflow` | | FEAT-0009（草稿） |

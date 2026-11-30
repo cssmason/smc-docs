@@ -3157,7 +3157,7 @@ paths:
           required: false
           description: >-
             Also count each group of this kind. A zone counts the assets of the zone itself, without the zones
-            under it.
+            under it. By criticality, the assets that are not rated are the group without a key.
           schema:
             $ref: "#/components/schemas/AssetCountGroupBy"
         - $ref: "#/components/parameters/GroupLimit"
@@ -8218,6 +8218,430 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/Unprocessable"
+  /api/v1/asset-tags:
+    get:
+      operationId: listAssetTags
+      description: >-
+        Lists the tags an asset may carry, the built-in ones included, by name. Tags are not under any zone;
+        which assets carry a tag is.
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: q
+          in: query
+          required: false
+          description: Only tags whose name contains this text. Width and case are ignored.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+      responses:
+        "200":
+          description: One page of tags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetTagList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createAssetTag
+      description: >-
+        Adds a tag to the list. Code asset-tag.exists answers 409 when a tag has this name, width and case
+        ignored, and asset-tag.limit-reached when the list is full; asset-tag.name-blank answers 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewAssetTag"
+      responses:
+        "201":
+          description: The tag that was added
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetTag"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/asset-tags/{tagId}:
+    patch:
+      operationId: updateAssetTag
+      description: >-
+        Renames a tag or changes what is written about it. The assets that carry it and the rules that name it
+        keep it. Code asset-tag.not-found answers 404; asset-tag.exists and asset-tag.built-in answer 409;
+        asset-tag.name-blank answers 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/AssetTagId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/AssetTagPatch"
+      responses:
+        "200":
+          description: The tag after the change
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetTag"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+    delete:
+      operationId: deleteAssetTag
+      description: >-
+        Takes a tag off the list. Only a tag no asset carries and no asset rule names can go: code
+        asset-tag.in-use answers 409 otherwise, asset-tag.built-in for a built-in tag. Code asset-tag.not-found
+        answers 404.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/AssetTagId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The tag is gone
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/asset-tag-changes:
+    post:
+      operationId: changeAssetTags
+      description: >-
+        Puts tags on assets by hand and takes tags off that were put on by hand, for up to 200 assets at once.
+        An asset must be in the data scope of the caller and neither merged nor retired; the others are skipped
+        and named, and do not fail the request. A tag a rule gives stays as long as the rule gives it. Sending
+        the same change again changes nothing. Codes asset-tag-change.tag-not-found,
+        asset-tag-change.tag-in-both and asset-tag-change.nothing-to-change answer 422.
+      tags: [core]
+      x-smc-permission: core:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetTagChange"
+      responses:
+        "200":
+          description: How many assets changed, and the assets that were skipped
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetTagChangeResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/asset-rules:
+    get:
+      operationId: listAssetRules
+      description: >-
+        Lists the rules that put tags on assets and the rules that rate how critical an asset is, the built-in
+        ones included: tag rules first, then by name. Rules are not under any zone.
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: kind
+          in: query
+          required: false
+          description: Only rules of this kind.
+          schema:
+            $ref: "#/components/schemas/AssetRuleKind"
+        - name: isEnabled
+          in: query
+          required: false
+          description: True for the rules in use, false for the rules turned off.
+          schema:
+            type: boolean
+        - name: tagId
+          in: query
+          required: false
+          description: Only rules that give this tag or name it in their condition.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: One page of rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetRuleList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createAssetRule
+      description: >-
+        Adds a rule. The assets are worked out again in the background; isApplying is true until that is done.
+        Codes asset-rule.exists and asset-rule.limit-reached answer 409. Codes asset-rule.name-blank,
+        asset-rule.target-mismatch, asset-rule.condition-empty, asset-rule.tag-condition-not-allowed,
+        asset-rule.value-repeated, asset-rule.zone-not-found and asset-rule.tag-not-found answer 422.
+      tags: [core]
+      x-smc-permission: core:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewAssetRule"
+      responses:
+        "201":
+          description: The rule that was added
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetRule"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/asset-rules/{ruleId}:
+    get:
+      operationId: getAssetRule
+      description: Gives one rule. Code asset-rule.not-found answers 404.
+      tags: [core]
+      x-smc-permission: core:read
+      parameters:
+        - $ref: "#/components/parameters/AssetRuleId"
+      responses:
+        "200":
+          description: The rule
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetRule"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      operationId: replaceAssetRule
+      description: >-
+        Replaces what a rule says, or turns it on or off. The kind of a rule does not change. Of a built-in rule
+        only isEnabled and level may differ from what it holds: code asset-rule.built-in answers 409 otherwise.
+        The assets are worked out again in the background. Code asset-rule.not-found answers 404 and
+        asset-rule.exists 409; the codes createAssetRule answers with 422 apply here too.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/AssetRuleId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetRuleContent"
+      responses:
+        "200":
+          description: The rule after the change
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetRule"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+    delete:
+      operationId: deleteAssetRule
+      description: >-
+        Removes a rule. What only this rule gave goes with it: the assets are worked out again in the
+        background. Code asset-rule.not-found answers 404; a built-in rule cannot be removed, only turned off
+        (code asset-rule.built-in, 409).
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/AssetRuleId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The rule is gone
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/asset-rule-previews:
+    post:
+      operationId: previewAssetRule
+      description: >-
+        GET with body payload - no resources created. Tells which assets a condition holds for right now: how
+        many, and the first fifty by name. Only assets in the data scope of the caller are counted and given,
+        although a rule in use applies to every asset. Nothing is stored. The codes createAssetRule answers
+        with 422 for a condition apply here too.
+      tags: [core]
+      x-smc-permission: core:read
+      x-smc-read-audit:
+        targetKind: asset
+        ids: /items/*/id
+        zone: /items/*/zoneId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetRulePreviewRequest"
+      responses:
+        "200":
+          description: The assets the condition holds for
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetRulePreview"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/assets/{assetId}/criticality-override:
+    put:
+      operationId: setAssetCriticality
+      description: >-
+        Rates an asset by hand, whatever the rules say, and says why. The rating holds until it is cleared; what
+        the rules say is kept beside it. Setting the level and the reason the asset already has changes
+        nothing. Code asset.not-found answers 404 and asset.merged 409.
+      tags: [core]
+      x-smc-permission: core:write
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetCriticalityOverrideInput"
+      responses:
+        "200":
+          description: The asset with its new criticality
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+    delete:
+      operationId: clearAssetCriticality
+      description: >-
+        Clears the rating given by hand: the asset goes back to what the rules say, which may be no rating at
+        all. Code asset-criticality-override.not-found answers 404 when the asset was not rated by hand;
+        asset.merged answers 409.
+      tags: [core]
+      x-smc-permission: core:write
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+        - $ref: "#/components/parameters/IfMatch"
+      responses:
+        "204":
+          description: The rating given by hand is gone
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
 components:
   parameters:
     OccurredAfter:
@@ -9225,6 +9649,22 @@ components:
         True for violations whose finding is muted, false for the others.
       schema:
         type: boolean
+    AssetTagId:
+      name: tagId
+      in: path
+      required: true
+      description: Identifier of the tag.
+      schema:
+        type: string
+        format: uuid
+    AssetRuleId:
+      name: ruleId
+      in: path
+      required: true
+      description: Identifier of the rule.
+      schema:
+        type: string
+        format: uuid
     IfMatch:
       name: If-Match
       in: header
@@ -10613,8 +11053,11 @@ components:
       type: string
       enum: [active, missing, retired, merged]
     AssetSort:
+      description: >-
+        The order of a list of assets. criticality puts the most critical assets first and the assets that are
+        not rated last; the assets of one level come by name.
       type: string
-      enum: [name, "-name", lastSeenAt, "-lastSeenAt", firstSeenAt, "-firstSeenAt"]
+      enum: [name, "-name", lastSeenAt, "-lastSeenAt", firstSeenAt, "-firstSeenAt", criticality]
     AssetClassifiedAttribute:
       type: string
       enum: [asset-type, os-family]
@@ -10728,9 +11171,46 @@ components:
         isUnzoned:
           description: True for assets of the built-in zone unzoned, false for the assets of every other zone.
           type: boolean
+        tagIds:
+          description: >-
+            Only assets that carry one of these tags, by hand or by a rule. A tag that does not exist fits no
+            asset.
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        criticalities:
+          description: Only assets of these levels. An asset that is not rated has none of them.
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/AssetCriticality"
+        hasCriticality:
+          description: True for assets that are rated, false for assets no rule rates and nobody rated.
+          type: boolean
+        isCriticalityManual:
+          description: True for assets a person rated, false for the others.
+          type: boolean
+        isCriticalityLowered:
+          description: True for assets a person rated lower than the rules in use do.
+          type: boolean
     AssetSummary:
       type: object
-      required: [id, name, zoneId, lifecycle, sourceKinds, sourceCount, hasStaleSource, firstSeenAt, lastSeenAt]
+      required:
+        - id
+        - name
+        - zoneId
+        - lifecycle
+        - isCriticalityManual
+        - tags
+        - sourceKinds
+        - sourceCount
+        - hasStaleSource
+        - firstSeenAt
+        - lastSeenAt
       properties:
         id:
           type: string
@@ -10803,6 +11283,18 @@ components:
           description: When a source last reported the asset; for an asset added by hand, when it was last changed.
           type: string
           format: date-time
+        criticality:
+          description: Left out for an asset that is not rated.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        isCriticalityManual:
+          description: True when a person rated the asset, false when the rules did or nobody did.
+          type: boolean
+        tags:
+          description: The tags the asset carries, by hand or by a rule, by name.
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetTagRef"
     AssetList:
       type: object
       required: [items, totalSize, isTotalSizeCapped]
@@ -10915,6 +11407,10 @@ components:
         - sourceCount
         - hasStaleSource
         - hasManualValues
+        - isCriticalityManual
+        - criticalityRules
+        - tags
+        - sourceTags
         - firstSeenAt
         - lastSeenAt
         - version
@@ -10992,6 +11488,45 @@ components:
           description: The asset this one was merged into. Only present for a merged asset.
           type: string
           format: uuid
+        criticality:
+          description: >-
+            How critical the asset is: what a person set, else the highest level a rule in use gives. Left out
+            for an asset that is not rated.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        isCriticalityManual:
+          description: True when a person rated the asset.
+          type: boolean
+        computedCriticality:
+          description: >-
+            What the rules in use say, whether a person rated the asset or not. Left out when no rule holds for
+            the asset.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        isCriticalityLowered:
+          description: >-
+            True when a person rated the asset lower than the rules do. Only present when a person rated it.
+          type: boolean
+        criticalityRules:
+          description: >-
+            The criticality rules in use whose condition holds for the asset, the highest level first. The first
+            one is the rule computedCriticality comes from. Empty when none holds.
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetRuleRef"
+        criticalityOverride:
+          description: The rating a person gave. Only present then.
+          $ref: "#/components/schemas/AssetCriticalityOverride"
+        tags:
+          description: The tags the asset carries and where each comes from, by name.
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetCarriedTag"
+        sourceTags:
+          description: The tags sources give the asset, in their own words. They are not tags of SMC.
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetSourceTag"
         addresses:
           type: array
           items:
@@ -12465,6 +13000,7 @@ components:
       enum:
         - asset-type
         - zone
+        - criticality
     TaskCountGroupBy:
       type: string
       enum:
@@ -12580,6 +13116,8 @@ components:
         - exceptions-pending
         - my-exceptions-awaiting
         - findings-muted
+        - assets-unrated
+        - assets-criticality-lowered
     WidgetBreakdown:
       description: What a widget may split its number by.
       type: string
@@ -12595,6 +13133,7 @@ components:
         - framework
         - error-reason
         - exception-kind
+        - criticality
     DashboardWidgetInput:
       type: object
       additionalProperties: false
@@ -12649,6 +13188,8 @@ components:
             - exceptions-pending
             - my-exceptions-awaiting
             - findings-muted
+            - assets-unrated
+            - assets-criticality-lowered
         breakdown:
           type: string
           x-extensible-enum:
@@ -12663,6 +13204,7 @@ components:
             - framework
             - error-reason
             - exception-kind
+            - criticality
     Dashboard:
       type: object
       required:
@@ -20024,6 +20566,495 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/MutedFinding"
+    AssetCriticality:
+      description: >-
+        How much it matters when an asset is hit, most first. An asset no rule rates and nobody rated has no
+        criticality at all, which is not the same as low.
+      type: string
+      enum: [critical, high, medium, low]
+    AssetRuleKind:
+      description: >-
+        What a rule does to the assets its condition holds for. A tag rule puts a tag on them, a criticality
+        rule rates them.
+      type: string
+      enum: [tag, criticality]
+    NewAssetTag:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          description: The word shown on an asset. No two tags have the same name, width and case ignored.
+          type: string
+          minLength: 1
+          maxLength: 50
+        description:
+          description: What the tag stands for and when an asset should carry it.
+          type: string
+          maxLength: 500
+    AssetTagPatch:
+      description: The properties to change, as a JSON merge patch. A property that is left out keeps its value.
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        description:
+          description: Null takes the description away.
+          type: [string, "null"]
+          maxLength: 500
+    AssetTag:
+      type: object
+      required: [id, name, isBuiltIn, version, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        isBuiltIn:
+          description: True for the tags SMC comes with. They cannot be renamed or removed.
+          type: boolean
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AssetTagList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetTag"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    AssetTagRef:
+      description: A tag an asset carries, in a list.
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    AssetRuleRef:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        level:
+          description: The criticality the rule gives. Only present for a criticality rule.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+    AssetCarriedTag:
+      description: >-
+        A tag an asset carries and where it comes from. A tag may come from a person and from rules at once.
+      type: object
+      required: [id, name, isManual, rules]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        isManual:
+          description: True when a person put the tag on the asset.
+          type: boolean
+        addedBy:
+          description: Who put it on by hand. Only present when isManual is true.
+          type: string
+        addedByName:
+          type: string
+        addedAt:
+          description: When it was put on by hand. Only present when isManual is true.
+          type: string
+          format: date-time
+        rules:
+          description: The rules in use that give the asset this tag. Empty when only a person did.
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetRuleRef"
+    AssetSourceTag:
+      description: >-
+        A tag a source gives an asset, in the words of the source. It is not a tag of SMC; a tag rule may turn
+        it into one.
+      type: object
+      required: [value, dataSourceIds]
+      properties:
+        value:
+          type: string
+        dataSourceIds:
+          description: The sources that still report the asset with this tag.
+          type: array
+          items:
+            type: string
+            format: uuid
+    AssetTagChange:
+      type: object
+      additionalProperties: false
+      required: [assetIds]
+      properties:
+        assetIds:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+        addTagIds:
+          description: The tags to put on each of the assets.
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        removeTagIds:
+          description: >-
+            The tags to take off each of the assets. Only what a person put on is taken off; an asset a rule
+            gives the tag to keeps it.
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+    AssetTagChangeSkip:
+      type: object
+      required: [assetId, reason]
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        reason:
+          description: >-
+            Why the asset was left alone. not-found when it does not exist or is outside the data scope of the
+            caller, not-editable when it was merged into another asset or retired.
+          type: string
+          x-extensible-enum: [not-found, not-editable]
+    AssetTagChangeResult:
+      type: object
+      required: [changedCount, skipped]
+      properties:
+        changedCount:
+          description: How many assets carry other tags by hand than before.
+          type: integer
+          minimum: 0
+        skipped:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetTagChangeSkip"
+    AssetRuleConditionInput:
+      description: >-
+        Which assets a rule is for. Every part that is given must hold; a part holds when one of its values
+        fits. At least one part is needed. Only assets in use or missing are looked at.
+      type: object
+      additionalProperties: false
+      properties:
+        withinZoneIds:
+          description: The zone of the asset is one of these zones or lies under one of them.
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        zoneEnvironments:
+          description: The zone of the asset is in one of these environments. The built-in zone unzoned has none.
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/ZoneEnvironment"
+        assetTypes:
+          description: The asset is of one of these types. An asset without a type fits none.
+          type: array
+          minItems: 1
+          maxItems: 15
+          items:
+            $ref: "#/components/schemas/AssetType"
+        osFamilies:
+          type: array
+          minItems: 1
+          maxItems: 11
+          items:
+            $ref: "#/components/schemas/OsFamily"
+        namePrefixes:
+          description: The name of the asset starts with one of these texts. Width and case are ignored.
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+        ownerUnits:
+          description: The asset belongs to one of these units. Width and case are ignored.
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+        sourceKinds:
+          description: A source of one of these kinds still reports the asset.
+          type: array
+          minItems: 1
+          maxItems: 9
+          items:
+            $ref: "#/components/schemas/DataSourceKind"
+        sourceTags:
+          description: >-
+            A source that still reports the asset gives it one of these tags, in the words of the source. Width
+            and case are ignored.
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+        tagIds:
+          description: >-
+            The asset carries one of these tags, by hand or by a rule. Only a criticality rule may have this
+            part.
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+    AssetRuleCondition:
+      type: object
+      properties:
+        withinZoneIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        zoneEnvironments:
+          type: array
+          items:
+            type: string
+        assetTypes:
+          type: array
+          items:
+            type: string
+        osFamilies:
+          type: array
+          items:
+            type: string
+        namePrefixes:
+          type: array
+          items:
+            type: string
+        ownerUnits:
+          type: array
+          items:
+            type: string
+        sourceKinds:
+          type: array
+          items:
+            type: string
+        sourceTags:
+          type: array
+          items:
+            type: string
+        tagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    NewAssetRule:
+      type: object
+      additionalProperties: false
+      required: [kind, name, condition]
+      properties:
+        kind:
+          $ref: "#/components/schemas/AssetRuleKind"
+        name:
+          description: No two rules of one kind have the same name, width and case ignored.
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          description: Why the rule is there.
+          type: string
+          maxLength: 500
+        condition:
+          $ref: "#/components/schemas/AssetRuleConditionInput"
+        tagId:
+          description: The tag a tag rule puts on the assets. Needed for a tag rule, not allowed otherwise.
+          type: string
+          format: uuid
+        level:
+          description: The level a criticality rule gives. Needed for a criticality rule, not allowed otherwise.
+          $ref: "#/components/schemas/AssetCriticality"
+        isEnabled:
+          description: False to save the rule turned off. On when left out.
+          type: boolean
+    AssetRuleContent:
+      type: object
+      additionalProperties: false
+      required: [name, condition, isEnabled]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          description: Left out, the rule has no description.
+          type: string
+          maxLength: 500
+        condition:
+          $ref: "#/components/schemas/AssetRuleConditionInput"
+        tagId:
+          type: string
+          format: uuid
+        level:
+          $ref: "#/components/schemas/AssetCriticality"
+        isEnabled:
+          type: boolean
+    AssetRule:
+      type: object
+      required: [id, kind, name, condition, isBuiltIn, isEnabled, isApplying, version, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          x-extensible-enum: [tag, criticality]
+        name:
+          type: string
+        description:
+          type: string
+        condition:
+          $ref: "#/components/schemas/AssetRuleCondition"
+        tagId:
+          description: Only present for a tag rule.
+          type: string
+          format: uuid
+        tagName:
+          type: string
+        level:
+          description: Only present for a criticality rule.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        isBuiltIn:
+          description: >-
+            True for the rules SMC comes with. They can be turned off and, for a criticality rule, given another
+            level; nothing else of them changes and they cannot be removed.
+          type: boolean
+        isEnabled:
+          type: boolean
+        isApplying:
+          description: >-
+            True while the assets are still being worked out again after the last change of this rule. Lists,
+            counts and the criticality of an asset may still be those of before.
+          type: boolean
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          description: Who changed the rule last. Left out for a built-in rule nobody changed.
+          type: string
+        updatedByName:
+          type: string
+    AssetRuleList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetRule"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    AssetRulePreviewRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, condition]
+      properties:
+        kind:
+          $ref: "#/components/schemas/AssetRuleKind"
+        condition:
+          $ref: "#/components/schemas/AssetRuleConditionInput"
+    AssetRulePreview:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          description: The first fifty assets the condition holds for, by name.
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/AssetSummary"
+        totalSize:
+          description: How many assets in the data scope of the caller the condition holds for.
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    AssetCriticalityOverrideInput:
+      type: object
+      additionalProperties: false
+      required: [criticality, reason]
+      properties:
+        criticality:
+          $ref: "#/components/schemas/AssetCriticality"
+        reason:
+          description: Why the asset is rated this way and not the way the rules rate it.
+          type: string
+          minLength: 1
+          maxLength: 500
+    AssetCriticalityOverride:
+      type: object
+      required: [criticality, reason, setBy, setAt]
+      properties:
+        criticality:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        reason:
+          type: string
+        setBy:
+          type: string
+        setByName:
+          type: string
+        setAt:
+          type: string
+          format: date-time
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)

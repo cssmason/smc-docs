@@ -26,9 +26,11 @@
 
 | 代碼 | 名稱 | 筆數操作 | 條件 | 可以分 | 跟環境範圍 | 存快照 | 還要 |
 |---|---|---|---|---|---|---|---|
-| `assets` | 資產 | `countAssets` | | `asset-type`、`zone` | 是 | 是 | |
+| `assets` | 資產 | `countAssets` | | `asset-type`、`zone`、`criticality` | 是 | 是 | 依關鍵度分時，未分級的自成一類 |
 | `assets-unzoned` | 未分區的資產 | `countAssets` | `isUnzoned=true` | `asset-type` | 否 | 是 | 資料範圍裡有「未分區」的人才看得到這一種 |
 | `assets-single-source` | 只有一個來源的資產 | `countAssets` | `isSingleSource=true` | `asset-type`、`zone` | 是 | 是 | |
+| `assets-unrated` | 未分級的資產 | `countAssets` | `hasCriticality=false` | `asset-type`、`zone` | 是 | 是 | |
+| `assets-criticality-lowered` | 關鍵度被調低的資產 | `countAssets` | `isCriticalityLowered=true` | `zone`、`criticality` | 是 | 是 | |
 | `data-sources-stale` | 過期的來源 | `countDataSources` | `isStale=true`、`isEnabled=true` | | 否 | 是 | |
 | `tasks-open` | 未完成的任務 | `countTasks` | | `assignee-group`、`zone`、`priority`、`state` | 是 | 是 | |
 | `tasks-overdue` | 逾期的任務 | `countTasks` | `isOverdue=true` | `assignee-group`、`zone`、`priority` | 是 | 是 | |
@@ -66,6 +68,8 @@
 | `assets` | 資料範圍內在用的資產，和來源不再回報、可能已不存在的資產 | 已經退場的；已經併入別台的 | 送資產的來源裡，最久沒更新的那一個最後一次成功的時間；有來源過期時標出來 |
 | `assets-unzoned` | 主要位址不在任何網段裡的資產 | 手動指定了區域的（它算在那個區域） | 同上 |
 | `assets-single-source` | 還在回報它的來源只有一個的資產 | 沒有任何來源回報、只靠人手動加的；手動改過的值不算一個來源 | 同上 |
+| `assets-unrated` | 沒有任何一條在用的關鍵度規則符合、也沒有人指定關鍵度的資產 | 規則或人給了關鍵度的，不管是哪一級；已經退場和已經併入別台的 | 同上；規則改了、還在重算的時候，畫面標「重算中」 |
+| `assets-criticality-lowered` | 人指定的關鍵度比規則算出來的低的資產 | 人指定得比規則高或一樣的；規則沒有給關鍵度、人指定了的 | 數的那一刻 |
 | `data-sources-stale` | 在用、有預期的更新間隔、超過間隔沒有成功匯入的來源 | 停用的來源；沒有預期間隔的來源（人整理的清單） | 數的那一刻 |
 | `tasks-open` | 還沒開始、處理中、等確認的任務：自己資料範圍內的區域的，加上派給自己群組的 | 已經結束的；已經取消的 | 數的那一刻 |
 | `tasks-overdue` | 還沒開始或處理中，而且過了到期的時刻 | 等確認的（回報做完之後不算逾期）；已經結束或取消的 | 數的那一刻 |
