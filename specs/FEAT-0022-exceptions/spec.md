@@ -354,7 +354,7 @@ SMC 把這件事變成一張有範圍、有期限、由申請人以外的人核�
 2. 一樣強時，先核准的；
 3. 還是一樣時，編號小的。
 
-那筆發現的 `disposition` 是 `excepted`，`disposition_ref` 是那一張的識別碼，`rate_effect` 是那一張的類型對合規率的效果。沒有任何一張蓋住它時：原本是 `excepted` 的改回 `none`，兩欄清掉；原本是 `muted`（降噪，第三份）的不動。
+那筆發現的 `disposition` 是 `excepted`，`disposition_ref` 是那一張的識別碼，`rate_effect` 是那一張的類型對合規率的效果。沒有任何一張蓋住它時：原本是 `excepted` 的改回 `none`，兩欄清掉；原本是 `muted`（降噪）的不動。FEAT-0025 的草稿把這一段補完：沒有例外、有生效中的降噪規則蓋著時是 `muted`，都沒有才是 `none`。
 
 **寫回發現**用 `core` 新的入口（FEAT-0005 留的位置）：一批「發現、處置、照哪一張、效果」。值沒有變的不寫；有變的 `version` 加一，各發一個 `smc.core.finding-disposition-changed`。這個入口只授權給 `exception` 的帳號，寫不到別的欄位。**它不動發現的狀態，也不動任何評估結果或違規**：發現還在，結果還是不合格。
 
