@@ -53,6 +53,11 @@ tags:
       at one place; the same finding reported again, or by two scanners, stays one. A finding is resolved when a
       scan of the same kind looked at the asset and did not find it, never because the asset was not scanned.
       The hosts scanners reported that fit no asset are kept apart until they do.
+  - name: scoring
+    description: >-
+      The score and the severity of findings. Severity has this one source: what a scanner reported and what a
+      control defines are inputs. The formula is written out, has a number, and every score says which formula
+      and which intelligence it follows from, factor by factor.
   - name: report
     description: >-
       The overview a person sees first: which widgets it shows and in what order, for one person and as the
@@ -8786,6 +8791,140 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/scoring-formula:
+    get:
+      operationId: getScoringFormula
+      description: >-
+        Gives the formula in force: how many points each input is worth, where the levels of severity begin,
+        and the rules that apply after the score. The formula is no secret and is under no zone.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      responses:
+        "200":
+          description: The formula in force
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringFormula"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/finding-scores/{findingId}:
+    get:
+      operationId: getFindingScore
+      description: >-
+        Gives the score of one finding and how it comes about: every factor with the value it follows from and
+        the points it adds, the rules that changed the severity, and the factors no source gave a value for.
+        Only an open finding the platform has given its severity has a score. Code finding-score.not-found
+        answers 404 for a finding that does not exist, lies outside the data scope of the caller, is resolved,
+        or was registered a moment ago and is not scored yet. Reading it is recorded.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      x-smc-read-audit:
+        targetKind: finding
+        ids: /findingId
+        zone: /zoneId
+      parameters:
+        - $ref: "#/components/parameters/ScoredFindingId"
+      responses:
+        "200":
+          description: The score and its factors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingScore"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/finding-score-lookups:
+    post:
+      operationId: lookupFindingScores
+      description: >-
+        GET with body payload - no resources created. Gives the score and the severity of up to 100 findings
+        by their identifiers, for a list that shows scores beside its rows. A finding that has no score, as
+        getFindingScore tells, is left out of the answer. Reading it is recorded.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      x-smc-read-audit:
+        targetKind: finding
+        ids: /items/*/findingId
+        zone: /items/*/zoneId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FindingScoreLookupRequest"
+      responses:
+        "200":
+          description: The scores of the findings the caller may see
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FindingScoreLookup"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/weakness-scores/{weaknessId}:
+    get:
+      operationId: getWeaknessScore
+      description: >-
+        Gives the score the findings of one weakness get, with its factors. A weakness is public knowledge and
+        so is its score; it is under no zone. Code weakness-score.not-found answers 404 for a weakness that
+        does not exist or is not scored yet.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      parameters:
+        - $ref: "#/components/parameters/WeaknessId"
+      responses:
+        "200":
+          description: The score of the weakness
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeaknessScore"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/scoring-runs:
+    get:
+      operationId: listScoringRuns
+      description: >-
+        Lists the times scores were worked out again, the newest first: what set each off, how many weaknesses
+        it took, and how many findings changed severity. Only identifiers and numbers, for the whole company.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: trigger
+          in: query
+          required: false
+          description: Only runs set off by one of these. Given once for each.
+          schema:
+            type: array
+            maxItems: 3
+            items:
+              $ref: "#/components/schemas/ScoringRunTrigger"
+      responses:
+        "200":
+          description: One page of runs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringRunList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   parameters:
     OccurredAfter:
@@ -9916,6 +10055,14 @@ components:
         True for findings of weaknesses known to be exploited, false for the others. Both when left out.
       schema:
         type: boolean
+    ScoredFindingId:
+      name: findingId
+      in: path
+      required: true
+      description: The identifier of a finding of any kind.
+      schema:
+        type: string
+        format: uuid
     IfMatch:
       name: If-Match
       in: header
@@ -21866,6 +22013,422 @@ components:
           description: When the platform last changed any of these values. Left out before the first.
           type: string
           format: date-time
+    ScoreBySeverity:
+      description: One number for each level of severity.
+      type: object
+      required: [critical, high, medium, low]
+      properties:
+        critical:
+          type: number
+        high:
+          type: number
+        medium:
+          type: number
+        low:
+          type: number
+    ScoringFormulaDefinition:
+      description: >-
+        What a formula says. Every number here is a setting of the formula; which inputs there are is fixed by
+        the platform.
+      type: object
+      required: [vulnerability, definedSeverityScores, thresholds, knownExploitedFloor, downgradeMargin]
+      properties:
+        vulnerability:
+          description: How the score of a vulnerability finding is put together, out of 100.
+          type: object
+          required:
+            - ratingPointsPerUnit
+            - reportedSeverityAsRating
+            - knownExploitedPoints
+            - probabilityMaxPoints
+            - exploitAvailablePoints
+          properties:
+            ratingPointsPerUnit:
+              description: Points for each point of the base score of the severity rating, which runs to 10.
+              type: number
+            reportedSeverityAsRating:
+              $ref: "#/components/schemas/ScoreBySeverity"
+            knownExploitedPoints:
+              description: Points of a weakness known to be exploited. It gets no points for the two below.
+              type: number
+            probabilityMaxPoints:
+              description: Points at the top percentile of the probability of exploitation, less in proportion below.
+              type: number
+            exploitAvailablePoints:
+              description: Points when an exploit is public.
+              type: number
+        definedSeverityScores:
+          $ref: "#/components/schemas/ScoreBySeverity"
+        thresholds:
+          description: The score at which each level begins. Below the one of medium a finding is low.
+          type: object
+          required: [critical, high, medium]
+          properties:
+            critical:
+              type: integer
+            high:
+              type: integer
+            medium:
+              type: integer
+        knownExploitedFloor:
+          description: The lowest level a finding of a weakness known to be exploited can have.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        downgradeMargin:
+          description: >-
+            How many points below the start of its level a score must fall before the severity goes down. It
+            goes up as soon as the score reaches the next level.
+          type: integer
+          minimum: 0
+    ScoringFormula:
+      type: object
+      required: [number, effectiveAt, definition]
+      properties:
+        number:
+          description: Which formula this is, counted from 1.
+          type: integer
+          minimum: 1
+        effectiveAt:
+          type: string
+          format: date-time
+        definition:
+          $ref: "#/components/schemas/ScoringFormulaDefinition"
+    ScoreFactor:
+      description: One part of a score. The points of the factors of a score add up to the score before rounding.
+      type: object
+      required: [code, points, maxPoints, isStandIn]
+      properties:
+        code:
+          description: >-
+            A vulnerability finding always has severity-rating and known-exploited; when the weakness is not
+            known to be exploited it also has exploitation-probability and exploit-available, which the formula
+            does not look at otherwise. defined-severity is the whole score of a finding from a control or
+            from the zone matrix.
+          type: string
+          x-extensible-enum:
+            - severity-rating
+            - known-exploited
+            - exploitation-probability
+            - exploit-available
+            - defined-severity
+        points:
+          description: What this factor adds, to three decimals at most.
+          type: number
+          minimum: 0
+          maximum: 100
+        maxPoints:
+          description: The most this factor can add under the formula.
+          type: number
+          minimum: 0
+          maximum: 100
+        input:
+          description: >-
+            The value the points follow from, written as a plain value and not as a sentence. The base score
+            for severity-rating, or the reported level when isStandIn is true; true or false for
+            known-exploited and exploit-available; the percentile from 0 to 1 for exploitation-probability; the
+            level for defined-severity. Left out when no source gave a value.
+          type: string
+          maxLength: 20
+        ratingVersion:
+          description: Which version of the severity rating the base score is of. Only on severity-rating.
+          type: string
+          maxLength: 10
+        isStandIn:
+          description: >-
+            True on severity-rating when no source gave a rating and the severity the scanner reported stands
+            in for it. False everywhere else.
+          type: boolean
+    FindingScore:
+      type: object
+      required:
+        - findingId
+        - zoneId
+        - findingKind
+        - score
+        - severity
+        - scoreSeverity
+        - appliedRules
+        - formulaNumber
+        - factors
+        - missingInputs
+      properties:
+        findingId:
+          type: string
+          format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        findingKind:
+          type: string
+          x-extensible-enum: [compliance, connectivity, vulnerability]
+        weaknessId:
+          description: The weakness the score follows from. Only on a vulnerability finding.
+          type: string
+          format: uuid
+        score:
+          description: From 0 to 100, the higher the more urgent.
+          type: integer
+          minimum: 0
+          maximum: 100
+        severity:
+          description: The severity of the finding, the same every list, task and exception shows.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        scoreSeverity:
+          description: The level the score alone gives. Differs from severity when a rule applies.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        reportedSeverity:
+          description: What the scanner reported or the control defines. An input, shown for comparison.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        appliedRules:
+          description: >-
+            known-exploited-floor when the weakness is known to be exploited and the score alone gave a lower
+            level; downgrade-held when the score fell below its level by less than the margin of the formula.
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            x-extensible-enum: [known-exploited-floor, downgrade-held]
+        formulaNumber:
+          type: integer
+          minimum: 1
+        computedAt:
+          description: >-
+            Since when the score, its factors and its level have been what they are. Only on a vulnerability
+            finding: the score of another finding follows from its defined severity alone.
+          type: string
+          format: date-time
+        intelUpdatedAt:
+          description: >-
+            Which state of the intelligence on the weakness the score was last checked against. Only on a
+            vulnerability finding.
+          type: string
+          format: date-time
+        factors:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/ScoreFactor"
+        missingInputs:
+          description: >-
+            The factors no source gave a value for. Each adds no points, or a stand-in is used, and the
+            explanation says so.
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            x-extensible-enum: [severity-rating, exploitation-probability, exploit-available]
+    FindingScoreSummary:
+      type: object
+      required: [findingId, zoneId, score, severity]
+      properties:
+        findingId:
+          type: string
+          format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        severity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+    FindingScoreLookupRequest:
+      type: object
+      additionalProperties: false
+      required: [findingIds]
+      properties:
+        findingIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+    FindingScoreLookup:
+      type: object
+      required: [items]
+      properties:
+        items:
+          description: One entry for each finding asked for that has a score, in no particular order.
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/FindingScoreSummary"
+    ReportedSeverityScore:
+      description: The score of the findings of an unrated weakness whose scanner reported one level.
+      type: object
+      required: [reportedSeverity, score, severity, scoreSeverity, appliedRules]
+      properties:
+        reportedSeverity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        severity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        scoreSeverity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        appliedRules:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            x-extensible-enum: [known-exploited-floor, downgrade-held]
+    WeaknessScore:
+      type: object
+      required: [weaknessId, isRated, formulaNumber, computedAt, factors, missingInputs]
+      properties:
+        weaknessId:
+          type: string
+          format: uuid
+        isRated:
+          description: >-
+            False when no source gave a severity rating. The score of a finding then starts from the severity
+            its scanner reported, so findings of this weakness can differ; scoresByReportedSeverity lists them.
+          type: boolean
+        score:
+          description: The score every finding of the weakness gets. Only when isRated is true.
+          type: integer
+          minimum: 0
+          maximum: 100
+        severity:
+          description: Only when isRated is true.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        scoreSeverity:
+          description: Only when isRated is true.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        appliedRules:
+          description: Only when isRated is true.
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            x-extensible-enum: [known-exploited-floor, downgrade-held]
+        scoresByReportedSeverity:
+          description: Only when isRated is false, one entry for each level a scanner can report.
+          type: array
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/ReportedSeverityScore"
+        formulaNumber:
+          type: integer
+          minimum: 1
+        computedAt:
+          description: Since when the score, its factors and its level have been what they are.
+          type: string
+          format: date-time
+        intelUpdatedAt:
+          description: Which state of the intelligence on the weakness the score was last checked against.
+          type: string
+          format: date-time
+        factors:
+          description: >-
+            The factors that are the same for every finding of the weakness. Without a rating, severity-rating
+            is not among them.
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/ScoreFactor"
+        missingInputs:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            x-extensible-enum: [severity-rating, exploitation-probability, exploit-available]
+    ScoringRunTrigger:
+      type: string
+      enum: [intel, new-weakness, daily]
+    ScoringRun:
+      type: object
+      required:
+        - id
+        - trigger
+        - state
+        - formulaNumber
+        - startedAt
+        - scoredWeaknessCount
+        - changedWeaknessCount
+        - severityChangedWeaknessCount
+        - updatedFindingCount
+        - severityChangedFindingCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        trigger:
+          description: >-
+            intel after the intelligence on weaknesses changed, new-weakness after findings came in whose
+            weakness had no score yet, daily for the check of every weakness and every open finding once a
+            day.
+          type: string
+          x-extensible-enum: [intel, new-weakness, daily]
+        ingestRunId:
+          description: The run of intelligence that set it off. Only on intel.
+          type: string
+          format: uuid
+        state:
+          description: interrupted when the service stopped before the run was done. The next daily run makes up for it.
+          type: string
+          x-extensible-enum: [running, completed, interrupted]
+        formulaNumber:
+          type: integer
+          minimum: 1
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        scoredWeaknessCount:
+          description: How many weaknesses were worked out.
+          type: integer
+          minimum: 0
+        changedWeaknessCount:
+          description: How many of them got another score, other factors or a first score.
+          type: integer
+          minimum: 0
+        severityChangedWeaknessCount:
+          description: How many of them give their findings another severity than before.
+          type: integer
+          minimum: 0
+        updatedFindingCount:
+          description: How many findings had their severity written. Each of them set off an event.
+          type: integer
+          minimum: 0
+        severityChangedFindingCount:
+          description: >-
+            How many of those findings show another level than they did before, when the level the scanner
+            reported or the control defines was shown while the platform had given none.
+          type: integer
+          minimum: 0
+    ScoringRunList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScoringRun"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)

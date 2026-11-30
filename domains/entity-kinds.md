@@ -58,5 +58,6 @@
 | `mute-rule` | 降噪規則：一個區域裡符合條件的發現先收起來，有理由和到期日，不用簽核，不改任何數字 | `exception` | `/exceptions/mute-rules/{id}` | FEAT-0025（草稿） |
 | `weakness` | 弱點：一個問題本身，例如一個公開編號的漏洞 | `vuln` | `/vulnerabilities/weaknesses/{id}` | FEAT-0027（草稿） |
 | `scan-host` | 掃描器報的一台主機（對不到資產的那些會被列出來） | `vuln` | | FEAT-0027（草稿） |
+| `scoring-run` | 一次重算：為什麼算、算了幾個弱點、幾筆發現換了嚴重度 | `scoring` | | FEAT-0029（草稿） |
 
 `exception-request`（例外）原本是先保留的代碼，FEAT-0022 的草稿把它加進表裡。它和資產、發現、任務、控制項是 MODEL-C04 說的有自己頁面的五種實體。
