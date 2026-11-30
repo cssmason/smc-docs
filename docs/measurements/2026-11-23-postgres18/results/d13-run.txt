@@ -1,0 +1,129 @@
+== 0. what there is
+findings core holds: 120000 open, 11997 of them came back after being resolved
+assignment rules: 61; lines of the due policy: 7; zones: 400
+== 1. the first load: every open finding gets its row, with its due date
+in one statement, the job with every zone named: 5113 ms
+rows: 120000, 46068 past their due date on the first day; 28 MB table, 63 MB indexes
+by days allowed: 2 days 996, 3 days 15000, 7 days 14004, 15 days 15000, 30 days 15000, 90 days 30000, 180 days 30000
+  tracked_finding_due_idx 6552 kB
+  tracked_finding_pkey 3712 kB
+  tracked_finding_pool_due_idx 6552 kB
+  tracked_finding_pool_severity_idx 8984 kB
+  tracked_finding_subject_idx 10 MB
+  tracked_finding_task_id_idx 8192 bytes
+  tracked_finding_zone_due_idx 8960 kB
+  tracked_finding_zone_pool_due_idx 8960 kB
+  tracked_finding_zone_pool_severity_idx 9744 kB
+== 2. who reads the rows
+one: 330 findings
+twenty: 6712 findings
+hundred: 33594 findings
+all: 120000 findings
+nobody: 0 findings
+no scope set at all: 0 findings
+one zone writes a row into the zone next to it: refused: new row violates row-level security policy for table "tracked_finding"
+== 3. the lists while nothing has a task yet (first page of 50, one more row read to know there is a next page)
+                                                                  one                   twenty                hundred               all                   
+without a task, due first: in order, whole table                  79 tps 12.604 ms      627 tps 1.595 ms      870 tps 1.150 ms      723 tps 1.383 ms      
+without a task, due first: in order, bitmap scans off             82 tps 12.144 ms      611 tps 1.638 ms      784 tps 1.275 ms      697 tps 1.436 ms      
+without a task, due first: top of each zone, merged               790 tps 1.266 ms      183 tps 5.454 ms      39 tps 25.636 ms      10 tps 100.407 ms     
+without a task, due first: top of each zone, bitmaps off          910 tps 1.099 ms      475 tps 2.103 ms      174 tps 5.751 ms      36 tps 27.634 ms      
+without a task, most severe first: in order, bitmaps off          108 tps 9.282 ms      668 tps 1.497 ms      854 tps 1.172 ms      655 tps 1.527 ms      
+without a task, most severe first: top of each zone               735 tps 1.360 ms      122 tps 8.225 ms      29 tps 34.546 ms      8 tps 118.692 ms      
+without a task, critical only: in order, bitmaps off              100 tps 10.006 ms     634 tps 1.578 ms      758 tps 1.319 ms      703 tps 1.423 ms      
+without a task, critical only: top of each zone                   933 tps 1.072 ms      538 tps 1.860 ms      180 tps 5.568 ms      35 tps 28.369 ms      
+every finding, due first: in order, bitmaps off                   103 tps 9.711 ms      686 tps 1.458 ms      830 tps 1.205 ms      703 tps 1.422 ms      
+every finding, due first: top of each zone                        740 tps 1.352 ms      178 tps 5.618 ms      37 tps 27.124 ms      10 tps 102.109 ms     
+the findings about one control: in order, bitmaps off             1279 tps 0.782 ms     946 tps 1.057 ms      632 tps 1.583 ms      310 tps 3.229 ms      
+the findings about one control: top of each zone                  1273 tps 0.786 ms     794 tps 1.259 ms      446 tps 2.243 ms      125 tps 7.996 ms      
+fifty findings by their ids, bitmap scans off                     996 tps 1.004 ms      561 tps 1.783 ms      210 tps 4.769 ms      63 tps 15.976 ms      
+how many without a task, counted up to 10,001                     2587 tps 0.387 ms     830 tps 1.204 ms      560 tps 1.785 ms      505 tps 1.981 ms      
+how many without a task, up to 10,001, zone by zone               1777 tps 0.563 ms     658 tps 1.520 ms      475 tps 2.104 ms      292 tps 3.419 ms      
+how many without a task, by severity, counted to the end          2362 tps 0.423 ms     654 tps 1.528 ms      170 tps 5.885 ms      47 tps 21.119 ms      
+how many without a task, by zone, counted to the end              2549 tps 0.392 ms     763 tps 1.310 ms      208 tps 4.806 ms      59 tps 16.855 ms      
+== 4. a person picks the 200 findings due first in their zone and opens tasks from them
+what it would become: 38 tasks for 200 findings, 0 of them joining a task that is there
+the preview: 37 tps 27.381 ms
+opening them (rolled back each time): 10 tps 98.563 ms
+the same batch sent twice: second time: 0 opened, 0 joined
+findings of another zone in the batch are left alone: 0 placed of 200 picked in the zone next to it
+== 5. findings arrive (one a transaction, the job with every zone named)
+waiting to arrive: 156000
+no kind opens tasks by itself, 1 client:  1106 done, 369 tps, 2.711 ms, 0 failed
+the same, ten findings a transaction:     172 done, 57 tps, 17.474 ms, 0 failed
+no kind opens tasks by itself, 8 clients: 3023 done, 1008 tps, 7.933 ms, 0 failed
+  the steps of one arrival, ms: read the finding 0.192, look for its row 0.022, work out the days 0.125, write the row 0.253, find the group 0.348, look for a task 0.236; turning the scope of 400 zones into an array, once: 0.186
+  after: 125849 rows, 125849 without a task; 0 tasks, 0 unfinished
+tasks open by themselves from high upward, 1 client:  833 done, 278 tps, 3.603 ms, 0 failed
+tasks open by themselves from high upward, 8 clients: 1804 done, 601 tps, 13.318 ms, 0 failed
+  after: 128486 rows, 127136 without a task; 242 tasks, 242 unfinished
+  keys with more than one task that takes new findings: 0
+  tasks and the keys of the findings in them: 242 tasks, 242 keys
+  findings by task: largest 8, on average 5.6
+  the numbers of every task against its rows: 0 tasks differ
+== 6. findings are resolved (one a transaction)
+resolved in core, of the ones that arrived: 8486
+1 client:  1654 done, 552 tps, 1.813 ms, 0 failed
+8 clients: 3808 done, 1270 tps, 6.299 ms, 0 failed
+the rest of them in one transaction: 4671 ms
+  after: 120000 rows, 120000 without a task; 242 tasks, 0 unfinished
+  tasks closed because none of their findings is left: 242
+  the numbers of every task against its rows: 0 tasks differ
+== 7. every waiting finding from high upward gets a task (the job, 5,000 findings a transaction)
+60000 findings placed in 129.0 s
+  after: 120000 rows, 60000 without a task; 11042 tasks, 10800 unfinished
+  findings by task: largest 8, on average 5.6, tasks with one finding 0
+  had the zone of the key been the zone three levels up (30 of them): 1800 tasks
+  sizes: tasks 16 MB, their rows 22 MB, findings 106 MB
+== 8. tasks reported as done: which findings were seen again in data taken after the report
+2,000 tasks wait: 484 tasks have 2742 findings seen again
+the pass that finds them: 13 tps 79.555 ms
+a member of the group sees the rows of the tasks of the group, and no finding: 180 tasks, 1354 rows of tasks, 0 findings
+somebody in no group of a task: 0 tasks, 0 rows of tasks
+the rows of one task (8 findings), asked by a member of its group: 1359 tps 0.736 ms
+== 9. comparing the two sides (the job; nothing differs, then 1,000 differ)
+open findings without a row: 0, 6 tps 159.114 ms
+rows whose finding is gone, resolved or changed: 0, 5 tps 205.954 ms
+after 500 were resolved and 500 opened without an event: 500 without a row, 500 rows out of date
+bringing the 1,000 in line, one statement: 2194 ms
+then: 0 without a row, 0 rows out of date
+== 10. the lists once half of the findings are in tasks
+120000 rows, 60024 without a task; 11056 tasks, 10814 unfinished
+                                                                  one                   twenty                hundred               all                   
+without a task, due first: in order, whole table                  103 tps 9.713 ms      695 tps 1.440 ms      865 tps 1.156 ms      663 tps 1.508 ms      
+without a task, due first: in order, bitmap scans off             98 tps 10.194 ms      644 tps 1.554 ms      798 tps 1.253 ms      649 tps 1.542 ms      
+without a task, due first: top of each zone, merged               963 tps 1.039 ms      522 tps 1.916 ms      175 tps 5.712 ms      32 tps 31.104 ms      
+without a task, due first: top of each zone, bitmaps off          837 tps 1.195 ms      378 tps 2.648 ms      119 tps 8.413 ms      27 tps 36.505 ms      
+without a task, most severe first: in order, bitmaps off          91 tps 11.006 ms      598 tps 1.673 ms      797 tps 1.255 ms      658 tps 1.519 ms      
+without a task, most severe first: top of each zone               964 tps 1.038 ms      470 tps 2.126 ms      169 tps 5.903 ms      42 tps 23.546 ms      
+without a task, critical only: in order, bitmaps off              1460 tps 0.685 ms     1175 tps 0.851 ms     993 tps 1.007 ms      575 tps 1.738 ms      
+without a task, critical only: top of each zone                   1199 tps 0.834 ms     1118 tps 0.895 ms     691 tps 1.448 ms      185 tps 5.394 ms      
+every finding, due first: in order, bitmaps off                   100 tps 10.022 ms     640 tps 1.563 ms      754 tps 1.327 ms      560 tps 1.785 ms      
+every finding, due first: top of each zone                        740 tps 1.350 ms      159 tps 6.284 ms      36 tps 27.820 ms      9 tps 106.473 ms      
+the findings about one control: in order, bitmaps off             1425 tps 0.702 ms     977 tps 1.024 ms      604 tps 1.654 ms      320 tps 3.123 ms      
+the findings about one control: top of each zone                  1396 tps 0.717 ms     858 tps 1.165 ms      434 tps 2.306 ms      123 tps 8.127 ms      
+fifty findings by their ids, bitmap scans off                     820 tps 1.219 ms      507 tps 1.971 ms      194 tps 5.167 ms      72 tps 13.860 ms      
+how many without a task, counted up to 10,001                     2513 tps 0.398 ms     1137 tps 0.880 ms     586 tps 1.708 ms      537 tps 1.861 ms      
+how many without a task, up to 10,001, zone by zone               1859 tps 0.538 ms     885 tps 1.130 ms      420 tps 2.381 ms      279 tps 3.579 ms      
+how many without a task, by severity, counted to the end          2754 tps 0.363 ms     1027 tps 0.974 ms     331 tps 3.019 ms      107 tps 9.309 ms      
+how many without a task, by zone, counted to the end              2679 tps 0.373 ms     1195 tps 0.837 ms     379 tps 2.641 ms      126 tps 7.959 ms      
+== 11. ten times the findings (1,200,000 rows, the same 400 zones)
+rows: 1200000, 900120 without a task; 276 MB table, 427 MB indexes
+                                                                  one                   twenty                hundred               all                   
+without a task, due first: in order, whole table                  125 tps 7.975 ms      796 tps 1.256 ms      969 tps 1.032 ms      639 tps 1.564 ms      
+without a task, due first: in order, bitmap scans off             127 tps 7.858 ms      761 tps 1.315 ms      818 tps 1.223 ms      640 tps 1.563 ms      
+without a task, due first: top of each zone, merged               894 tps 1.118 ms      489 tps 2.046 ms      191 tps 5.236 ms      49 tps 20.308 ms      
+without a task, due first: top of each zone, bitmaps off          956 tps 1.046 ms      484 tps 2.066 ms      183 tps 5.460 ms      46 tps 21.512 ms      
+without a task, most severe first: in order, bitmaps off          134 tps 7.463 ms      793 tps 1.261 ms      854 tps 1.171 ms      693 tps 1.443 ms      
+without a task, most severe first: top of each zone               884 tps 1.131 ms      466 tps 2.145 ms      176 tps 5.681 ms      41 tps 24.688 ms      
+without a task, critical only: in order, bitmaps off              140 tps 7.119 ms      878 tps 1.139 ms      949 tps 1.054 ms      680 tps 1.470 ms      
+without a task, critical only: top of each zone                   991 tps 1.009 ms      535 tps 1.868 ms      194 tps 5.162 ms      48 tps 20.741 ms      
+every finding, due first: in order, bitmaps off                   66 tps 15.071 ms      797 tps 1.255 ms      826 tps 1.211 ms      639 tps 1.565 ms      
+every finding, due first: top of each zone                        915 tps 1.092 ms      527 tps 1.896 ms      209 tps 4.774 ms      51 tps 19.484 ms      
+the findings about one control: in order, bitmaps off             1340 tps 0.746 ms     535 tps 1.867 ms      195 tps 5.126 ms      71 tps 14.145 ms      
+the findings about one control: top of each zone                  1257 tps 0.795 ms     651 tps 1.536 ms      295 tps 3.391 ms      84 tps 11.910 ms      
+fifty findings by their ids, bitmap scans off                     1008 tps 0.992 ms     1048 tps 0.954 ms     943 tps 1.060 ms      597 tps 1.675 ms      
+how many without a task, counted up to 10,001                     1533 tps 0.652 ms     682 tps 1.466 ms      653 tps 1.531 ms      584 tps 1.711 ms      
+how many without a task, up to 10,001, zone by zone               1170 tps 0.855 ms     485 tps 2.062 ms      453 tps 2.208 ms      335 tps 2.987 ms      
+how many without a task, by severity, counted to the end          1224 tps 0.817 ms     136 tps 7.332 ms      26 tps 39.096 ms      8 tps 121.457 ms      
+how many without a task, by zone, counted to the end              1521 tps 0.657 ms     166 tps 6.039 ms      31 tps 31.795 ms      10 tps 103.766 ms     

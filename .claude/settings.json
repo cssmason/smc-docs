@@ -1,0 +1,26 @@
+{
+  "autoMemoryEnabled": false,
+  "language": "Traditional Chinese (Taiwan)",
+  "permissions": {
+    "additionalDirectories": [
+      "../smc-backend",
+      "../smc-frontend"
+    ],
+    "deny": [
+      "Bash(git push *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep|Glob|Edit|Write|NotebookEdit|Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/permissions.mjs\" || { echo \"The permission hook could not run (is node on the PATH?), so this call is refused.\" >&2; exit 2; }"
+          }
+        ]
+      }
+    ]
+  }
+}
