@@ -8925,6 +8925,137 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/asset-scores:
+    get:
+      operationId: listAssetScores
+      description: >-
+        Lists the assets in the data scope of the caller that have a score, the highest score first, one page
+        at a time. An asset has a score while it has an open finding. Reading the list is recorded.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      x-smc-read-audit:
+        targetKind: asset
+        ids: /items/*/assetId
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - $ref: "#/components/parameters/AssetScoreLevelFilter"
+        - $ref: "#/components/parameters/AssetScoreCriticalityFilter"
+        - $ref: "#/components/parameters/AssetScoreHasCriticalityFilter"
+        - $ref: "#/components/parameters/AssetScoreExposureFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: One page of assets with their scores
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetScoreList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/asset-score-counts:
+    get:
+      operationId: countAssetScores
+      description: >-
+        Counts the assets with a score the caller may see that match, with the parameters the list of asset
+        scores takes. The total is exact, however many there are. With groupBy the count of each group comes
+        with it, the largest first. Nothing of an asset is given, so a count is not recorded as a read.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      x-smc-count-of: listAssetScores
+      parameters:
+        - $ref: "#/components/parameters/AssetScoreLevelFilter"
+        - $ref: "#/components/parameters/AssetScoreCriticalityFilter"
+        - $ref: "#/components/parameters/AssetScoreHasCriticalityFilter"
+        - $ref: "#/components/parameters/AssetScoreExposureFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - name: groupBy
+          in: query
+          required: false
+          description: >-
+            Also count each group of this kind. A zone counts the assets that belong to the zone itself,
+            without the zones under it. Assets that are not rated form a group without a key.
+          schema:
+            $ref: "#/components/schemas/AssetScoreCountGroupBy"
+        - $ref: "#/components/parameters/GroupLimit"
+      responses:
+        "200":
+          description: How many assets match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/asset-scores/{assetId}:
+    get:
+      operationId: getAssetScore
+      description: >-
+        Gives the score of one asset and how it comes about: the finding with the highest score, what the
+        other findings add, the factors of its criticality and of its zone, and what the score would be with
+        each of its worst findings fixed. Worked out from the findings as they are when asked. Code
+        asset-score.not-found answers 404 for an asset that does not exist, lies outside the data scope of the
+        caller, is retired or merged, or has no open finding with a score. Reading it is recorded.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      x-smc-read-audit:
+        targetKind: asset
+        ids: /assetId
+        zone: /zoneId
+      parameters:
+        - $ref: "#/components/parameters/AssetId"
+      responses:
+        "200":
+          description: The score and how it comes about
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetScore"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/asset-score-lookups:
+    post:
+      operationId: lookupAssetScores
+      description: >-
+        GET with body payload - no resources created. Gives the score and the risk level of up to 100 assets
+        by their identifiers, for a list that shows scores beside its rows. An asset that has no score, as
+        getAssetScore tells, is left out of the answer. Reading it is recorded.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      x-smc-read-audit:
+        targetKind: asset
+        ids: /items/*/assetId
+        zone: /items/*/zoneId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssetScoreLookupRequest"
+      responses:
+        "200":
+          description: The scores of the assets the caller may see
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetScoreLookup"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   parameters:
     OccurredAfter:
@@ -10063,6 +10194,42 @@ components:
       schema:
         type: string
         format: uuid
+    AssetScoreLevelFilter:
+      name: level
+      in: query
+      required: false
+      description: Only assets whose risk level is one of these. Given once for each.
+      schema:
+        type: array
+        maxItems: 4
+        items:
+          $ref: "#/components/schemas/AssetRiskLevel"
+    AssetScoreCriticalityFilter:
+      name: criticality
+      in: query
+      required: false
+      description: Only assets rated one of these. Given once for each. An asset that is not rated matches none.
+      schema:
+        type: array
+        maxItems: 4
+        items:
+          $ref: "#/components/schemas/AssetCriticality"
+    AssetScoreHasCriticalityFilter:
+      name: hasCriticality
+      in: query
+      required: false
+      description: True for assets that are rated, false for those no rule rates and nobody rated.
+      schema:
+        type: boolean
+    AssetScoreExposureFilter:
+      name: exposure
+      in: query
+      required: false
+      description: >-
+        Only assets whose zone faces the internet, or only those inside. An asset in no zone counts as facing
+        the internet, as its score does.
+      schema:
+        $ref: "#/components/schemas/ZoneExposure"
     IfMatch:
       name: If-Match
       in: header
@@ -13537,6 +13704,7 @@ components:
         - findings-muted
         - assets-unrated
         - assets-criticality-lowered
+        - assets-high-risk
     WidgetBreakdown:
       description: What a widget may split its number by.
       type: string
@@ -13553,6 +13721,7 @@ components:
         - error-reason
         - exception-kind
         - criticality
+        - risk-level
     DashboardWidgetInput:
       type: object
       additionalProperties: false
@@ -13609,6 +13778,7 @@ components:
             - findings-muted
             - assets-unrated
             - assets-criticality-lowered
+            - assets-high-risk
         breakdown:
           type: string
           x-extensible-enum:
@@ -13624,6 +13794,7 @@ components:
             - error-reason
             - exception-kind
             - criticality
+            - risk-level
     Dashboard:
       type: object
       required:
@@ -22031,7 +22202,7 @@ components:
         What a formula says. Every number here is a setting of the formula; which inputs there are is fixed by
         the platform.
       type: object
-      required: [vulnerability, definedSeverityScores, thresholds, knownExploitedFloor, downgradeMargin]
+      required: [vulnerability, definedSeverityScores, thresholds, knownExploitedFloor, downgradeMargin, asset]
       properties:
         vulnerability:
           description: How the score of a vulnerability finding is put together, out of 100.
@@ -22080,6 +22251,45 @@ components:
             goes up as soon as the score reaches the next level.
           type: integer
           minimum: 0
+        asset:
+          description: >-
+            How the score of an asset follows from its open findings, its criticality and its zone. Its risk
+            level begins where the severity of the same name does.
+          type: object
+          required:
+            - otherFindingPoints
+            - otherFindingsMaxPoints
+            - otherFindingsFromSeverity
+            - criticalityFactors
+            - unratedCriticalityFactor
+            - internetFacingFactor
+            - intranetFactor
+            - whatIfSize
+          properties:
+            otherFindingPoints:
+              description: Points for each open finding besides the one with the highest score.
+              type: number
+            otherFindingsMaxPoints:
+              description: The most those findings add together.
+              type: number
+            otherFindingsFromSeverity:
+              description: Only findings of this severity or above add points.
+              type: string
+              x-extensible-enum: [critical, high, medium, low]
+            criticalityFactors:
+              $ref: "#/components/schemas/ScoreBySeverity"
+            unratedCriticalityFactor:
+              description: The factor of an asset that is not rated.
+              type: number
+            internetFacingFactor:
+              description: The factor of an asset whose zone faces the internet, and of an asset in no zone.
+              type: number
+            intranetFactor:
+              type: number
+            whatIfSize:
+              description: How many of the worst findings of an asset are tried as fixed.
+              type: integer
+              minimum: 1
     ScoringFormula:
       type: object
       required: [number, effectiveAt, definition]
@@ -22413,6 +22623,12 @@ components:
             reported or the control defines was shown while the platform had given none.
           type: integer
           minimum: 0
+        changedAssetCount:
+          description: >-
+            How many assets got another score in the pass over every asset the run ended with. Left out for a
+            run that ended without such a pass.
+          type: integer
+          minimum: 0
     ScoringRunList:
       type: object
       required: [items, totalSize, isTotalSizeCapped]
@@ -22429,6 +22645,271 @@ components:
           maximum: 10000
         isTotalSizeCapped:
           type: boolean
+    AssetRiskLevel:
+      description: The level the score of an asset falls in. The levels begin where those of severity do.
+      type: string
+      enum: [critical, high, medium, low]
+    AssetScoreCountGroupBy:
+      type: string
+      enum: [risk-level, zone, criticality]
+    AssetScoreItem:
+      type: object
+      required:
+        - assetId
+        - zoneId
+        - assetName
+        - score
+        - level
+        - isExposureAssumed
+        - topFindingScore
+        - highFindingCount
+        - openFindingCount
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        assetName:
+          description: The name the asset list shows for the asset.
+          type: string
+        assetType:
+          description: The type of the asset as the asset list gives it. Left out when it has none.
+          type: string
+        score:
+          description: From 0 to 100, the higher the more urgent.
+          type: integer
+          minimum: 0
+          maximum: 100
+        level:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        criticality:
+          description: Left out for an asset that is not rated. Its score counts it as medium.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        exposure:
+          description: Whether the zone of the asset faces the internet. Left out for an asset in no zone.
+          type: string
+          x-extensible-enum: [internet-facing, intranet]
+        isExposureAssumed:
+          description: True for an asset in no zone, whose score counts it as facing the internet.
+          type: boolean
+        topFindingScore:
+          description: The highest score among the open findings of the asset.
+          type: integer
+          minimum: 0
+          maximum: 100
+        highFindingCount:
+          description: How many of its open findings are high or critical.
+          type: integer
+          minimum: 0
+        openFindingCount:
+          description: How many open findings the score follows from.
+          type: integer
+          minimum: 1
+        computedAt:
+          description: Since when the score has been what it is.
+          type: string
+          format: date-time
+    AssetScoreList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssetScoreItem"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    AssetScoreFinding:
+      description: One open finding of an asset, as far as the score of the asset needs it.
+      type: object
+      required: [findingId, findingKind, score, severity]
+      properties:
+        findingId:
+          type: string
+          format: uuid
+        findingKind:
+          type: string
+          x-extensible-enum: [compliance, connectivity, vulnerability]
+        weaknessId:
+          description: Only on a vulnerability finding.
+          type: string
+          format: uuid
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        severity:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+    AssetScoreWhatIf:
+      description: What the score of the asset would be with one of its worst findings fixed.
+      type: object
+      required: [finding, scoreIfFixed, scoreIfFixedWithAbove]
+      properties:
+        finding:
+          $ref: "#/components/schemas/AssetScoreFinding"
+        scoreIfFixed:
+          description: The score of the asset if this finding alone were resolved.
+          type: integer
+          minimum: 0
+          maximum: 100
+        scoreIfFixedWithAbove:
+          description: The score of the asset if this finding and every one before it in the list were resolved.
+          type: integer
+          minimum: 0
+          maximum: 100
+    AssetScore:
+      type: object
+      required:
+        - assetId
+        - zoneId
+        - score
+        - level
+        - base
+        - topFinding
+        - otherHighFindingCount
+        - otherFindingPoints
+        - openFindingCount
+        - criticalityFactor
+        - isCriticalityAssumed
+        - exposureFactor
+        - isExposureAssumed
+        - missingInputs
+        - whatIf
+        - formulaNumber
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        score:
+          description: The base times the two factors, rounded. From 0 to 100, the higher the more urgent.
+          type: integer
+          minimum: 0
+          maximum: 100
+        level:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        base:
+          description: >-
+            The score of the finding with the highest score plus the points of the other findings, at most
+            100. What the score would be on a critical asset in a zone that faces the internet.
+          type: integer
+          minimum: 0
+          maximum: 100
+        topFinding:
+          $ref: "#/components/schemas/AssetScoreFinding"
+        otherHighFindingCount:
+          description: How many open findings besides topFinding are high or critical.
+          type: integer
+          minimum: 0
+        otherFindingPoints:
+          description: What they add, up to the most the formula allows.
+          type: integer
+          minimum: 0
+        openFindingCount:
+          type: integer
+          minimum: 1
+        criticality:
+          description: Left out for an asset that is not rated.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+        criticalityFactor:
+          description: What the base is multiplied by for the criticality, 1 at most.
+          type: number
+          minimum: 0
+          maximum: 1
+        isCriticalityAssumed:
+          description: True when the asset is not rated and the factor of the formula for that case is used.
+          type: boolean
+        exposure:
+          description: Left out for an asset in no zone.
+          type: string
+          x-extensible-enum: [internet-facing, intranet]
+        exposureFactor:
+          description: What the base is multiplied by for the exposure of the zone, 1 at most.
+          type: number
+          minimum: 0
+          maximum: 1
+        isExposureAssumed:
+          description: True when the asset is in no zone and counts as facing the internet.
+          type: boolean
+        missingInputs:
+          description: What the score had to assume because nobody said.
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            x-extensible-enum: [criticality, zone]
+        whatIf:
+          description: >-
+            The open findings with the highest scores, the highest first, as many as the formula says, each
+            with the score the asset would have without it.
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/AssetScoreWhatIf"
+        formulaNumber:
+          type: integer
+          minimum: 1
+        computedAt:
+          description: >-
+            Since when the score kept for lists has been what it is. Left out in the moments before the score
+            worked out here has been kept.
+          type: string
+          format: date-time
+    AssetScoreSummary:
+      type: object
+      required: [assetId, zoneId, score, level]
+      properties:
+        assetId:
+          type: string
+          format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        level:
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
+    AssetScoreLookupRequest:
+      type: object
+      additionalProperties: false
+      required: [assetIds]
+      properties:
+        assetIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+    AssetScoreLookup:
+      type: object
+      required: [items]
+      properties:
+        items:
+          description: One entry for each asset asked for that has a score, in no particular order.
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/AssetScoreSummary"
   responses:
     Unauthenticated:
       description: Not signed in (code auth.unauthenticated)
