@@ -25,7 +25,7 @@
 - [ ] AC-0033-52 快照（`vuln`）：`MetricSource` 給 `vulnerability-findings`、`vulnerability-findings-known-exploited` 每個區域、每一級嚴重度的值，值是 0 的不給；每個數字各區域加起來等於範圍涵蓋全部的人讀筆數操作的 `total`。
 - [ ] AC-0033-53 快照（`scoring`）：`weaknesses-known-exploited` 是每個區域各自的個數、帶嚴重度：同一個弱點在兩個區域各算一次。`weaknesses-known-exploited-total` 記在區域是空的那一列，等於範圍涵蓋全部的人讀 `countWeaknessScores`（`isKnownExploited=true`）依嚴重度分的結果。
 - [ ] AC-0033-54 快照的身分：背景的工作用系統的身分，範圍明確給全部的區域、含未分區；同一天存第二次不會多出列。
-- [ ] AC-0033-55 內建的預設：migration 之後 `security-analyst` 和 `read-only` 的預設最前面是「已知被利用、我們還有的弱點」，其餘照舊；資安人員的是 12 格。有人改過的預設（`updated_by` 不是空的）沒有被動。
+- [ ] AC-0033-55 內建的預設：migration 之後 `security-analyst` 和 `read-only` 的預設最前面是「已知被利用、我們還有的弱點」。資安人員的那一份少了「只有一個來源的資產」，其餘照原來的順序，還是 12 格；唯讀的那一份其餘照舊，是 11 格。有人改過的預設（`updated_by` 不是空的）沒有被動。每一個預設都不超過 12 格。
 
 ## 要附的證據
 
