@@ -7,7 +7,7 @@
 | 里程碑 | MVP-5 |
 | 涵蓋的功能 | NET-01、NET-02 |
 | 狀態 | 草稿 |
-| 規格 | 分成兩份。`specs/FEAT-0018-zone-matrix/spec.md` 是第一份，草稿：擋住規格的題目先照建議寫，題目定了才算數（矩陣本身：畫面、改一格、範本、CSV、核准和版本、訂在任何一層而下層只能更嚴：MATRIX-C01 到 C05、C07）。後一半寫成三份：`specs/FEAT-0019-device-rules/spec.md`，草稿（防火牆的規則怎麼進來、存成什麼樣子、怎麼看；模組是 `compliance`：MATRIX-S02）；`specs/FEAT-0020-matrix-violations/spec.md`，草稿（設備自己的區域對到 SMC 的區域、規則落在哪些區域、比矩陣、違規和發現、判斷不了的規則、矩陣上每一格幾筆：MATRIX-S04、C08 到 C11、C13、C14）；`specs/FEAT-0021-matrix-gaps-and-trial/spec.md`，草稿（沒有政策管的流量的清單、照現況起草一格、矩陣變更的試算、總覽的兩種小工具：MATRIX-C06、C12）。四份合起來，MATRIX-C01 到 C14 都有規格草稿了 |
+| 規格 | 分成兩份。`specs/FEAT-0018-zone-matrix/spec.md` 是第一份，草稿：擋住規格的題目先照建議寫，題目定了才算數（矩陣本身：畫面、改一格、範本、CSV、核准和版本、訂在任何一層而下層只能更嚴：MATRIX-C01 到 C05、C07）。後一半寫成三份：`specs/FEAT-0019-device-rules/spec.md`，草稿（防火牆的規則怎麼進來、存成什麼樣子、怎麼看；模組是 `compliance`：MATRIX-S02）；`specs/FEAT-0020-matrix-violations/spec.md`，草稿（設備自己的區域對到 SMC 的區域、規則落在哪些區域、比矩陣、違規和發現、判斷不了的規則、矩陣上每一格幾筆：MATRIX-S04、C08 到 C11、C13、C14）；`specs/FEAT-0021-matrix-gaps-and-trial/spec.md`，草稿（沒有政策管的流量的清單、照現況起草一格、矩陣變更的試算、總覽的兩種小工具：MATRIX-C06、C12）。四份合起來，MATRIX-C01 到 C14 都有規格草稿了 FEAT-0019 收進來的規則另外有一個用處：規則庫的控制項一條一條檢查它們（`specs/FEAT-0040-firewall-rule-checks/spec.md`，草稿；在「規則評估」那一頁）。 |
 | 關鍵字 | 區域矩陣、違規、區域對、防火牆規則 |
 
 區域矩陣把「哪個區域可以連到哪個區域、可以用什麼服務」寫成一張表：列是來源，欄是目的，每一格是允許、限制或封鎖。有了這張表，設備上實際的每一條允許規則就可以拿來比：它放行的流量有沒有超出那一格。超出的就是違規，並且標出是哪一對區域。

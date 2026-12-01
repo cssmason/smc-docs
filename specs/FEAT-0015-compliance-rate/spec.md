@@ -207,7 +207,7 @@ FEAT-0011 到 FEAT-0014 的規格裡提到這幾份的地方，在這個 PR 跟�
 **`getComplianceRate`** 回 `counts`（六個數字）、`hasAny`、`countedAt`、`sources`。
 
 - `hasAny`：這個請求指的區域裡，呼叫者一筆結果都看不到時是 `false`；其他條件不看。用來分「是 0」和「這裡還沒有評估過」。
-- `sources`：送設定的來源（連接器產生的是設定快照的來源，FEAT-0013 的 `network-config`）有幾個、幾個過期、最久沒更新的那一個最後一次成功的時間，從 `core.pub_data_source` 讀。設定一進來就評，所以結果和設定一樣新。
+- `sources`：送設定的來源（連接器產生的是設定快照的來源，FEAT-0013 的 `network-config`）有幾個、幾個過期、最久沒更新的那一個最後一次成功的時間，從 `core.pub_data_source` 讀。設定一進來就評，所以結果和設定一樣新。 FEAT-0040 的草稿：`firewall-rules` 連接器的來源也算在這幾個數裡（照設備規則評的結果從那裡來）；那種結果和原本的一起算進合規率，數的是設備，不是規則的條數。
 
 **`listComplianceRates`** 一定要給 `groupBy`，回每一組的六個數字，分頁。
 

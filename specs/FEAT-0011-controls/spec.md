@@ -141,6 +141,7 @@ SMC 之後要拿設備的設定去比對這些要求、算合規率、開任務�
 - **改版時參數的規矩**（CONTROL-Q19）：一個名稱在同一個控制項裡只有一種型別，改型別要換一個名稱；拿掉的名稱之後不能再用。可以加新的參數、拿掉舊的、改 `label`、改預設值、改方向。改方向是放寬的口子（把一個比得出寬嚴的參數改成環境值），所以它和其他修改一樣看得到前後、要別人核准。
 - 現在生效的內容放在 `compliance.control` 上，每一版的內容另外放在 `compliance.control_version`；兩邊在同一筆交易寫。
 - FEAT-0013 在內容裡加了三欄：檢查的內容（`checks`）、模式（`mode`）、觀察到哪一天（`observeUntil`）。都是選填，照 API-60。
+- FEAT-0040 的草稿在內容裡加了 `ruleChecks`：對設備規則的檢查，類型是 `fw` 才有，和 `checks` 二選一；檢查的規矩在它的〈內容的檢查〉。跟著多的：`control.parameter-default-invalid` 和 `zone-rule.value-invalid` 各多一種狀況（參數被拿去比服務、值裡有讀不成服務的字）；`ControlSummary` 多 `hasRuleChecks`，`listControls` 的 `hasChecks` 把兩種檢查都算進去；變更的 `impact` 多 `observedFindingCount`（只觀察轉成正式會登記幾筆發現）；「沒有改到任何東西」的比較也看 `ruleChecks`。
 
 ### 參數的方向
 

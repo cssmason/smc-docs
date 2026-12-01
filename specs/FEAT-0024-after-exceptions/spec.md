@@ -180,6 +180,7 @@ T1 一開始的到期日是 12 月 10 日（F1）。原始的合規率是 4/8，
 
 - 訂閱者 `compliance.finding-dispositions` 訂 `smc.core.finding-disposition-changed`。收到就回頭讀 `core.pub_finding` 那一筆現在的處置、是哪一張、效果，寫到 `finding_id` 是它的那一筆結果上；處置不是 `excepted` 就清掉兩欄。用系統身分、範圍明確給全部區域；同一個事件做兩次結果一樣。
 - 結果變成合格、發現解決的時候，評估的那一筆交易把 `finding_id` 和這兩欄一起清掉（發現解決不會另外發處置的事件）。
+- FEAT-0040 的草稿（設備規則的檢查）：那種結果底下一條不符合的規則一筆發現。訂閱者照發現的識別碼也找 `compliance.evaluation_result_rule` 的那一列，寫上例外和效果，再重算結果上合起來的那兩欄：每一筆開著的發現都有生效的例外才有值，效果取最弱的（`none` 先於 `compliant` 先於 `excluded`），`exception_request_id` 是最早到期的那一張（EVAL-Q28）。結果表那條 `CHECK` 放寬成「`finding_id` 有值，或 `finding_count` 大於 0」。下面的數字和比率不用改：它們只看結果上的那一欄。
 
 **數字**。`ComplianceCounts` 多三個，都是 `failCount` 裡的一部分：
 

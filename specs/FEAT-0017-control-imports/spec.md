@@ -282,6 +282,7 @@ MVP-4 的四個出場條件前六份已經都驗得到；這一份不對應出�
 - 參數和規則的順序算數：畫面照這個順序顯示，證據用「第幾條規則」指。
 - `changedParts` 就是這張表裡比出來不一樣的那幾個部分。FEAT-0011 的 `control-change.no-change` 用同一段比較。
 - `listControlDefinitions` 回的內容，每個清單都在、`mode` 一定有；原樣送回來，照這張表每一筆都是一樣的。
+- FEAT-0040 的草稿：`checks` 這個部分包含 `ruleChecks`（設備規則的檢查）。比的時候照順序一條一條、每一欄完全一樣；空的 `select`、`where` 等於沒寫，沒寫的 `appliesTo` 是 `enabled`。「內容有檢查」也包含這一種：`hasChecks`、`evaluationOnApproval`、「先只觀察」都把它算進去。
 
 **不看資料範圍**：批次沒有任何區域的東西，一個區域都沒有的人也建得起來。
 
