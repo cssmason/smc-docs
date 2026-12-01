@@ -3008,6 +3008,13 @@ paths:
       parameters:
         - $ref: "#/components/parameters/PageSize"
         - $ref: "#/components/parameters/PageToken"
+        - name: tagId
+          in: query
+          required: false
+          description: Only rules whose condition names this tag, whether the tag is still in the list or not.
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: One page of rules
@@ -3024,8 +3031,8 @@ paths:
       description: >-
         Adds an assignment rule; it is tried after the rules there are and before the default rule. Tasks that
         exist keep their group. Code assignment-rule.group-disabled answers 409;
-        assignment-rule.condition-empty, assignment-rule.zone-not-found and assignment-rule.group-not-found
-        answer 422.
+        assignment-rule.condition-empty, assignment-rule.zone-not-found, assignment-rule.tag-not-found and
+        assignment-rule.group-not-found answer 422.
       tags: [workflow]
       x-smc-permission: workflow:admin
       requestBody:
@@ -3059,8 +3066,9 @@ paths:
         Changes an assignment rule: its name, its condition, its group, whether it is tried. Of the default rule
         only the name and the group can be changed (code assignment-rule.default-rule, 409). Tasks that exist
         keep their group. Code assignment-rule.not-found answers 404; assignment-rule.group-disabled answers
-        409; assignment-rule.condition-empty, assignment-rule.zone-not-found and
-        assignment-rule.group-not-found answer 422.
+        409; assignment-rule.condition-empty, assignment-rule.zone-not-found, assignment-rule.tag-not-found
+        and assignment-rule.group-not-found answer 422. A tag the rule named before and that is no longer in
+        the list of tags may stay in its condition.
       tags: [workflow]
       x-smc-permission: workflow:admin
       parameters:
@@ -8435,6 +8443,13 @@ paths:
           description: True for the rules in effect that run out within the days the deployment calls soon.
           schema:
             type: boolean
+        - name: tagId
+          in: query
+          required: false
+          description: Only rules whose condition names this tag, whether the tag is still in the list or not.
+          schema:
+            type: string
+            format: uuid
         - name: zoneId
           in: query
           required: false
@@ -15390,6 +15405,25 @@ components:
             type: string
             minLength: 1
             maxLength: 100
+        tagIds:
+          description: >-
+            The task has assets and every one of them carries one of these tags, whether a person or a rule put
+            it there. A value given twice is kept once.
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        findingKinds:
+          description: >-
+            The task was made from findings of one of these kinds. A task a person opened fits none of them. A
+            value given twice is kept once.
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/FindingKind"
     AssignmentRuleCondition:
       type: object
       properties:
@@ -15406,9 +15440,31 @@ components:
           type: array
           items:
             type: string
+        tagIds:
+          description: The tags the condition names, by their identifiers; listAssetTags gives their names.
+          type: array
+          items:
+            type: string
+            format: uuid
+        findingKinds:
+          type: array
+          items:
+            type: string
+            x-extensible-enum: [compliance, connectivity, vulnerability]
     AssignmentRule:
       type: object
-      required: [id, position, name, isDefault, isEnabled, hasProblem, condition, assigneeGroup, version, createdAt]
+      required:
+        - id
+        - position
+        - name
+        - isDefault
+        - isEnabled
+        - hasProblem
+        - hasMissingTag
+        - condition
+        - assigneeGroup
+        - version
+        - createdAt
       properties:
         id:
           type: string
@@ -15426,6 +15482,11 @@ components:
           type: boolean
         hasProblem:
           description: True when the group of the rule is disabled. Such a rule is skipped.
+          type: boolean
+        hasMissingTag:
+          description: >-
+            True when the condition names a tag that is no longer in the list of tags. No asset carries such a
+            tag; the rule is tried with the tags that are left, and fits nothing when none is.
           type: boolean
         condition:
           $ref: "#/components/schemas/AssignmentRuleCondition"
@@ -23451,12 +23512,24 @@ components:
         subject:
           $ref: "#/components/schemas/ExceptionSubjectInput"
         assetTypes:
-          description: The finding is about an asset of one of these types.
+          description: >-
+            The finding is about an asset of one of these types that sits in the zone of the rule or under it.
           type: array
           minItems: 1
           maxItems: 15
           items:
             $ref: "#/components/schemas/AssetType"
+        tagIds:
+          description: >-
+            The finding is about an asset that sits in the zone of the rule or under it and carries one of these
+            tags, whether a person or a rule put it there. When the tags of an asset change, its findings come
+            under the rule or leave it shortly after.
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
         maxSeverity:
           $ref: "#/components/schemas/MuteRuleMaxSeverity"
     NewMuteRule:
@@ -23543,6 +23616,12 @@ components:
           type: array
           items:
             type: string
+        tagIds:
+          description: The tags the condition names, by their identifiers; listAssetTags gives their names.
+          type: array
+          items:
+            type: string
+            format: uuid
         maxSeverity:
           type: string
           x-extensible-enum: [high, medium, low]
@@ -23560,6 +23639,7 @@ components:
         - state
         - isExpiringSoon
         - isApplying
+        - hasMissingTag
         - renewalCount
         - matchedCount
         - createdBy
@@ -23600,6 +23680,11 @@ components:
           description: >-
             True while the background has not yet caught up with the last change of the rule, so that
             matchedCount and the findings covered may still be those of before.
+          type: boolean
+        hasMissingTag:
+          description: >-
+            True when the condition names a tag that is no longer in the list of tags. No asset carries such a
+            tag; the rule covers by the tags that are left, and nothing when none is.
           type: boolean
         renewalCount:
           description: How often the rule was renewed.
