@@ -7,7 +7,7 @@
 | 里程碑 | MVP-7 |
 | 涵蓋的功能 | SCR-01、SCR-02、SCR-04 |
 | 狀態 | 草稿 |
-| 規格 | 分成幾份。第一份 `specs/FEAT-0029-finding-scores/`（草稿）：發現的分數和嚴重度、分數的解釋、寫在畫面上的公式（SCORE-C01 到 C03，C08、C11、C12 裡發現的那一半）。第二份 `specs/FEAT-0030-asset-scores/`（草稿）：資產的分數和風險等級、依分數排的資產清單、「先修哪一筆」（SCORE-C06、C07、C09，C08、C11、C12 裡資產的那一半）。第三份 `specs/FEAT-0031-exceptions-in-scores/`（草稿）：例外和降噪怎麼進分數（SCORE-C04），連同對弱點的例外和「已知被利用的不能降噪」。第四份 `specs/FEAT-0032-formula-changes/`（草稿）：公式的修改、試算、核准之後全部重算（SCORE-C05，C11 裡「哪一版」的那一半）。第五份 `specs/FEAT-0033-weakness-ranking-and-counts/`（草稿，和弱點發現那一頁共用）：弱點的排行：範圍內有還在的發現的弱點照分數排、各有幾筆，可以依情資篩（SCORE-C02 的讀取面；FINDING-C02、C05）。SCORE-C10 等 `vuln` 有了修法 |
+| 規格 | 分成幾份。第一份 `specs/FEAT-0029-finding-scores/`（草稿）：發現的分數和嚴重度、分數的解釋、寫在畫面上的公式（SCORE-C01 到 C03，C08、C11、C12 裡發現的那一半）。第二份 `specs/FEAT-0030-asset-scores/`（草稿）：資產的分數和風險等級、依分數排的資產清單、「先修哪一筆」（SCORE-C06、C07、C09，C08、C11、C12 裡資產的那一半）。第三份 `specs/FEAT-0031-exceptions-in-scores/`（草稿）：例外和降噪怎麼進分數（SCORE-C04），連同對弱點的例外和「已知被利用的不能降噪」。第四份 `specs/FEAT-0032-formula-changes/`（草稿）：公式的修改、試算、核准之後全部重算（SCORE-C05，C11 裡「哪一版」的那一半）。第五份 `specs/FEAT-0033-weakness-ranking-and-counts/`（草稿，和弱點發現那一頁共用）：弱點的排行：範圍內有還在的發現的弱點照分數排、各有幾筆，可以依情資篩（SCORE-C02 的讀取面；FINDING-C02、C05）。SCORE-C10 等 `vuln` 有了修法：`specs/FEAT-0035-remediations/`（草稿）讓發現帶著修法、記在 `core` 的發現上；「一個區域裡先做哪一個修法」是它的下一份 |
 | 關鍵字 | 分數、嚴重度、風險、解釋、公式 |
 
 發現有幾十萬筆的時候，問題不是「有哪些」，是「先做哪一個」。這個元件替每筆發現和每台資產算一個分數，把它們排出先後；而且每個分數都拆得回原因，看的人知道它為什麼是這個數字、做什麼會讓它降下來。

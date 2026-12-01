@@ -410,6 +410,8 @@ FEAT-0033 的草稿（弱點讀取面的第一份）請這裡多做四件事：`
 
 FEAT-0034 的草稿（弱點讀取面的第二份）請這裡多做五件事：`vuln.scan_host` 多一欄 `last_authenticated_scan_at`；寫入的一側在同一個交易裡保住 `vuln.asset_scan`（一台被掃到過的資產一列），並寫每一筆發現的 `last_confirmed_at`（「這次的掃法看不到」不算確認）；一批做完叫一次重算涵蓋的數字；`resolution` 和連結的 `gone_reason` 多一個值 `not-confirmed`；清單多一個條件 `resolution`，回應多 `lastConfirmedAt` 和 `isStale`。這一份 Out of Scope 寫的「很久沒確認的發現怎麼標」在那一份做了，做法和這裡原本想的不一樣：超過 90 天沒有再確認的由平台結束、原因另外記，不是留著從統計裡分出來（FINDING-Q11 多的選項 3）。「對不到資產的主機」裡超過 90 天沒有再被掃到的，也由那一份每天的那一趟拿掉。驗它們的是 AC-0034-01 到 AC-0034-07、AC-0034-40 到 AC-0034-43、AC-0034-59 到 AC-0034-61；畫面是 AC-0034-79、AC-0034-80。
 
+FEAT-0035 的草稿（修法）請這裡多做六件事：連接器多一個可以對應的欄位 `patchCode`（修補的編號，最長 100，超過的那一列被拒絕）；`vuln.scan_source_record` 多 `patch_code` 和 `remediation_id`，寫入的一側替每一筆紀錄算它說的修法（有編號是「裝修補」，有套件和版本是「升級套件」，鍵只有套件）；`vuln.finding_detail` 多 `remediation_id` 和 `fixed_version`，一筆發現的修法聽還在回報它的來源裡最早的那一個；登記到 `core` 時帶上修法；發現的清單、明細和筆數多欄位和兩個條件（`remediationId`、`hasRemediation`）；`vuln` 的 `FindingSubjectSource` 多管一種（`remediation`），這一份留下來的「說明和修法用哪一份」在那裡定：一個修法一段，取它最嚴重的發現的來源寫的。來源的對應畫面多一個欄位和一句提醒。現有的資料由一個背景的工作補算一次。驗它們的是 AC-0035-11 到 AC-0035-46；畫面是 AC-0035-66 到 AC-0035-68、AC-0035-79。
+
 FEAT-0028 的草稿請這裡多做三件事：連接器多五個可以對應的欄位（兩版評分的分數和向量、有沒有攻擊程式），寫入的一側把它們存成掃描器的情資來源紀錄；建弱點的時候照編號查已經有的情資；`vuln.pub_weakness` 多七個情資的欄位。弱點上情資的欄位也是那一份加的。驗它們的是 AC-0028-12、AC-0028-13、AC-0028-22、AC-0028-36。
 
 FEAT-0029 的草稿請這裡多做兩件事：登記的回應帶回 `severity` 時，`vuln.finding_detail` 的 `severity_rank` 用它、`severity_source` 是 `scored`；新的訂閱者 `vuln.finding-severity` 訂 `smc.core.finding-severity-changed`，把自己那一列對齊。在那一份的票 02 做，驗它的是 AC-0029-22。這一份的測試關著分數跑（部署的設定 `smc.scoring.enabled`）：它們驗的是沒有分數時的樣子。
