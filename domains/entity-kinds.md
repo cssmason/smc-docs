@@ -58,6 +58,7 @@
 | `mute-rule` | 降噪規則：一個區域裡符合條件的發現先收起來，有理由和到期日，不用簽核，不改任何數字 | `exception` | `/exceptions/mute-rules/{id}` | FEAT-0025（草稿） |
 | `weakness` | 弱點：一個問題本身，例如一個公開編號的漏洞 | `vuln` | `/vulnerabilities/weaknesses/{id}` | FEAT-0027（草稿） |
 | `scan-host` | 掃描器報的一台主機（對不到資產的那些會被列出來） | `vuln` | | FEAT-0027（草稿） |
+| `remediation` | 修法：把發現修好要做的那一件事，例如升級一個套件、裝一個修補。一個修法解決很多筆發現 | `vuln` | `/vulnerabilities/remediations/{id}` | FEAT-0035（草稿） |
 | `finding-lapse-run` | 每天找一次太久沒有再確認的弱點發現的那一趟：找到幾筆、結束了幾筆、是不是被擋下 | `vuln` | | FEAT-0034（草稿） |
 | `scoring-run` | 一次重算：為什麼算、算了幾個弱點、幾筆發現換了嚴重度 | `scoring` | | FEAT-0029（草稿） |
 | `scoring-formula` | 公式的一版：每個因子占幾分、門檻、係數 | `scoring` | `/scoring/formula` | FEAT-0032（草稿） |

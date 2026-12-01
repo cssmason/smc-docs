@@ -2961,6 +2961,7 @@ paths:
         - $ref: "#/components/parameters/TrackedFindingHasTaskFilter"
         - $ref: "#/components/parameters/TrackedFindingKindFilter"
         - $ref: "#/components/parameters/TrackedFindingSubjectIdFilter"
+        - $ref: "#/components/parameters/TrackedFindingFixIdFilter"
         - $ref: "#/components/parameters/TrackedFindingSeverityFilter"
         - $ref: "#/components/parameters/TrackedFindingIdFilter"
         - $ref: "#/components/parameters/TrackedFindingIsOverdueFilter"
@@ -3003,6 +3004,7 @@ paths:
         - $ref: "#/components/parameters/TrackedFindingHasTaskFilter"
         - $ref: "#/components/parameters/TrackedFindingKindFilter"
         - $ref: "#/components/parameters/TrackedFindingSubjectIdFilter"
+        - $ref: "#/components/parameters/TrackedFindingFixIdFilter"
         - $ref: "#/components/parameters/TrackedFindingSeverityFilter"
         - $ref: "#/components/parameters/TrackedFindingIdFilter"
         - $ref: "#/components/parameters/TrackedFindingIsOverdueFilter"
@@ -8685,6 +8687,8 @@ paths:
         - $ref: "#/components/parameters/VulnerabilityFindingIsExceptedFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingIsMutedFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingResolutionFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingRemediationIdFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingHasRemediationFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingZoneIdFilter"
         - $ref: "#/components/parameters/WithinZoneId"
         - $ref: "#/components/parameters/ZoneEnvironmentFilter"
@@ -8728,6 +8732,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VulnerabilityFindingDetail"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/remediations/{remediationId}:
+    get:
+      operationId: getRemediation
+      description: >-
+        Gives one remediation: the one thing to do that takes findings away, such as upgrading a package or
+        installing a patch, with how many open findings and assets it has in the data scope of the caller, which
+        weaknesses they are, and which versions the scanners say to reach. The remediation itself is not under
+        any zone; the numbers are of the zones the caller sees and the request asks for. Code
+        remediation.not-found answers 404.
+      tags: [vuln]
+      x-smc-permission: vuln:read
+      parameters:
+        - $ref: "#/components/parameters/RemediationId"
+        - $ref: "#/components/parameters/VulnerabilityFindingZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: The remediation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Remediation"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -9501,6 +9535,8 @@ paths:
         - $ref: "#/components/parameters/VulnerabilityFindingIsExceptedFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingIsMutedFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingResolutionFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingRemediationIdFilter"
+        - $ref: "#/components/parameters/VulnerabilityFindingHasRemediationFilter"
         - $ref: "#/components/parameters/VulnerabilityFindingZoneIdFilter"
         - $ref: "#/components/parameters/WithinZoneId"
         - $ref: "#/components/parameters/ZoneEnvironmentFilter"
@@ -10360,7 +10396,9 @@ components:
       name: subjectId
       in: query
       required: false
-      description: Only tasks from findings about this thing, such as one control.
+      description: >-
+        Only tasks whose findings were grouped by this thing: what they are about, such as one control, or the
+        fix they carry, such as one remediation.
       schema:
         type: string
         format: uuid
@@ -10403,6 +10441,14 @@ components:
       in: query
       required: false
       description: Only findings about this thing, such as one control.
+      schema:
+        type: string
+        format: uuid
+    TrackedFindingFixIdFilter:
+      name: fixId
+      in: query
+      required: false
+      description: Only findings that this one thing to do puts right, such as one remediation.
       schema:
         type: string
         format: uuid
@@ -10862,6 +10908,14 @@ components:
       schema:
         type: string
         format: uuid
+    RemediationId:
+      name: remediationId
+      in: path
+      required: true
+      description: Identifier of the remediation.
+      schema:
+        type: string
+        format: uuid
     WeaknessId:
       name: weaknessId
       in: path
@@ -11107,6 +11161,23 @@ components:
         maxItems: 6
         items:
           $ref: "#/components/schemas/VulnerabilityFindingResolution"
+    VulnerabilityFindingRemediationIdFilter:
+      name: remediationId
+      in: query
+      required: false
+      description: Only findings that this remediation takes away.
+      schema:
+        type: string
+        format: uuid
+    VulnerabilityFindingHasRemediationFilter:
+      name: hasRemediation
+      in: query
+      required: false
+      description: >-
+        true for findings a scanner names a remediation for (a package and the version to reach, or a patch),
+        false for the others.
+      schema:
+        type: boolean
     AssetScanCoverageStateFilter:
       name: coverage
       in: query
@@ -17588,6 +17659,19 @@ components:
         being resolved.
       type: string
       enum: [open, resolved, released]
+    FindingFixReference:
+      description: >-
+        The one thing to do that puts a finding right, such as a remediation. Findings that carry a fix are
+        grouped into tasks by it; the others by what they are about.
+      type: object
+      required: [kind, id]
+      properties:
+        kind:
+          description: The kind of thing, by its code in the list of entity kinds.
+          type: string
+        id:
+          type: string
+          format: uuid
     FindingSubjectReference:
       description: What a finding is about, such as the control a device does not meet.
       type: object
@@ -17650,6 +17734,13 @@ components:
           type: string
         subject:
           $ref: "#/components/schemas/FindingSubjectReference"
+        fix:
+          $ref: "#/components/schemas/FindingFixReference"
+        fixNote:
+          description: >-
+            A few words the module that owns the finding gives with the fix, such as the version to reach on this
+            asset. To be shown as text.
+          type: string
         severity:
           description: The severity the due date goes by.
           type: string
@@ -17801,6 +17892,9 @@ components:
           type: string
           x-extensible-enum: [compliance, connectivity, vulnerability]
         subject:
+          description: >-
+            What the findings of the task are grouped by. The fix they carry when they carry one (kind
+            remediation), what they are about otherwise.
           $ref: "#/components/schemas/FindingSubjectReference"
         title:
           type: string
@@ -17877,8 +17971,9 @@ components:
             $ref: "#/components/schemas/FindingTaskSkip"
     TaskFindingSubject:
       description: >-
-        What the findings of a task are about, with what the module that owns it says about it. The text is
-        the one in force when the task is read; it is not kept on the task.
+        What the findings of a task were grouped by, with what the module that owns it says about it: what they
+        are about, or the fix that puts them right when they carry one (kind remediation). The text is the one
+        in force when the task is read; it is not kept on the task.
       type: object
       required: [kind, id, title, isDescribed]
       properties:
@@ -17962,6 +18057,14 @@ components:
         assetName:
           description: >-
             The name of the device as it was when the finding joined, kept up while the task is unfinished.
+          type: string
+        title:
+          description: >-
+            The title of the finding. Only present in a task grouped by a fix, whose findings can be about
+            different things.
+          type: string
+        fixNote:
+          description: A few words given with the fix, such as the version to reach on this asset.
           type: string
         assetType:
           type: string
@@ -22629,6 +22732,113 @@ components:
         asset-retired when the one asset that fits was retired.
       type: string
       enum: [no-asset, ambiguous, no-identifier, asset-retired]
+    RemediationReference:
+      description: The one thing to do that takes a finding away.
+      type: object
+      required: [id, kind, code, title]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          description: upgrade for a package to bring to a newer version, patch for a patch or solution to apply.
+          type: string
+          x-extensible-enum: [upgrade, patch]
+        code:
+          description: The name of the package, or the code of the patch as its source writes it.
+          type: string
+        title:
+          description: >-
+            What to do, in a few words, such as upgrading one package. Made when the remediation was first seen
+            and kept with it; a task grouped by the remediation is opened under this title.
+          type: string
+    Remediation:
+      type: object
+      required: [id, kind, code, title, openFindingCount, assetCount, weaknessCount, weaknesses, fixedVersions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          x-extensible-enum: [upgrade, patch]
+        code:
+          description: The name of the package, or the code of the patch as its source writes it.
+          type: string
+        title:
+          description: What to do, in a few words, such as upgrading one package.
+          type: string
+        dataSourceId:
+          description: The source whose code this is. Only for a patch; the code of a patch means one thing per source.
+          type: string
+          format: uuid
+        dataSourceName:
+          type: string
+        openFindingCount:
+          description: The open findings it takes away, in the zones counted.
+          type: integer
+          minimum: 0
+        assetCount:
+          description: The assets those findings are on.
+          type: integer
+          minimum: 0
+        weaknessCount:
+          description: How many weaknesses those findings are.
+          type: integer
+          minimum: 0
+        weaknesses:
+          description: Those weaknesses, the ones with the most findings first, 20 at most.
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/RemediationWeakness"
+        fixedVersions:
+          description: >-
+            The versions scanners say to reach on those findings, the one named most first, 20 at most. They are
+            written as the scanners write them and are not put in order.
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/RemediationFixedVersion"
+        solution:
+          $ref: "#/components/schemas/RemediationSolution"
+    RemediationWeakness:
+      type: object
+      required: [weaknessId, code, openFindingCount]
+      properties:
+        weaknessId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        openFindingCount:
+          type: integer
+          minimum: 1
+    RemediationFixedVersion:
+      type: object
+      required: [version, findingCount]
+      properties:
+        version:
+          type: string
+        findingCount:
+          type: integer
+          minimum: 1
+    RemediationSolution:
+      description: >-
+        What one scanner writes about putting it right. It belongs to the remediation and does not follow the
+        zones counted: it is taken from the most severe of its open findings that a source wrote such a text
+        for, whichever zone that finding is in, and it is the text a task grouped by the remediation shows. The
+        text is that of the scanner and is to be shown as text.
+      type: object
+      required: [text, dataSourceName, lastReportedAt]
+      properties:
+        text:
+          type: string
+        dataSourceName:
+          type: string
+        lastReportedAt:
+          type: string
+          format: date-time
     WeaknessReference:
       type: object
       required: [id, kind, code, title, isKnownExploited]
@@ -22802,6 +23012,13 @@ components:
             True for an open finding no scan has confirmed within the window. It still counts; when it goes on
             long enough the platform ends the finding as not-confirmed.
           type: boolean
+        remediation:
+          $ref: "#/components/schemas/RemediationReference"
+        fixedVersion:
+          description: >-
+            The version a scanner says puts this finding right, as the scanner wrote it. Left out when none
+            says.
+          type: string
         resolvedAt:
           type: string
           format: date-time
@@ -22871,6 +23088,9 @@ components:
           type: string
         fixedVersion:
           description: The version the scanner says puts it right.
+          type: string
+        patchCode:
+          description: The code of the patch or solution the scanner names. Left out when it names none.
           type: string
         hostKey:
           description: What this source calls the host.
@@ -22976,6 +23196,13 @@ components:
         isStale:
           description: True for an open finding no scan has confirmed within the window.
           type: boolean
+        remediation:
+          $ref: "#/components/schemas/RemediationReference"
+        fixedVersion:
+          description: >-
+            The version a scanner says puts this finding right, as the scanner wrote it. Left out when none
+            says.
+          type: string
         resolvedAt:
           type: string
           format: date-time
