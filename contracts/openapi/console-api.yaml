@@ -628,6 +628,96 @@ paths:
           $ref: "#/components/responses/NotFound"
         "422":
           $ref: "#/components/responses/Unprocessable"
+  /api/v1/zone-segments:
+    get:
+      operationId: listAllZoneSegments
+      description: >-
+        Lists the network segments of every zone in the data scope of the caller, by address space and then by
+        network, one page at a time. A caller who may manage the zone tree gets the segments of every zone. The
+        list can be narrowed to zones and to one address space. Reading it is recorded.
+      tags: [core]
+      x-smc-permission: core:read
+      x-smc-read-audit:
+        targetKind: zone-segment
+        ids: /items/*/id
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - $ref: "#/components/parameters/ZoneSegmentAddressSpaceIdFilter"
+      responses:
+        "200":
+          description: One page of segments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneSegmentList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/zone-segment-import-previews:
+    post:
+      operationId: previewZoneSegmentImport
+      description: >-
+        Says what a list of rows would do to the network segments, and changes nothing. A row sets a network of an
+        address space to a zone, with a note, or removes it. For each row that would do something the answer says
+        what: add the segment, move it to the zone, change its note or remove it; or that the row is rejected and
+        why. Rows that change nothing are only counted. The digest stands for the whole answer and goes back with
+        applyZoneSegmentImport.
+      tags: [core]
+      x-smc-permission: core:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ZoneSegmentImportRows"
+      responses:
+        "200":
+          description: What the rows would do
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneSegmentImportPreview"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/zone-segment-imports:
+    post:
+      operationId: applyZoneSegmentImport
+      description: >-
+        Applies a list of rows to the network segments, all of them or none. The rows are worked out again as
+        previewZoneSegmentImport does. When what they would do is no longer what previewDigest stands for, code
+        zone-segment-import.preview-changed answers 409 and nothing is changed, so that the rows are previewed again.
+        A list with a rejected row is not applied (code zone-segment-import.rows-rejected, 422).
+      tags: [core]
+      x-smc-permission: core:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewZoneSegmentImport"
+      responses:
+        "200":
+          description: What was done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneSegmentImportResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
   /api/v1/address-spaces:
     get:
       operationId: listAddressSpaces
@@ -10267,6 +10357,14 @@ components:
       schema:
         type: string
         format: uuid
+    ZoneSegmentAddressSpaceIdFilter:
+      name: addressSpaceId
+      in: query
+      required: false
+      description: Only segments of this address space.
+      schema:
+        type: string
+        format: uuid
     ZoneMoveId:
       name: moveId
       in: path
@@ -12018,6 +12116,183 @@ components:
         createdAt:
           type: string
           format: date-time
+    ZoneSegmentImportAction:
+      type: string
+      enum: [set, remove]
+    ZoneSegmentImportRow:
+      description: One network and the zone it should be a segment of, or from which it should be removed.
+      type: object
+      additionalProperties: false
+      required: [zoneId, cidr]
+      properties:
+        action:
+          description: What to do with the network. Left out for set.
+          $ref: "#/components/schemas/ZoneSegmentImportAction"
+        zoneId:
+          description: The zone the network should belong to; for a removal, the zone it belongs to.
+          type: string
+          format: uuid
+        addressSpaceId:
+          description: The address space the network lies in. Left out for the default one.
+          type: string
+          format: uuid
+        cidr:
+          description: The network in CIDR notation, IPv4 or IPv6, with no host bits set.
+          type: string
+          minLength: 1
+          maxLength: 43
+        note:
+          description: >-
+            The note of the segment. Left out, a segment that exists keeps its note and a new one has none; an
+            empty string takes the note away. A removal does not look at it.
+          type: string
+          maxLength: 500
+    ZoneSegmentImportRows:
+      type: object
+      additionalProperties: false
+      required: [rows]
+      properties:
+        rows:
+          description: The rows, in the order of the file they came from.
+          type: array
+          minItems: 1
+          maxItems: 5000
+          items:
+            $ref: "#/components/schemas/ZoneSegmentImportRow"
+    NewZoneSegmentImport:
+      type: object
+      additionalProperties: false
+      required: [rows, previewDigest]
+      properties:
+        rows:
+          description: The rows, in the order of the file they came from.
+          type: array
+          minItems: 1
+          maxItems: 5000
+          items:
+            $ref: "#/components/schemas/ZoneSegmentImportRow"
+        previewDigest:
+          description: The digest previewZoneSegmentImport gave for these rows.
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+    ZoneSegmentImportRowOutcome:
+      description: What one row would do. Only rows that would do something, or are rejected, are listed.
+      type: object
+      required: [index, outcome]
+      properties:
+        index:
+          description: The place of the row in rows, counted from 0.
+          type: integer
+          minimum: 0
+        outcome:
+          type: string
+          x-extensible-enum: [add, move, change-note, remove, rejected]
+        currentZone:
+          description: The zone the network is a segment of now. Left out when it is in no zone.
+          $ref: "#/components/schemas/ZoneReference"
+        reason:
+          description: Why the row is rejected.
+          type: string
+          x-extensible-enum:
+            - zone-not-found
+            - zone-retired
+            - zone-built-in
+            - address-space-not-found
+            - cidr-invalid
+            - duplicate
+            - zone-mismatch
+    ZoneSegmentImportPreview:
+      type: object
+      required:
+        - rowCount
+        - addCount
+        - moveCount
+        - noteChangeCount
+        - removeCount
+        - unchangedCount
+        - rejectedCount
+        - rows
+        - affectedAddressCount
+        - isAffectedAddressCountCapped
+        - digest
+        - calculatedAt
+      properties:
+        rowCount:
+          type: integer
+          minimum: 1
+        addCount:
+          description: Rows whose network is in no zone yet.
+          type: integer
+          minimum: 0
+        moveCount:
+          description: Rows whose network is a segment of another zone.
+          type: integer
+          minimum: 0
+        noteChangeCount:
+          description: Rows whose network is a segment of the zone already, with another note.
+          type: integer
+          minimum: 0
+        removeCount:
+          type: integer
+          minimum: 0
+        unchangedCount:
+          description: Rows that change nothing, a removal of a network that is no segment among them.
+          type: integer
+          minimum: 0
+        rejectedCount:
+          description: Rows that cannot be applied. A list with one of them is not applied at all.
+          type: integer
+          minimum: 0
+        rows:
+          type: array
+          maxItems: 5000
+          items:
+            $ref: "#/components/schemas/ZoneSegmentImportRowOutcome"
+        affectedAddressCount:
+          description: >-
+            How many addresses of assets lie in a network that would be added, moved or removed; their assets may
+            change zone. Counted up to 10000.
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isAffectedAddressCountCapped:
+          description: True when there are more than affectedAddressCount says.
+          type: boolean
+        digest:
+          description: Stands for what every row would do. applyZoneSegmentImport takes it back as previewDigest.
+          type: string
+        calculatedAt:
+          type: string
+          format: date-time
+    ZoneSegmentImportResult:
+      type: object
+      required: [addCount, moveCount, noteChangeCount, removeCount, unchangedCount]
+      properties:
+        importId:
+          description: >-
+            Identifies this import in the audit trail, where every changed segment carries it. Left out when the
+            rows changed nothing.
+          type: string
+          format: uuid
+        addCount:
+          description: Rows whose network is in no zone yet.
+          type: integer
+          minimum: 0
+        moveCount:
+          description: Rows whose network is a segment of another zone.
+          type: integer
+          minimum: 0
+        noteChangeCount:
+          description: Rows whose network is a segment of the zone already, with another note.
+          type: integer
+          minimum: 0
+        removeCount:
+          type: integer
+          minimum: 0
+        unchangedCount:
+          description: Rows that change nothing, a removal of a network that is no segment among them.
+          type: integer
+          minimum: 0
     ZoneSegmentList:
       type: object
       required: [items, totalSize, isTotalSizeCapped]
