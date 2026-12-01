@@ -1,0 +1,35 @@
+== 0. the data
+open findings 2540748, with a fix 1823544 (219 MB beside the findings, the two indexes 150 MB and 117 MB); fixes 8000, with an open finding 5600
+findings of one fix: the most 93867, the middle one 207, the fewest 98; assets of one fix: the most 80525, the middle one 207
+open findings with a fix in the scope                                                769      2926     58059    300198   1823544
+fixes with a finding in the scope                                                    625      1855      5571      5600      5600
+assets with a finding that has a fix                                                 128       471      9458     49077    299245
+== 1. the findings of one fix
+a page of them, the most severe first (ms per transaction)                         small    1 zone        20       100     1,000
+the fix with the most findings                                                     1.639     0.708     0.462     0.423     0.898
+a fix with the middle number of findings                                           0.343     0.245     0.277     0.325     0.789
+how many, and on how many assets (ms per transaction)                              small    1 zone        20       100     1,000
+the fix with the most findings                                                     0.248     0.275     0.826     2.965    21.621
+a fix with the middle number of findings                                           0.255     0.254     0.270     0.322     0.878
+findings of the fix with the most, in the scope                                       34       157      2958     15242     93867
+== 2. the fixes of a scope, with how many findings and assets each has there
+the 51 with the most findings (ms per transaction)                                 small    1 zone        20       100     1,000
+gathered from the findings of the zones                                            0.535     1.095    19.583   127.549   955.952
+how many fixes there are (ms per transaction)                                      small    1 zone        20       100     1,000
+gathered from the findings of the zones                                            0.309     0.595     8.139    55.796   393.942
+== 3. which fix lowers the scores of the assets of a scope the most
+open findings in the scope (with a fix or not)                                      1055      4066     80726    418209   2540748
+the 51 fixes that lower the most: every asset worked out without each of its fixes (ms per transaction)     small    1 zone        20       100     1,000
+(a) from the rows of the findings                                                 63.887    76.974  1042.040  3587.272 15651.011
+(b) from an index that holds what the scores need, and the stored score of each asset     7.299    15.103   287.340  1475.967  9603.061
+reading the findings that count, with their scores and fixes (ms per transaction)     small    1 zone        20       100     1,000
+(a) from the rows of the findings                                                  4.658    10.867   623.834  2336.828  5890.783
+(b) from the index                                                                 2.465     2.792    18.796    75.457   528.989
+the index: 242 MB for 2540748 open findings
+in the scope of 20 zones:
+     fixes 5568, that lower a score 2996; the best lowers 6405 points on 749 assets with 773 findings; the fix with the most findings (2958) lowers 103
+     the two ways give the same rows: true
+     assets whose score worked out here is not the stored one: 0 of 9480
+     the best fix, each of its assets worked out again without it: 6405 points, the ranking says 6405
+== 4. how many tasks: the open findings that are high or above, one task for a key and a zone (groups left aside)
+keyed by the weakness: 425850; keyed by the fix, by the weakness where there is none: 416521; findings 591302
