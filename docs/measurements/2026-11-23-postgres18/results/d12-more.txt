@@ -1,0 +1,11 @@
+== 1. results that could not be evaluated, counted from the results with an index of their own
+the index: 368 kB, for 47923 results that could not be evaluated
+                                                              one                   twenty                hundred               all                   
+how many not evaluated, by reason                             2823 tps 0.354 ms     1326 tps 0.754 ms     545 tps 1.835 ms      162 tps 6.168 ms      
+how many not evaluated, the 10 zones with most                2873 tps 0.348 ms     1763 tps 0.567 ms     796 tps 1.256 ms      296 tps 3.377 ms      
+how many not evaluated for one reason                         3407 tps 0.294 ms     1932 tps 0.518 ms     801 tps 1.249 ms      323 tps 3.098 ms      
+== 2. results that rest on a stale configuration, counted through the snapshots (2,000 of 20,000 devices stale)
+                                                              one                   twenty                hundred               all                   
+how many results of devices with a stale configuration        234 tps 4.266 ms      194 tps 5.163 ms      47 tps 21.364 ms      8 tps 120.744 ms      
+how many of them fail                                         254 tps 3.937 ms      203 tps 4.919 ms      96 tps 10.427 ms      24 tps 41.095 ms      
+what the callers count: 1380 6480 33360 120000 
