@@ -22846,9 +22846,10 @@ components:
           description: >-
             Why this source no longer reports it. not-seen when a scan of the same kind looked at the host and
             did not find it, fixed-by-scanner when the scanner said so, host-rematched when the host now fits
-            another asset. Only present when isReporting is false.
+            another asset, not-confirmed when the platform ended the finding because no scan had confirmed it for
+            long. Only present when isReporting is false.
           type: string
-          x-extensible-enum: [not-seen, fixed-by-scanner, host-rematched]
+          x-extensible-enum: [not-seen, fixed-by-scanner, host-rematched, not-confirmed]
         checkCode:
           type: string
         title:
