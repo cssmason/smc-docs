@@ -1,0 +1,103 @@
+== 0. the data
+open findings: 2540748; not at the severity of their weakness: 0; by disposition: excepted 35419, muted 278485, none 2226844
+weaknesses: 20000, with an open finding: 20000; known to be exploited 207, probability in the top tenth 4800, rating 9.0 or more 2059
+rows for a zone and a weakness: 1849661, 312 MB with indexes; findings a row: mean 1.37, most 2906; the table of findings is 2604 MB, its index by zone and weakness 104 MB
+rows of kept counts (zone, severity, disposition): 8807
+scope of 0 zones (0 is the one zone with the fewest findings): 1055 open findings of 906 weaknesses
+scope of 1 zones (0 is the one zone with the fewest findings): 4066 open findings of 2944 weaknesses
+scope of 20 zones (0 is the one zone with the fewest findings): 80726 open findings of 17567 weaknesses
+scope of 100 zones (0 is the one zone with the fewest findings): 418209 open findings of 19995 weaknesses
+scope of 1000 zones (0 is the one zone with the fewest findings): 2540748 open findings of 20000 weaknesses
+== 1. a page of the list of weaknesses: 50 with an open finding in scope
+the highest score first (ms per transaction)                                       small    1 zone        20       100     1,000
+(a) from the findings of the zones in scope, index only                            2.932     3.804    23.041    88.760   501.837
+(a) the same, reading the rows themselves (no index of its own)                    3.071     6.120   273.280   828.421  3554.109
+(c) from the rows kept for each zone and weakness                                  2.594     3.541    17.550    56.966   356.146
+(b) from the weaknesses in order, each asked through the kept rows                 2.388     0.953     0.605     1.076     8.178
+(b) from the weaknesses in order, each asked through its findings                 25.130     7.584     2.065     2.668    10.372
+(d) every zone in scope: from one row a weakness (last column only)                                                        0.490
+(d) through a view that answers only when no finding lies outside the scope        0.418     0.402     0.429     0.519     3.444
+    rows that view gives each scope: 0 0 0 0 20000 
+only weaknesses known to be exploited (ms per transaction)                         small    1 zone        20       100     1,000
+(a) from the findings                                                              1.057     1.996    18.361    82.390   473.109
+(c) from the kept rows                                                             0.936     1.539    12.339    50.972   386.663
+(b) from the weaknesses, through the kept rows                                    13.134    11.838     1.149     1.716     8.943
+(b) from the weaknesses, through their findings                                   15.955    15.643     2.620     2.931    10.335
+only weaknesses with a probability in the top tenth (ms per transaction)           small    1 zone        20       100     1,000
+(a) from the findings                                                              3.627     4.620    22.092    92.914   489.322
+(c) from the kept rows                                                             3.150     3.903    17.696    58.379   382.356
+(b) from the weaknesses, through the kept rows                                     6.261     1.899     0.916     1.392     8.749
+(b) from the weaknesses, through their findings                                   31.154     8.652     2.416     2.698     9.946
+only weaknesses rated 9.0 or more (ms per transaction)                             small    1 zone        20       100     1,000
+(a) from the findings                                                              4.275     4.703    22.921    87.429   615.962
+(c) from the kept rows                                                             3.801     4.564    19.859    65.424   407.989
+(b) from the weaknesses, through the kept rows                                     7.325     2.045     0.977     1.402     9.256
+the weakness with the most findings in scope first (ms per transaction)            small    1 zone        20       100     1,000
+(a) from the findings                                                              2.930     3.994    27.185    97.188   483.465
+(c) from the kept rows                                                             2.472     4.000    18.009    59.849   458.480
+(d) every zone in scope: from one row a weakness (last column only)                                                        7.114
+how many weaknesses there are in scope, counted up to 10,001 (ms per transaction)     small    1 zone        20       100     1,000
+(a) from the findings                                                              0.798     1.640    20.275    79.591   482.371
+(c) from the kept rows                                                             0.593     1.055    10.100    44.622   276.721
+(b) each weakness asked whether it has one, through its findings                 457.423   446.378   267.933   258.045  1554.844
+(d) every zone in scope: from one row a weakness (last column only)                                                        0.902
+(b) each weakness asked whether it has one, through the kept rows                 45.590    48.594    51.251   140.453  1587.239
+(d) through the view                                                               0.346     0.442     0.348     0.442     4.644
+how many of the 207 weaknesses known to be exploited have a finding in scope (ms per transaction)     small    1 zone        20       100     1,000
+(a) from the findings                                                              0.863     1.875    18.017    78.226   532.939
+(b) each of the 207 asked whether it has one                                       4.549     4.372     5.067     5.957    34.286
+how many of the 4,800 with a probability in the top tenth have one (ms per transaction)     small    1 zone        20       100     1,000
+(a) from the findings                                                              1.462     2.308    18.097    76.907   470.406
+(b) each of the 4,800 asked whether it has one                                    82.054    74.649    83.015   119.430   699.040
+== 2. open findings by severity
+every disposition (ms per transaction)                                             small    1 zone        20       100     1,000
+counted from the findings                                                          0.563     1.140    16.801    91.605   673.647
+from the kept counts                                                               0.264     0.263     0.338     0.575     2.422
+under no exception and no mute rule (ms per transaction)                           small    1 zone        20       100     1,000
+counted from the findings                                                          1.212     3.728   277.287   878.331  4124.215
+from the kept counts                                                               0.293     0.284     0.414     0.699     3.399
+by zone, the 20 with the most critical and high findings (ms per transaction)      small    1 zone        20       100     1,000
+counted from the findings                                                          0.437     0.575     4.245    23.184   162.419
+from the kept counts                                                               0.301     0.289     0.390     0.753     2.297
+== 3. keeping the numbers: 100,000 findings resolved and opened again (200 statements of 500), then one weakness changes level
+  resolved, nothing kept                                                                        13758 ms    2117 MB WAL
+  opened again, nothing kept                                                                    23695 ms    3402 MB WAL
+  resolved, the counts by zone, severity and disposition kept                                   19817 ms    2711 MB WAL
+  opened again, the counts by zone, severity and disposition kept                               25353 ms    3761 MB WAL
+     kept counts that differ from a fresh count: 0
+  resolved, the counts and one row a weakness kept                                              18287 ms    2842 MB WAL
+  opened again, the counts and one row a weakness kept                                          26768 ms    4014 MB WAL
+     kept counts that differ: 0; rows for a weakness that differ: 0
+  resolved, the counts and the row for each zone and weakness kept                              29283 ms    4767 MB WAL
+  opened again, the counts and the row for each zone and weakness kept                          37275 ms    5911 MB WAL
+     kept counts that differ: 0; rows for a zone and weakness that differ: 0
+the weakness with the most findings: 93732 open, level 3
+  its findings get another level in one statement, the counts kept                              12001 ms    1496 MB WAL
+  and back, the counts kept                                                                     16888 ms    2394 MB WAL
+  another level, nothing kept                                                                   13891 ms    1900 MB WAL
+  and back, nothing kept                                                                        16260 ms    2165 MB WAL
+     kept counts that differ from a fresh count afterwards: 0
+== 4. the list of findings, the most severe first, with and without the findings under an exception or a mute rule
+(ms per transaction)                                                                 all none only
+one zone, read by its own index                                                    0.309 0.375
+every zone, walking the order                                                      1.168 1.219
+== 5. the writes that change nothing counted, and two writers at once
+100,000 findings seen again (200 statements of 500; only the time last seen changes); a checkpoint before each line:
+  nothing kept                                                                                   2833 ms     526 MB WAL
+  two functions, each adds the statement up and finds nothing to write                           2960 ms     552 MB WAL
+  one function that first looks whether anything counted changed                                 2763 ms     521 MB WAL
+  nothing kept, once more                                                                        2532 ms     516 MB WAL
+the same 100,000 resolved and opened again, kept by the one function:
+  resolved                                                                                      14080 ms    2221 MB WAL
+  opened again                                                                                  23555 ms    3491 MB WAL
+     kept counts that differ from a fresh count: 0; rows for a weakness that differ: 0
+the asset with the most open findings (209) moves to another zone and back; its findings follow by the foreign key:
+  moved                                                                                            41 ms    1826 kB WAL
+     kept counts that differ from a fresh count: 0
+  and back                                                                                         38 ms     314 kB WAL
+     kept counts that differ from a fresh count: 0
+two writers at once, 50,000 findings each, resolved and opened again (one writer alone: the two lines above):
+  one statement a transaction, no lock                         38.0 s; deadlocks   0; kept numbers that differ 0 and 0; open findings 2540748
+  five statements a transaction, no lock                       42.6 s; deadlocks  10; kept numbers that differ 0 and 0; open findings 2540748
+  five statements a transaction, one lock for the kept numbers   44.3 s; deadlocks   0; kept numbers that differ 0 and 0; open findings 2540748
+  one statement a transaction, one lock                        39.7 s; deadlocks   0; kept numbers that differ 0 and 0; open findings 2540748

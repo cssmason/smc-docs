@@ -1,0 +1,27 @@
+== 0. the data
+open findings 2540748; links to the sources that report them 3048538 (407 MB); sources 5, stale 1
+the table of findings before: 791 MB and 1813 MB of indexes
+== 1. the look, when no finding is old
+by the time alone                                                                            2970.912 ms
+and leaving alone the findings a stale source still reports                                  3129.019 ms
+== 2. one open finding in twenty is 100 days old
+making them old (not part of the look)                                                          25291 ms    3180 MB WAL
+     old ones 127347; found and skipped 96586|30761
+by the time alone                                                                            2938.649 ms
+and leaving alone the findings a stale source still reports                                  3836.241 ms
+the same when no source is stale                                                             3989.240 ms
+== 3. ending them 10,000 a transaction, with the counts of D21 kept
+(a) each batch looks through the table again for its 10,000
+  all of them                                                                                   19620 ms    2651 MB WAL
+     10 batches, 96586 ended; a batch took 1089 to 3934 ms, the first 2283 and the last full one 1119
+     kept counts that differ from a fresh count: 0 and 0; ended as not confirmed 96586
+  opening them again (not part of the look)                                                     18260 ms    2994 MB WAL
+(b) one look writes the list down, each batch takes its 10,000 from the list
+  the list                                                                                       1059 ms      17 MB WAL
+  all of them                                                                                   11484 ms    1854 MB WAL
+     10 batches, 96586 ended; a batch took 768 to 1708 ms, the first 942 and the last full one 1708
+     kept counts that differ from a fresh count: 0 and 0; ended as not confirmed 96586
+== 4. everything goes back
+opening them again                                                                              19738 ms    3100 MB WAL
+kept counts that differ from a fresh count: 0 and 0; open findings 2540748; ended as not confirmed 0; old ones 0
+the table of findings afterwards: 791 MB and 1813 MB of indexes
