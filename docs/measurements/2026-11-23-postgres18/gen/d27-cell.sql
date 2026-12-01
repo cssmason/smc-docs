@@ -1,0 +1,1 @@
+INSERT INTO m3.read_array (actor, operation, target_kind, zone_id, target_ids) SELECT 'user-1', 'listAllZoneSegments', 'zone-segment', (array_agg(zone_id))[1], array_agg(id) FROM m6.page_sample GROUP BY k % 200;

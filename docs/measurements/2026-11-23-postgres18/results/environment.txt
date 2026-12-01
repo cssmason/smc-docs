@@ -1,0 +1,19 @@
+date: 2026-11-23T03:45Z
+cpu: 2 vCPU; memory: 7.8 GB
+PostgreSQL 18.7 on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+autovacuum = on
+autovacuum_naptime = 60 s
+checkpoint_timeout = 300 s
+data_checksums = on
+default_transaction_isolation = read committed
+fsync = on
+full_page_writes = on
+maintenance_work_mem = 65536 kB
+max_parallel_maintenance_workers = 2
+max_wal_size = 1024 MB
+shared_buffers = 16384 8kB
+synchronous_commit = on
+wal_level = replica
+wal_sync_method = fdatasync
+work_mem = 4096 kB
+pg_test_fsync, one 8 kB write: fdatasync 8356.478 ops/sec 120 usecs/op

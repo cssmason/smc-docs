@@ -1,0 +1,104 @@
+== 0. the three moves
+the tree: 1000 zones in three levels; grants: 1740 to 600 subjects
+exceptions in effect whose scope is a zone: 596; mute rules in effect: 1002
+move 1: zone 421 to under 48, the same top; move 2: zone 13 and its ten to under top 0; move 3: top 1 and the 110 under it to under zone 48
+                                                                                       one zone     eleven        111
+zones moved                                                                                   1         11        111
+zones that stop being above them                                                              1          1          0
+zones that start being above them                                                             1          1          2
+assets in the moved zones                                                                   245       5348      55582
+open findings in the moved zones                                                           1995      45448     471867
+== 1. the tree worked out from the parents
+(ms per transaction)                                                                   one zone     eleven        111
+the zone and the zones under it                                                           0.644      0.718      0.841
+the zone and the zones above it                                                           0.744      0.660      0.539
+every zone with every zone it lies under, the whole tree (2890 pairs): 2.292 ms
+== 2. the numbers shown before a move, as a module that sees every zone
+what each answers                                                                      one zone     eleven        111
+subjects that lose sight of the zone                                                          0          3          0
+subjects that gain sight of it                                                                0          3          3
+exceptions in effect on a zone that stops being above                                         7         20          0
+  coverage of theirs in the moved zones, which would end (counted to 10,001)                  2        148          0
+exceptions in effect on a zone that starts being above                                        3         23          9
+  findings of the moved zones they would cover (counted to 10,001)                           19        578       5160
+mute rules on a zone that stops being above                                                   4         13          0
+  matches of theirs in the moved zones, which would end (counted to 10,001)                   5         34          0
+  the same, counted to the end                                                                5         34          0
+mute rules on a zone that starts being above                                                  6         37          8
+  findings of the moved zones they would match (counted to 10,001)                         1329        736      10001
+  the same, counted to the end                                                             1329        736     323227
+how long each takes (ms per transaction)                                               one zone     eleven        111
+assets in the moved zones                                                                 0.467      2.230     12.350
+subjects that lose sight, subjects that gain sight                                        0.781      0.931      0.895
+exceptions: those of the lost zones, and their coverage that would end                    1.241      1.734      1.408
+exceptions: those of the gained zones, and the findings they would cover                  6.057    258.752    151.706
+mute rules: those of the lost zones, and their matches that would end                    26.487     25.968      1.036
+mute rules: those of the gained zones, and the findings they would match                  7.976    265.370    291.265
+  the same, counted to the end                                                            8.070    279.828   8967.869
+all of the above in one transaction                                                      39.334    564.620    488.935
+== 3. the move, and the findings of the moved zones looked at again (each in a transaction that is rolled back)
+before any move, every exception whose scope is a zone, whole: to add 0, to end 0, of 21043 in place
+before any move, every mute rule, whole: to add 0, to end 0, of 342603 in place
+move 1: zone 421 to under 48
+     the open findings of the moved zones before: excepted 21, muted 7, none 1967
+  the move: the parent, and which zones the moved ones lie under                                    3 ms      64 kB WAL
+     every exception whose scope is a zone, whole: to add 19, to end 2, of 21043 in place
+  the other way, exceptions: what each should cover against what it covers                      15069 ms      37 kB WAL
+     every mute rule, whole: to add 1329, to end 5, of 342603 in place
+  the other way, mute rules: what each should match against what it matches                     21053 ms    0 bytes WAL
+  the findings of the moved zones looked at again (all dispositions worked out)                   145 ms    8794 kB WAL
+     findings looked at 1995; turns 1; coverage ended 2; coverage added 19; matches ended 5; matches added 1329
+     findings written, an event each: 670
+     the open findings of the moved zones after: excepted 38, muted 646, none 1311
+     afterwards, every exception whole: to add 0, to end 0, of 21060 in place
+     afterwards, every mute rule whole: to add 0, to end 0, of 343927 in place
+move 2: zone 13 and its ten to under top 0
+     the open findings of the moved zones before: excepted 2305, muted 15305, none 27838
+  the move: the parent, and which zones the moved ones lie under                                    2 ms      81 kB WAL
+     every exception whose scope is a zone, whole: to add 578, to end 148, of 21043 in place
+  the other way, exceptions: what each should cover against what it covers                      13742 ms     948 kB WAL
+     every mute rule, whole: to add 736, to end 34, of 342603 in place
+  the other way, mute rules: what each should match against what it matches                     21317 ms    2901 kB WAL
+  the findings of the moved zones looked at again (all dispositions worked out)                  2543 ms      12 MB WAL
+     findings looked at 45448; turns 13; coverage ended 148; coverage added 578; matches ended 34; matches added 736
+     findings written, an event each: 865
+     the open findings of the moved zones after: excepted 2713, muted 15412, none 27323
+     afterwards, every exception whole: to add 0, to end 0, of 21473 in place
+     afterwards, every mute rule whole: to add 0, to end 0, of 343305 in place
+move 2 again, the disposition worked out only where coverage or matches changed
+     the open findings of the moved zones before: excepted 2305, muted 15305, none 27838
+  the move: the parent, and which zones the moved ones lie under                                    3 ms      75 kB WAL
+  the findings of the moved zones looked at again (changed dispositions worked out)              2046 ms      12 MB WAL
+     findings looked at 45448; turns 13; coverage ended 148; coverage added 578; matches ended 34; matches added 736
+     findings written, an event each: 865
+     the open findings of the moved zones after: excepted 2713, muted 15412, none 27323
+move 3: top 1 and the 110 under it to under zone 48, and back
+     the open findings of the moved zones before: excepted 10918, muted 62718, none 398231
+  the move: the parent, and which zones the moved ones lie under                                    4 ms     199 kB WAL
+  the findings of the moved zones looked at again (all dispositions worked out)                 59181 ms     862 MB WAL
+     findings looked at 471867; turns 133; coverage ended 0; coverage added 5160; matches ended 0; matches added 323227
+     findings written, an event each: 108230
+     the open findings of the moved zones after: excepted 16073, muted 164527, none 291267
+  moved back to the top                                                                             1 ms      46 kB WAL
+  the findings looked at again after the way back (all)                                         43898 ms     980 MB WAL
+     findings looked at 471867; turns 133; coverage ended 5160; coverage added 0; matches ended 323227; matches added 0
+     findings written, an event each: 108230
+     the open findings of the moved zones after the way back: excepted 10918, muted 62718, none 398231
+move 3 again, the disposition worked out only where coverage or matches changed
+     the open findings of the moved zones before: excepted 10918, muted 62718, none 398231
+  the move: the parent, and which zones the moved ones lie under                                    3 ms     157 kB WAL
+  the findings of the moved zones looked at again (changed dispositions worked out)             31275 ms     941 MB WAL
+     findings looked at 471867; turns 133; coverage ended 0; coverage added 5160; matches ended 0; matches added 323227
+     findings written, an event each: 108230
+     the open findings of the moved zones after: excepted 16073, muted 164527, none 291267
+  moved back to the top                                                                             1 ms      44 kB WAL
+  the findings looked at again after the way back (changed)                                     30552 ms    1057 MB WAL
+     findings looked at 471867; turns 133; coverage ended 5160; coverage added 0; matches ended 323227; matches added 0
+     findings written, an event each: 108230
+     the open findings of the moved zones after the way back: excepted 10918, muted 62718, none 398231
+== 4. the other way: every exception and every mute rule in effect looked at whole, nothing moved
+each ran twice; the first run read most of the findings from disk
+every exception whose scope is a zone: what it should cover against what it covers              13608 ms  to add 0, to end 0, of 21043 in place
+  again                                                                                         13709 ms  to add 0, to end 0, of 21043 in place
+every mute rule: what it should match against what it matches                                   20645 ms  to add 0, to end 0, of 342603 in place
+  again                                                                                         20710 ms  to add 0, to end 0, of 342603 in place

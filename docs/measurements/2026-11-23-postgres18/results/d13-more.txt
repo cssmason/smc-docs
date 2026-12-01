@@ -1,0 +1,10 @@
+== 120000 rows (tracked_finding)
+                                                          one                   twenty                hundred               all                   
+as a list of ids                                          926 tps 1.080 ms      574 tps 1.742 ms      237 tps 4.212 ms      74 tps 13.489 ms      
+as a list of ids, bitmap scans off                        924 tps 1.082 ms      553 tps 1.809 ms      217 tps 4.618 ms      70 tps 14.372 ms      
+one lookup for each id                                    875 tps 1.143 ms      825 tps 1.212 ms      772 tps 1.296 ms      494 tps 2.025 ms      
+== 1200000 rows (tracked_big)
+                                                          one                   twenty                hundred               all                   
+as a list of ids                                          1141 tps 0.876 ms     990 tps 1.010 ms      778 tps 1.286 ms      533 tps 1.877 ms      
+as a list of ids, bitmap scans off                        1031 tps 0.970 ms     958 tps 1.044 ms      867 tps 1.154 ms      559 tps 1.789 ms      
+one lookup for each id                                    814 tps 1.229 ms      904 tps 1.106 ms      800 tps 1.250 ms      606 tps 1.649 ms      
