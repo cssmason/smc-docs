@@ -3850,7 +3850,9 @@ paths:
         - name: hasChecks
           in: query
           required: false
-          description: True for controls with a check for at least one platform, false for controls with none.
+          description: >-
+            True for controls with a check for at least one platform or with checks about device rules, false
+            for controls with neither.
           schema:
             type: boolean
         - name: sort
@@ -5606,8 +5608,8 @@ paths:
       description: >-
         Gives one result with what it rests on: the version of the control, the values that held in the zone
         of the device and which level set them, what each rule looked at, and the lines of the configuration
-        that count against the device. The device must be in the data scope of the caller; code
-        evaluation-result.not-found answers 404 otherwise. Reading it is recorded.
+        or the first device rules that count against the device. The device must be in the data scope of the
+        caller; code evaluation-result.not-found answers 404 otherwise. Reading it is recorded.
       tags: [compliance]
       x-smc-permission: compliance:read
       x-smc-read-audit:
@@ -5623,6 +5625,60 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EvaluationResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/evaluation-results/{resultId}/device-rules:
+    get:
+      operationId: listEvaluationResultDeviceRules
+      description: >-
+        Lists the device rules that count against the device for a result, in the order they stand on the
+        device: the rules known not to meet a check of the control and the rules that could not be told, as the
+        last evaluation found them. Each comes with the rule as it is kept now and, for a rule known not to
+        meet a check, with the finding registered for it. A result about the lines of a configuration has
+        none. The result must be in the data scope of the caller; code evaluation-result.not-found answers 404
+        otherwise. Reading the list is recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:read
+      x-smc-read-audit:
+        targetKind: device-rule
+        ids: /items/*/ruleId
+        zone: /items/*/zoneId
+      parameters:
+        - $ref: "#/components/parameters/EvaluationResultId"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - name: ruleIndex
+          in: query
+          required: false
+          description: Only the rules that count against the device for the check at this place, counted from 0.
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 19
+        - name: isUndetermined
+          in: query
+          required: false
+          description: >-
+            True for the rules that could only not be told, false for the rules known not to meet a check.
+          schema:
+            type: boolean
+        - name: isExcepted
+          in: query
+          required: false
+          description: True for the rules whose finding goes by an exception in effect, false for the others.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: One page of device rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvaluationResultDeviceRuleList"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -5658,6 +5714,44 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ControlCheckTrialResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/control-rule-check-trials:
+    post:
+      operationId: tryControlRuleCheck
+      description: >-
+        GET with body payload - no resources created. Runs checks about device rules against one set of rules
+        with the values given, and answers what evaluation would find: the outcome, what each check looked at,
+        and the first rules that count against the device. Nothing is kept and no finding follows. How old the
+        rules are is not looked at. The set must be in the data scope of the caller; code
+        device-rule-set.not-found answers 404 otherwise. Checks that do not hold answer 422 with code
+        control-rule-check-trial.content-invalid and one entry in errors for each part, see the specification
+        of FEAT-0040. Reading the rules is recorded.
+      tags: [compliance]
+      x-smc-permission: compliance:write
+      x-smc-read-audit:
+        targetKind: device-rule-set
+        ids: /ruleSetId
+        zone: /zoneId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ControlRuleCheckTrial"
+      responses:
+        "200":
+          description: What evaluation would find
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlRuleCheckTrialResult"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -5788,11 +5882,11 @@ paths:
       operationId: startControlChangeTrial
       description: >-
         Works out what the change would find if it were in force: every device the control would apply to is
-        evaluated against the content and the zone values of the change, from the configuration kept for it,
-        and compared with its result now. Nothing of it counts and no finding follows. The answer comes before
-        the work is done. A new trial replaces the one before. Code control-change-trial.running answers 409
-        while one runs, control-change-trial.change-decided once the change is approved or rejected, and
-        control-change-trial.not-applicable for a retirement.
+        evaluated against the content and the zone values of the change, from the configuration or the device
+        rules kept for it, and compared with its result now. Nothing of it counts and no finding follows. The
+        answer comes before the work is done. A new trial replaces the one before. Code
+        control-change-trial.running answers 409 while one runs, control-change-trial.change-decided once the
+        change is approved or rejected, and control-change-trial.not-applicable for a retirement.
       tags: [compliance]
       x-smc-permission: compliance:write
       parameters:
@@ -15916,11 +16010,19 @@ components:
         checks:
           description: >-
             How devices are checked: a set of rules for each platform. A platform is named in one set only. A
-            control without checks is evaluated nowhere.
+            control with neither checks nor ruleChecks is evaluated nowhere.
           type: array
           maxItems: 10
           items:
             $ref: "#/components/schemas/ControlCheckInput"
+        ruleChecks:
+          description: >-
+            Checks about the rules of a device, for a control of the rule type fw. Not given together with
+            checks. A device passes when every check looked at is met.
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ControlRuleCheckInput"
         mode:
           description: Whether what the control finds counts. enforce when left out.
           $ref: "#/components/schemas/ControlMode"
@@ -16072,7 +16174,7 @@ components:
           $ref: "#/components/schemas/ParameterValue"
     ControlDefinition:
       type: object
-      required: [name, ruleType, severity, assetTypes, isBoundEverywhere, parameters, checks, mode]
+      required: [name, ruleType, severity, assetTypes, isBoundEverywhere, parameters, checks, ruleChecks, mode]
       properties:
         name:
           type: string
@@ -16102,6 +16204,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ControlCheck"
+        ruleChecks:
+          description: The checks about device rules. Empty when the control has none.
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlRuleCheck"
         mode:
           type: string
           x-extensible-enum: [enforce, observe]
@@ -16125,6 +16232,7 @@ components:
         - mode
         - isObservationOverdue
         - checkPlatforms
+        - hasRuleChecks
         - updatedAt
       properties:
         id:
@@ -16170,10 +16278,15 @@ components:
           description: True when the control still only observes after the day it was to observe until.
           type: boolean
         checkPlatforms:
-          description: The codes of the platforms the control has a check for. Empty when nothing is checked.
+          description: >-
+            The codes of the platforms the control has a check for. Empty when no line of a configuration is
+            checked.
           type: array
           items:
             type: string
+        hasRuleChecks:
+          description: True when the control has checks about device rules.
+          type: boolean
         updatedAt:
           type: string
           format: date-time
@@ -16494,6 +16607,7 @@ components:
         - zonesNewlyInForceCount
         - zonesNoLongerInForceCount
         - observedFailCount
+        - observedFindingCount
         - isPartial
       properties:
         overshadowedCount:
@@ -16524,6 +16638,13 @@ components:
             How many devices fail the control at the moment while it only observes. A change that makes it
             enforce lets each of them become a finding the next time the device is evaluated. 0 for a control
             that enforces already.
+          type: integer
+          minimum: 0
+        observedFindingCount:
+          description: >-
+            How many findings that would be. The same number for a control that looks at the lines of a
+            configuration; for a control that looks at device rules, one for each rule known not to meet a
+            check on those devices.
           type: integer
           minimum: 0
         isPartial:
@@ -17110,7 +17231,8 @@ components:
     ControlCheckExpectation:
       description: >-
         What a line rule asks of the lines its pattern selects. present asks for at least one that meets the
-        conditions, absent for none at all, each for every one of them to meet the conditions.
+        conditions, absent for none at all, each for every one of them to meet the conditions. A check about
+        device rules asks the same of the rules it picks.
       type: string
       enum: [present, absent, each]
     ControlCheckOperator:
@@ -17122,6 +17244,50 @@ components:
         condition.
       type: string
       enum: [gte, lte, eq, ne, in, not-in, within, outside, has-all, has-none, only]
+    ControlRuleCheckOperator:
+      description: >-
+        How a field of a device rule is compared. eq takes yes or no, or a whole number for a count; gte and
+        lte take a whole number. in and not-in take a list of words. within and outside take a list of
+        networks, read together as one set of addresses; within holds when every address the rule names lies
+        in the set, outside when none does. only, has-any, has-none and has-all take a list of words and
+        compare what the rule lists with it; for services the words are services such as tcp/443 and what is
+        compared is the ports they cover. contains and not-contains take a list of words and look for any of
+        them in a text, whatever the case.
+      type: string
+      enum: [eq, gte, lte, in, not-in, within, outside, only, has-any, has-none, has-all, contains, not-contains]
+    ControlRuleCheckAppliesTo:
+      description: >-
+        Which rules of a device a check looks among. enabled, the rules that are switched on. disabled, those
+        switched off. all, both. Rules the source no longer gives are never looked at.
+      type: string
+      enum: [enabled, disabled, all]
+    DeviceRuleField:
+      description: >-
+        A field of a device rule a check can ask about. hasComment and hasReadIssues say whether the rule has
+        a comment and whether a part of it could not be read. daysSinceLastHit counts whole days from the last
+        time the rule matched to the time the rules were taken from the device.
+      type: string
+      enum:
+        - action
+        - isLogged
+        - hasAddressTranslation
+        - isSourceAny
+        - isDestinationAny
+        - isAnyService
+        - isSourceNegated
+        - isDestinationNegated
+        - hasComment
+        - hasReadIssues
+        - sourceAddresses
+        - destinationAddresses
+        - services
+        - sourceZones
+        - destinationZones
+        - applications
+        - name
+        - comment
+        - hitCount
+        - daysSinceLastHit
     ConfigStructure:
       description: >-
         How the text of a configuration is laid out. indented puts a line under the nearest line above it that
@@ -17142,9 +17308,20 @@ components:
       description: >-
         Why a device could not be evaluated for a control. check-missing means the control has checks, none of
         them for the platform of the device. config-stale means the configuration kept for the device was
-        taken too long ago to speak for it.
+        taken too long ago to speak for it, rule-set-stale the same of its rules. parameter-invalid means a
+        value in the zone of the device cannot be read the way a check about device rules needs.
+        rules-undetermined means no check is known to fail and some rules could not be read well enough to
+        tell.
       type: string
-      enum: [platform-unknown, config-unreadable, check-missing, parameter-missing, config-stale]
+      enum:
+        - platform-unknown
+        - config-unreadable
+        - check-missing
+        - parameter-missing
+        - config-stale
+        - rule-set-stale
+        - parameter-invalid
+        - rules-undetermined
     EvaluationResultSort:
       description: >-
         -severity puts the results of the most severe controls first, -outcomeChangedAt the results whose
@@ -17291,6 +17468,90 @@ components:
           description: >-
             The values to use for the parameters the rules name. The type of a parameter is the type of the
             value given. A parameter the rules name and no value is given for makes the outcome error.
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ControlCheckTrialValue"
+    ControlRuleConditionInput:
+      description: >-
+        One condition on a field of a device rule. The field is compared with a parameter of the control or
+        with a fixed value; exactly one of the two is given. The field action takes a fixed value only.
+      type: object
+      additionalProperties: false
+      required: [field, operator]
+      properties:
+        field:
+          $ref: "#/components/schemas/DeviceRuleField"
+        operator:
+          $ref: "#/components/schemas/ControlRuleCheckOperator"
+        parameter:
+          description: The name of a parameter of the control whose value in the zone of the device is used.
+          type: string
+          minLength: 1
+          maxLength: 40
+        value:
+          description: A fixed value, of the type the operator takes for the field.
+          $ref: "#/components/schemas/ParameterValueInput"
+    ControlRuleCheckInput:
+      description: >-
+        One check about the rules of a device. select picks the rules to look at and expect says what is asked
+        of them. A rule that could not be read well enough to tell is never taken as proof, neither that the
+        check is met nor that it is not.
+      type: object
+      additionalProperties: false
+      required: [expect]
+      properties:
+        label:
+          description: What the check is about, shown with its evidence.
+          type: string
+          minLength: 1
+          maxLength: 200
+        appliesTo:
+          description: Which rules the check looks among. Those switched on when left out.
+          $ref: "#/components/schemas/ControlRuleCheckAppliesTo"
+        select:
+          description: The conditions that pick rules, all of which must hold. Every rule looked among when left out.
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/ControlRuleConditionInput"
+        expect:
+          $ref: "#/components/schemas/ControlCheckExpectation"
+        where:
+          description: The conditions a picked rule has to meet, all of them. Not given with absent.
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/ControlRuleConditionInput"
+        whenTrue:
+          description: The name of a yes-or-no parameter. The check is looked at only where its value is true.
+          type: string
+          minLength: 1
+          maxLength: 40
+        whenFalse:
+          description: The name of a yes-or-no parameter. The check is looked at only where its value is false.
+          type: string
+          minLength: 1
+          maxLength: 40
+    ControlRuleCheckTrial:
+      type: object
+      additionalProperties: false
+      required: [ruleSetId, ruleChecks]
+      properties:
+        ruleSetId:
+          description: The set of device rules to run the checks against.
+          type: string
+          format: uuid
+        ruleChecks:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/ControlRuleCheckInput"
+        parameterValues:
+          description: >-
+            The values to use for the parameters the checks name. The type of a parameter is the type of the
+            value given. A parameter the checks name and no value is given for makes the outcome error.
           type: array
           maxItems: 20
           items:
@@ -17442,6 +17703,77 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ControlLineRule"
+    ControlRuleCondition:
+      type: object
+      required: [field, operator]
+      properties:
+        field:
+          type: string
+          x-extensible-enum:
+            - action
+            - isLogged
+            - hasAddressTranslation
+            - isSourceAny
+            - isDestinationAny
+            - isAnyService
+            - isSourceNegated
+            - isDestinationNegated
+            - hasComment
+            - hasReadIssues
+            - sourceAddresses
+            - destinationAddresses
+            - services
+            - sourceZones
+            - destinationZones
+            - applications
+            - name
+            - comment
+            - hitCount
+            - daysSinceLastHit
+        operator:
+          type: string
+          x-extensible-enum:
+            - eq
+            - gte
+            - lte
+            - in
+            - not-in
+            - within
+            - outside
+            - only
+            - has-any
+            - has-none
+            - has-all
+            - contains
+            - not-contains
+        parameter:
+          type: string
+        value:
+          $ref: "#/components/schemas/ParameterValue"
+    ControlRuleCheck:
+      type: object
+      required: [appliesTo, select, expect, where]
+      properties:
+        label:
+          type: string
+        appliesTo:
+          type: string
+          x-extensible-enum: [enabled, disabled, all]
+        select:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlRuleCondition"
+        expect:
+          type: string
+          x-extensible-enum: [present, absent, each]
+        where:
+          type: array
+          items:
+            $ref: "#/components/schemas/ControlRuleCondition"
+        whenTrue:
+          type: string
+        whenFalse:
+          type: string
     ConfigPlatform:
       type: object
       required:
@@ -17714,7 +18046,9 @@ components:
           type: string
           format: uuid
     EvaluationRuleOutcome:
-      description: What one rule of the check looked at.
+      description: >-
+        What one rule of the check looked at. For a control that looks at device rules, one entry for each of
+        its checks.
       type: object
       required: [index, isSkipped]
       properties:
@@ -17737,10 +18071,43 @@ components:
           description: How many lines the pattern of the rule selected.
           type: integer
           minimum: 0
+        selectedRuleCount:
+          description: >-
+            For a check about device rules, how many rules it looked at, those it could not tell from the
+            ones it picks among them.
+          type: integer
+          minimum: 0
         isMet:
           type: boolean
+        isUndetermined:
+          description: >-
+            For a check about device rules, true when it is neither met nor known not to be, because of rules
+            that could not be read well enough to tell. isMet is false then.
+          type: boolean
+    EvaluationDeviceRule:
+      description: One device rule named as evidence. The rule itself is read with getDeviceRule.
+      type: object
+      required: [id, ruleKey, isUndetermined]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ruleKey:
+          type: string
+        position:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        isUndetermined:
+          description: >-
+            True when the rule could not be read well enough to tell whether it counts against the device,
+            false when it is known to.
+          type: boolean
     EvaluationEvidence:
-      description: One place where a rule is not met.
+      description: >-
+        One place where a rule is not met. For a check about device rules, one entry for a check that is not
+        met or could not be told, with device rules in place of lines.
       type: object
       required: [ruleIndex, kind, expected, lines, lineCount]
       properties:
@@ -17750,7 +18117,8 @@ components:
         kind:
           description: >-
             missing when a line that has to be there is not, wrong-value when lines are there and do not meet
-            the conditions, unexpected when a line is there that must not be.
+            the conditions, unexpected when a line is there that must not be. The same three words speak of
+            device rules for a check about them.
           type: string
           x-extensible-enum: [missing, wrong-value, unexpected]
         expected:
@@ -17760,12 +18128,29 @@ components:
           description: The first line of the block the rule looked in. Absent at the top level.
           $ref: "#/components/schemas/ConfigLine"
         lines:
-          description: The first five lines that count against the device. Empty when a line is missing.
+          description: >-
+            The first five lines that count against the device. Empty when a line is missing, and for a check
+            about device rules.
           type: array
           items:
             $ref: "#/components/schemas/ConfigLine"
         lineCount:
           description: How many lines count against the device in this place.
+          type: integer
+          minimum: 0
+        deviceRules:
+          description: >-
+            For a check about device rules, the first twenty rules that count against the device in the
+            order they stand on it, those known not to meet the check before those that could not be told.
+          type: array
+          items:
+            $ref: "#/components/schemas/EvaluationDeviceRule"
+        deviceRuleCount:
+          description: How many device rules are known not to meet the check.
+          type: integer
+          minimum: 0
+        undeterminedRuleCount:
+          description: How many device rules could not be told.
           type: integer
           minimum: 0
     EvaluationResultSummary:
@@ -17777,6 +18162,7 @@ components:
         - controlName
         - controlVersion
         - ruleType
+        - checkKind
         - severity
         - assetId
         - zoneId
@@ -17785,6 +18171,8 @@ components:
         - evaluatedAt
         - outcomeChangedAt
         - evidenceCount
+        - findingCount
+        - exceptedFindingCount
       properties:
         id:
           type: string
@@ -17803,6 +18191,12 @@ components:
         ruleType:
           type: string
           x-extensible-enum: [fw, acl, cfg]
+        checkKind:
+          description: >-
+            What the control looked at. lines, the configuration of the device. device-rules, the rules of
+            the device.
+          type: string
+          x-extensible-enum: [lines, device-rules]
         severity:
           description: The severity the control states, an input to scoring and not a score.
           type: string
@@ -17827,11 +18221,14 @@ components:
             - check-missing
             - parameter-missing
             - config-stale
+            - rule-set-stale
+            - parameter-invalid
+            - rules-undetermined
         isObserved:
           description: True when the control only observed at the time, so that nothing follows from a fail.
           type: boolean
         isStale:
-          description: True when the result rests on a configuration no longer fresh.
+          description: True when the result rests on a configuration or on device rules no longer fresh.
           type: boolean
         evaluatedAt:
           description: When the device was last evaluated. The result held then, whenever it was first found.
@@ -17844,24 +18241,46 @@ components:
         snapshotId:
           type: string
           format: uuid
+        ruleSetId:
+          description: The set of device rules evaluated, for a result about device rules.
+          type: string
+          format: uuid
         collectedAt:
-          description: When the configuration evaluated was taken from the device.
+          description: When the configuration or the device rules evaluated were taken from the device.
           type: string
           format: date-time
         evidenceCount:
           description: In how many places a rule is not met.
           type: integer
           minimum: 0
+        findingCount:
+          description: >-
+            How many findings are registered for the result. A result about device rules has one for each
+            rule known not to meet a check, and one more while a rule that has to be there is missing.
+          type: integer
+          minimum: 0
+        exceptedFindingCount:
+          description: How many of them go by an exception in effect.
+          type: integer
+          minimum: 0
         findingId:
-          description: The finding registered for the fail, while there is one.
+          description: >-
+            The finding registered for the fail, while there is one. For a result about device rules, the
+            finding for a rule that has to be there and is missing; the findings of its rules are given by
+            listEvaluationResultDeviceRules.
           type: string
           format: uuid
         exceptionRequestId:
-          description: The exception the finding goes by, while one in effect covers it.
+          description: >-
+            The exception the finding goes by, while one in effect covers it. For a result about device rules,
+            given while every finding of the result goes by an exception, and then the one that ends first.
           type: string
           format: uuid
         exceptionRateEffect:
-          description: What that exception makes of the result in the rate with exceptions.
+          description: >-
+            What that exception makes of the result in the rate with exceptions. For a result about device
+            rules, the weakest of what the exceptions of its findings make of them, none before compliant
+            before excluded.
           type: string
           x-extensible-enum: [compliant, excluded, none]
         muteRuleId:
@@ -17893,6 +18312,7 @@ components:
         - controlName
         - controlVersion
         - ruleType
+        - checkKind
         - severity
         - assetId
         - zoneId
@@ -17902,9 +18322,12 @@ components:
         - outcomeChangedAt
         - parameters
         - missingParameters
+        - invalidParameters
         - rules
         - evidence
         - evidenceCount
+        - findingCount
+        - exceptedFindingCount
       properties:
         id:
           type: string
@@ -17922,6 +18345,12 @@ components:
         ruleType:
           type: string
           x-extensible-enum: [fw, acl, cfg]
+        checkKind:
+          description: >-
+            What the control looked at. lines, the configuration of the device. device-rules, the rules of
+            the device.
+          type: string
+          x-extensible-enum: [lines, device-rules]
         severity:
           type: string
           x-extensible-enum: [critical, high, medium, low]
@@ -17947,6 +18376,9 @@ components:
             - check-missing
             - parameter-missing
             - config-stale
+            - rule-set-stale
+            - parameter-invalid
+            - rules-undetermined
         isObserved:
           type: boolean
         isStale:
@@ -17958,6 +18390,10 @@ components:
           type: string
           format: date-time
         snapshotId:
+          type: string
+          format: uuid
+        ruleSetId:
+          description: The set of device rules evaluated, for a result about device rules.
           type: string
           format: uuid
         collectedAt:
@@ -17973,16 +18409,35 @@ components:
           type: array
           items:
             type: string
+        invalidParameters:
+          description: >-
+            The names of parameters whose value in the zone of the device cannot be read the way a check
+            about device rules needs, such as a word that is no service.
+          type: array
+          items:
+            type: string
         rules:
           type: array
           items:
             $ref: "#/components/schemas/EvaluationRuleOutcome"
         evidence:
-          description: The first twenty places where a rule is not met.
+          description: >-
+            The first twenty places where a rule is not met. For a result about device rules, one entry for
+            each check that is not met or could not be told.
           type: array
           items:
             $ref: "#/components/schemas/EvaluationEvidence"
         evidenceCount:
+          type: integer
+          minimum: 0
+        findingCount:
+          description: >-
+            How many findings are registered for the result. A result about device rules has one for each
+            rule known not to meet a check, and one more while a rule that has to be there is missing.
+          type: integer
+          minimum: 0
+        exceptedFindingCount:
+          description: How many of them go by an exception in effect.
           type: integer
           minimum: 0
         findingId:
@@ -18041,14 +18496,127 @@ components:
         evidenceCount:
           type: integer
           minimum: 0
+    EvaluationResultDeviceRule:
+      description: >-
+        A device rule that counts against a device for a control: it is known not to meet a check, or it
+        could not be told for one.
+      type: object
+      required: [ruleId, zoneId, rule, isUndetermined, ruleIndexes, undeterminedRuleIndexes, firstFoundAt]
+      properties:
+        ruleId:
+          type: string
+          format: uuid
+        zoneId:
+          description: The zone of the device.
+          type: string
+          format: uuid
+        rule:
+          description: The rule as it is kept now.
+          $ref: "#/components/schemas/DeviceRule"
+        isUndetermined:
+          description: True when the rule is known to break no check and could not be told for at least one.
+          type: boolean
+        ruleIndexes:
+          description: The places of the checks the rule is known not to meet, counted from 0.
+          type: array
+          items:
+            type: integer
+            minimum: 0
+        undeterminedRuleIndexes:
+          description: The places of the checks that could not be told for the rule.
+          type: array
+          items:
+            type: integer
+            minimum: 0
+        firstFoundAt:
+          description: Since when the rule counts against the device for the control.
+          type: string
+          format: date-time
+        findingId:
+          description: >-
+            The finding registered for the rule. Absent while the control only observes and for a rule that
+            could only not be told and has no finding from before.
+          type: string
+          format: uuid
+        exceptionRequestId:
+          description: The exception that finding goes by, while one in effect covers it.
+          type: string
+          format: uuid
+        exceptionRateEffect:
+          description: What that exception makes of the finding.
+          type: string
+          x-extensible-enum: [compliant, excluded, none]
+        muteRuleId:
+          description: The mute rule that finding goes by, while it is muted.
+          type: string
+          format: uuid
+    EvaluationResultDeviceRuleList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvaluationResultDeviceRule"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    ControlRuleCheckTrialResult:
+      type: object
+      required: [ruleSetId, zoneId, outcome, missingParameters, invalidParameters, rules, evidence, evidenceCount]
+      properties:
+        ruleSetId:
+          type: string
+          format: uuid
+        assetId:
+          description: The device the set is matched to. Absent while it is matched to none.
+          type: string
+          format: uuid
+        zoneId:
+          type: string
+          format: uuid
+        collectedAt:
+          description: When the rules were taken from the device.
+          type: string
+          format: date-time
+        outcome:
+          type: string
+          x-extensible-enum: [pass, fail, error]
+        errorReason:
+          type: string
+          x-extensible-enum: [parameter-missing, parameter-invalid, rules-undetermined]
+        missingParameters:
+          type: array
+          items:
+            type: string
+        invalidParameters:
+          type: array
+          items:
+            type: string
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvaluationRuleOutcome"
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvaluationEvidence"
+        evidenceCount:
+          type: integer
+          minimum: 0
     EvaluationRunTrigger:
       description: >-
-        Why a run started. snapshot for configurations that arrived, asset for a device that changed, platform
-        for a platform that was defined or changed, control for an approved change to a control or to the rule
-        of a zone, manual for a request of a person, schedule for the daily run of everything, zone-move for a
-        zone that was moved under another parent.
+        Why a run started. snapshot for configurations that arrived, device-rules for device rules that
+        arrived, asset for a device that changed, platform for a platform that was defined or changed, control
+        for an approved change to a control or to the rule of a zone, manual for a request of a person,
+        schedule for the daily run of everything, zone-move for a zone that was moved under another parent.
       type: string
-      enum: [snapshot, asset, platform, control, manual, schedule, zone-move]
+      enum: [snapshot, asset, platform, control, manual, schedule, zone-move, device-rules]
     EvaluationRunState:
       type: string
       enum: [queued, running, finished]
@@ -18092,7 +18660,7 @@ components:
           format: uuid
         trigger:
           type: string
-          x-extensible-enum: [snapshot, asset, platform, control, manual, schedule, zone-move]
+          x-extensible-enum: [snapshot, asset, platform, control, manual, schedule, zone-move, device-rules]
         state:
           type: string
           x-extensible-enum: [queued, running, finished]
@@ -18118,7 +18686,7 @@ components:
           type: string
           format: uuid
         ingestRunId:
-          description: The batch, for a run after configurations arrived.
+          description: The batch, for a run after configurations or device rules arrived.
           type: string
           format: uuid
         platformId:
@@ -18287,13 +18855,20 @@ components:
             - check-missing
             - parameter-missing
             - config-stale
+            - rule-set-stale
+            - parameter-invalid
+            - rules-undetermined
         evidenceCount:
           description: >-
             In how many places a rule would not be met. The lines themselves are given by tryControlCheck for
-            one device.
+            one device, the device rules by tryControlRuleCheck.
           type: integer
           minimum: 0
         snapshotId:
+          type: string
+          format: uuid
+        ruleSetId:
+          description: The set of device rules the device was tried with, for a control that looks at device rules.
           type: string
           format: uuid
     ControlChangeTrialResultList:
@@ -19131,7 +19706,7 @@ components:
     ControlDefinitionPart:
       description: >-
         One part of the content of a control. mode stands for the mode and the day it is to observe until
-        together.
+        together, checks for the checks of either kind, about lines and about device rules.
       type: string
       enum:
         - name
@@ -20353,6 +20928,9 @@ components:
         - comparableRuleCount
         - readIssueCount
         - isStale
+        - passCount
+        - failCount
+        - errorCount
       properties:
         id:
           type: string
@@ -20402,6 +20980,20 @@ components:
         isStale:
           description: True when the rules were taken longer ago than rules stay fresh.
           type: boolean
+        evaluatedAt:
+          description: When the device was last evaluated from these rules.
+          type: string
+          format: date-time
+        passCount:
+          description: How many results found from these rules are a pass. 0 until the device is evaluated.
+          type: integer
+          minimum: 0
+        failCount:
+          type: integer
+          minimum: 0
+        errorCount:
+          type: integer
+          minimum: 0
     DeviceRuleSetList:
       type: object
       required: [items, totalSize, isTotalSizeCapped]
@@ -20433,6 +21025,9 @@ components:
         - comparableRuleCount
         - readIssueCount
         - isStale
+        - passCount
+        - failCount
+        - errorCount
         - allowCount
         - denyCount
         - otherCount
@@ -20484,6 +21079,20 @@ components:
           minimum: 0
         isStale:
           type: boolean
+        evaluatedAt:
+          description: When the device was last evaluated from these rules.
+          type: string
+          format: date-time
+        passCount:
+          description: How many results found from these rules are a pass. 0 until the device is evaluated.
+          type: integer
+          minimum: 0
+        failCount:
+          type: integer
+          minimum: 0
+        errorCount:
+          type: integer
+          minimum: 0
         allowCount:
           type: integer
           minimum: 0
