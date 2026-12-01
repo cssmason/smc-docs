@@ -1,0 +1,51 @@
+== 0. size
+results: 1200000 rows, 397 MB table, 364 MB indexes
+by outcome: error 60000, fail 120000, pass 1020000
+  evaluation_result_asset_id_control_id_key 57 MB
+  evaluation_result_control_idx 68 MB
+  evaluation_result_error_idx 2936 kB
+  evaluation_result_fail_idx 5848 kB
+  evaluation_result_outcome_changed_at_idx 46 MB
+  evaluation_result_pkey 36 MB
+  evaluation_result_severity_idx 57 MB
+  evaluation_result_zone_not_pass_idx 13 MB
+  evaluation_result_zone_severity_idx 78 MB
+== 1. what a caller reads, of 1,200,000 results and 20,000 snapshots
+one: 3300 results, 55 snapshots
+twenty: 67140 results, 1119 snapshots
+hundred: 335940 results, 5599 snapshots
+all: 1200000 results, 20000 snapshots
+nobody: 0 results, 0 snapshots
+no scope set at all: 0 results
+one zone, a result of a device in the zone next to it, by its id: 0 rows
+== 2. what writing is refused
+one zone writes a result for its own device: written
+one zone writes a result into the zone next to it: refused: new row violates row-level security policy for table "evaluation_result"
+one zone moves its result to the zone next to it: refused: new row violates row-level security policy for table "evaluation_result"
+the job, with every zone named, moves a device and its results: 1 snapshot, 60 results
+a second result for the same device and control: refused: duplicate key value violates unique constraint "evaluation_result_asset_id_control_id_key"
+== 3. how long the lists take (first page of 50, one more row read to know there is a next page)
+                                                              one                   twenty                hundred               all                   
+fails, the most severe first: in order, whole table           161 tps 6.224 ms      1706 tps 0.586 ms     2334 tps 0.428 ms     1943 tps 0.515 ms     
+fails, in order, whole table, bitmap scans off                147 tps 6.820 ms      1546 tps 0.647 ms     2167 tps 0.461 ms     1839 tps 0.544 ms     
+fails, the most severe first: top of each zone, merged        2620 tps 0.382 ms     757 tps 1.321 ms      215 tps 4.660 ms      51 tps 19.774 ms      
+not evaluated, most severe first: in order, whole table       16 tps 61.098 ms      1597 tps 0.626 ms     2281 tps 0.438 ms     1913 tps 0.523 ms     
+not evaluated, most severe first: top of each zone            2500 tps 0.400 ms     825 tps 1.212 ms      248 tps 4.039 ms      24 tps 41.208 ms      
+every result, most severe first: in order, whole table        17 tps 57.211 ms      1806 tps 0.554 ms     2823 tps 0.354 ms     2089 tps 0.479 ms     
+every result, most severe first: top of each zone             2507 tps 0.399 ms     715 tps 1.398 ms      235 tps 4.261 ms      14 tps 72.715 ms      
+every result, outcome changed last first                      16 tps 60.763 ms      1615 tps 0.619 ms     2689 tps 0.372 ms     2057 tps 0.486 ms     
+the fails of one control: in order, whole table               1638 tps 0.611 ms     356 tps 2.807 ms      84 tps 11.963 ms      21 tps 47.797 ms      
+the fails of one control: in order, bitmap scans off          967 tps 1.034 ms      1474 tps 0.679 ms     2052 tps 0.487 ms     1836 tps 0.545 ms     
+the fails of one control: top of each zone, merged            2627 tps 0.381 ms     467 tps 2.140 ms      96 tps 10.416 ms      5 tps 186.278 ms      
+the results of one device (in the zone of 'one')              2866 tps 0.349 ms     2992 tps 0.334 ms     2639 tps 0.379 ms     1954 tps 0.512 ms     
+how many fails, counted up to 10,001                          3800 tps 0.263 ms     1083 tps 0.923 ms     744 tps 1.344 ms      695 tps 1.438 ms      
+how many fails, up to 10,001, zone by zone                    3274 tps 0.305 ms     900 tps 1.111 ms      624 tps 1.603 ms      447 tps 2.238 ms      
+how many results, counted up to 10,001                        1954 tps 0.512 ms     1003 tps 0.997 ms     980 tps 1.020 ms      870 tps 1.150 ms      
+one result with its evidence                                  4083 tps 0.245 ms     3681 tps 0.272 ms     2972 tps 0.336 ms     1743 tps 0.574 ms     
+== 4. how long writing takes (the job, every zone named)
+a device evaluated again, nothing changed (60 results read, 1 snapshot written): 775 tps 1.291 ms
+a device evaluated again, some outcomes differ (60 rows offered):                 387 tps 2.581 ms
+a device moves to another zone (1 snapshot, 60 results):                         235 tps 4.254 ms
+the job picks the 50 that wait longest, of 1,000 waiting:                        1624 tps 0.616 ms
+two jobs at once get different snapshots: 50 picked by the first
+after the writes: 417 MB table, 376 MB indexes
