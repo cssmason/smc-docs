@@ -1,0 +1,46 @@
+== 0. the data
+assets: 300000; with an open finding: 299930; open findings: 2550744
+open findings of an asset: median 8, 99th percentile 16, most 209
+open findings by severity: critical 66383, high 504803, medium 1086474, low 893084
+== 1. every asset worked out
+gathering the open findings by asset, without storing anything                                   2376 ms    0 bytes WAL
+the same, with the identifier of the finding that has the highest score                          2254 ms    0 bytes WAL
+worked out and stored for the first time, one statement                                          9633 ms     178 MB WAL
+   rows: 299930, 45 MB table, 52 MB indexes
+   assets by level: 1: 317, 2: 16609, 3: 234600, 4: 48404
+   the level of the asset against the highest severity among its findings: higher: 91, lower: 274435, same: 25404
+worked out again with nothing changed: no row written                                            7232 ms      16 MB WAL
+the same in transactions of 20,000 assets                                                       21974 ms      16 MB WAL
+the daily intelligence moved 70 % of the weaknesses: their scores worked out again                347 ms    9494 kB WAL
+   weaknesses whose score changed: 11767 of 20,000
+every asset after that, one statement                                                            9239 ms     108 MB WAL
+   asset scores rewritten: 167202 of 299930
+== 2. some assets worked out
+100 batches of 1,000 assets from the queue, a transaction each, nothing changed                 12944 ms    5488 kB WAL
+10 batches after one finding of each of their assets was resolved                                1584 ms      57 MB WAL
+   asset scores rewritten: 9972 of 10,000
+   assets with an open finding of the most common weakness: 80429
+the score of the most common weakness changed: its assets, one statement                         7506 ms      39 MB WAL
+   asset scores rewritten: 25507
+the same, 10,000 assets a transaction                                                           11700 ms      18 MB WAL
+the criticality of 5,000 assets changed (a rule was edited): 5 batches                            827 ms    3335 kB WAL
+   asset scores rewritten: 4999 of 5,000
+== 3. reading
+assets with a score a caller sees: 1 zones: 471; 20 zones: 9480; 100 zones: 49181; 1000 zones: 299906; 
+the 50 assets with the highest score (ms per transaction)             1 zone        20       100     1,000
+  as written, the planner chooses                                      3.403     1.125     0.629     0.981
+  as written, walking the index that gives the order                   3.108     1.123     0.852     1.293
+  the top of each zone, keys first, then the 51 rows                   0.781     1.114     2.892   157.822
+the same, only assets of critical or high criticality (ms per transaction)    1 zone        20       100     1,000
+  as written, walking the index that gives the order                  26.392     1.343     0.760     1.182
+  the top of each zone, keys first                                     0.842     4.367    22.184   284.668
+counting (ms per transaction)                                         1 zone        20       100     1,000
+  how many assets of each level                                        0.363     1.714     5.456    33.893
+  critical and high, by zone                                           0.352     0.461     0.869     3.904
+  the total to 10,001                                                  0.355     1.270     1.382     2.058
+by identifier (ms per transaction)                                    1 zone        20       100     1,000
+  the scores of 50 assets of a page                                    0.722     0.771     0.820     1.429
+  the scores of 100 assets                                             0.891     1.059     1.230     1.854
+the open findings of one asset with their scores, highest first (ms per transaction)    1 zone        20       100     1,000
+  an asset of a page (8 findings on average)                           0.614     0.619     0.726     1.362
+  the asset with the most open findings (209), no scope set: 2.173 ms
