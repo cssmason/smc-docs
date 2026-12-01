@@ -12,6 +12,7 @@
 | `zone-segment` | 區域的網段 | `core` | | FEAT-0002（草稿） |
 | `address-space` | 位址空間 | `core` | | FEAT-0002（草稿） |
 | `zone-scope-grant` | 資料範圍的指派 | `core` | | FEAT-0002（草稿） |
+| `zone-move` | 區域的搬移：把一個區域連同底下的區域換到另一個上層，第二個人確認才生效 | `core` | `/settings/zones/moves/{id}` | FEAT-0037（草稿） |
 | `audit-trail` | 整條稽核紀錄，驗證的對象 | `core` | | FEAT-0003（草稿） |
 | `audit-event` | 一筆稽核紀錄 | `core` | | FEAT-0003（草稿） |
 | `read-event` | 一筆讀取紀錄 | `core` | | FEAT-0003（草稿） |

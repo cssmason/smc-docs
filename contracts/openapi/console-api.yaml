@@ -351,6 +351,248 @@ paths:
           $ref: "#/components/responses/PreconditionFailed"
         "428":
           $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/zones/{zoneId}/move-impact:
+    get:
+      operationId: getZoneMoveImpact
+      description: >-
+        Says what moving the zone under another parent would change, and changes nothing: how many zones, segments
+        and assets would move along, who would lose and who would gain sight of them, and what each module counts
+        of its own rules. Exactly one of newParentId and isToTopLevel is given; anything else answers 422 with code
+        zone-move.target-invalid. The move is checked as createZoneMove checks it and answers the same codes, except
+        that a move already waiting does not stand in the way. Code zone.not-found answers 404. Reading it is
+        recorded.
+      tags: [core]
+      x-smc-permission: core:admin
+      x-smc-read-audit:
+        targetKind: zone
+      parameters:
+        - $ref: "#/components/parameters/ZoneId"
+        - $ref: "#/components/parameters/ZoneMoveNewParentId"
+        - $ref: "#/components/parameters/ZoneMoveIsToTopLevel"
+      responses:
+        "200":
+          description: What the move would change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneMoveImpact"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/zone-moves:
+    get:
+      operationId: listZoneMoves
+      description: >-
+        Lists the moves of zones, the newest first, without what each changes. A move puts a zone, with the zones
+        under it, under another parent or at the top level, once somebody other than the one who proposed it has
+        confirmed it.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - $ref: "#/components/parameters/ZoneMoveStateFilter"
+        - $ref: "#/components/parameters/ZoneMoveZoneIdFilter"
+      responses:
+        "200":
+          description: One page of moves
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneMoveList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createZoneMove
+      description: >-
+        Proposes to move a zone under another parent, or to the top level, with the reason. Nothing changes before
+        somebody else confirms it. Exactly one of newParentId and isToTopLevel is given (code
+        zone-move.target-invalid, 422). The zone must exist (zone-move.zone-not-found, 422), be active and not be the
+        built-in one (zone.retired and zone.built-in, 409). The new parent must exist (zone.parent-not-found, 422),
+        be active (zone.parent-retired, 409), not be the built-in zone (zone.built-in, 409), be neither the zone
+        itself nor a zone under it (zone-move.into-own-subtree, 422), differ from the parent the zone has
+        (zone-move.same-parent, 422) and have the exposure of the zone (zone.exposure-differs-from-parent, 422). No
+        zone may end up deeper than eight levels (zone.too-deep, 422). One move waits at a time: code
+        zone-move.pending-exists answers 409.
+      tags: [core]
+      x-smc-permission: core:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewZoneMove"
+      responses:
+        "201":
+          description: The move, waiting for somebody else to confirm it
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneMove"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /api/v1/zone-moves/{moveId}:
+    get:
+      operationId: getZoneMove
+      description: >-
+        Gives one move. While it waits, impact says what it would change as of this read and blockedBy what would
+        refuse the confirmation as things stand. Once confirmed, impact is what was worked out when it took effect.
+        Code zone-move.not-found answers 404. Reading it is recorded.
+      tags: [core]
+      x-smc-permission: core:admin
+      x-smc-read-audit:
+        targetKind: zone-move
+        ids: /id
+        zone: /zone/id
+      parameters:
+        - $ref: "#/components/parameters/ZoneMoveId"
+      responses:
+        "200":
+          description: The move
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneMove"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/zone-moves/{moveId}/confirmation:
+    post:
+      operationId: confirmZoneMove
+      description: >-
+        Confirms a move, with a comment; the zone gets its new parent at once. The one who confirms must not be the
+        one who proposed it (code zone-move.own-proposal, 403). They confirm the version of the move they read,
+        given in If-Match, and what they were shown, given as impactDigest: when the rules the modules count or the
+        people in sight have changed since, the digest no longer fits and code zone-move.impact-changed answers 409,
+        so that the move is read again. The move is checked once more as createZoneMove checks it and answers the
+        same codes. Code zone-move.not-proposed answers 409.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/ZoneMoveId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ZoneMoveConfirmation"
+      responses:
+        "200":
+          description: The move, confirmed and in effect
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneMove"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/zone-moves/{moveId}/rejection:
+    post:
+      operationId: rejectZoneMove
+      description: >-
+        Rejects a move with a comment that says why. Nothing changes and the move stays as a record. The one who
+        rejects must not be the one who proposed it (code zone-move.own-proposal, 403). Code zone-move.not-proposed
+        answers 409.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/ZoneMoveId"
+        - $ref: "#/components/parameters/IfMatch"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ZoneMoveDecision"
+      responses:
+        "200":
+          description: The move, rejected
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneMove"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "412":
+          $ref: "#/components/responses/PreconditionFailed"
+        "428":
+          $ref: "#/components/responses/PreconditionRequired"
+  /api/v1/zone-moves/{moveId}/withdrawal:
+    post:
+      operationId: withdrawZoneMove
+      description: >-
+        Takes back a move that waits. Only the one who proposed it may: code zone-move.not-proposer answers 403,
+        zone-move.not-proposed 409.
+      tags: [core]
+      x-smc-permission: core:admin
+      parameters:
+        - $ref: "#/components/parameters/ZoneMoveId"
+      responses:
+        "200":
+          description: The move, taken back
+          headers:
+            ETag:
+              $ref: "#/components/headers/ETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneMove"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /api/v1/address-lookups:
     post:
       operationId: resolveAddress
@@ -10025,6 +10267,47 @@ components:
       schema:
         type: string
         format: uuid
+    ZoneMoveId:
+      name: moveId
+      in: path
+      required: true
+      description: Identifier of the move of a zone.
+      schema:
+        type: string
+        format: uuid
+    ZoneMoveNewParentId:
+      name: newParentId
+      in: query
+      required: false
+      description: The zone the moved zone would lie under.
+      schema:
+        type: string
+        format: uuid
+    ZoneMoveIsToTopLevel:
+      name: isToTopLevel
+      in: query
+      required: false
+      description: True to ask about a move to the top level, with no parent.
+      schema:
+        type: boolean
+    ZoneMoveStateFilter:
+      name: state
+      in: query
+      required: false
+      description: Only moves in these states. Given once for each state.
+      schema:
+        type: array
+        maxItems: 4
+        items:
+          $ref: "#/components/schemas/ZoneMoveState"
+    ZoneMoveZoneIdFilter:
+      name: zoneId
+      in: query
+      required: false
+      description: Only the moves of this zone.
+      schema:
+        type: string
+        format: uuid
     AssetId:
       name: assetId
       in: path
@@ -11446,6 +11729,256 @@ components:
           type: string
         name:
           type: string
+    ZoneMoveState:
+      type: string
+      enum: [proposed, confirmed, rejected, withdrawn]
+    NewZoneMove:
+      description: A zone and where it should go. Exactly one of newParentId and isToTopLevel is given.
+      type: object
+      additionalProperties: false
+      required: [zoneId, reason]
+      properties:
+        zoneId:
+          description: The zone to move. The zones under it move along.
+          type: string
+          format: uuid
+        newParentId:
+          description: The zone it should lie under.
+          type: string
+          format: uuid
+        isToTopLevel:
+          description: True to move it to the top level, with no parent. False is the same as leaving it out.
+          type: boolean
+        reason:
+          description: Why the zone should move. Kept with the move and shown to the one who decides.
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ZoneMoveDecision:
+      type: object
+      additionalProperties: false
+      required: [comment]
+      properties:
+        comment:
+          description: What the one who decides has to say about it. Kept with the move.
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ZoneMoveConfirmation:
+      type: object
+      additionalProperties: false
+      required: [comment, impactDigest]
+      properties:
+        comment:
+          description: What the one who decides has to say about it. Kept with the move.
+          type: string
+          minLength: 1
+          maxLength: 2000
+        impactDigest:
+          description: The digest of the impact the one who confirms was shown, as getZoneMove gave it.
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+    ZoneMoveScopeSubject:
+      description: A person or a group whose data scope a move changes.
+      type: object
+      required: [subjectKind, subjectRef]
+      properties:
+        subjectKind:
+          type: string
+          x-extensible-enum: [user, group]
+        subjectRef:
+          type: string
+        subjectName:
+          description: The display name of the person, when the subject is a person.
+          type: string
+    ZoneMoveImpactLine:
+      description: >-
+        One thing a module counts of what a move changes for it. A module gives every line it knows, also when the
+        count is 0.
+      type: object
+      required: [module, code, count, isCountCapped]
+      properties:
+        module:
+          type: string
+          x-extensible-enum: [core, compliance, connectivity, exception, workflow]
+        code:
+          description: What is counted. The specification of the feature says what each code stands for.
+          type: string
+          x-extensible-enum:
+            - asset-rules-affected
+            - controls-coming-into-force
+            - controls-going-out-of-force
+            - parameter-values-changing
+            - parameters-becoming-missing
+            - zone-rules-overshadowed
+            - devices-to-evaluate
+            - matrix-cells-coming-to-govern
+            - matrix-cells-ceasing-to-govern
+            - matrix-cells-overshadowed
+            - devices-to-compare
+            - exceptions-ceasing-to-cover
+            - exceptions-coming-to-cover
+            - findings-losing-exception
+            - findings-gaining-exception
+            - mute-rules-ceasing-to-cover
+            - mute-rules-coming-to-cover
+            - findings-losing-mute
+            - findings-gaining-mute
+            - exception-policies-affected
+            - due-policies-affected
+            - assignment-rules-affected
+            - open-tasks-holding-assets
+        count:
+          description: Counted up to 10000.
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isCountCapped:
+          description: True when there are more than count says.
+          type: boolean
+    ZoneMoveImpact:
+      description: >-
+        What a move changes. The digest stands for the zones that move, the people and groups whose sight changes
+        and the rules the modules count; the numbers of devices, findings and tasks move all the time and are not
+        part of it.
+      type: object
+      required:
+        - zoneCount
+        - segmentCount
+        - assetCount
+        - losingSightCount
+        - subjectsLosingSight
+        - gainingSightCount
+        - subjectsGainingSight
+        - lines
+        - digest
+        - calculatedAt
+      properties:
+        zoneCount:
+          description: How many zones move, the zone itself and those under it.
+          type: integer
+          minimum: 1
+        segmentCount:
+          description: How many network segments those zones have.
+          type: integer
+          minimum: 0
+        assetCount:
+          description: How many assets in use or possibly gone those zones hold.
+          type: integer
+          minimum: 0
+        losingSightCount:
+          description: How many people and groups have the zone in their data scope and would not after the move.
+          type: integer
+          minimum: 0
+        subjectsLosingSight:
+          description: The first 50 of them.
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ZoneMoveScopeSubject"
+        gainingSightCount:
+          description: How many people and groups would have the zone in their data scope only after the move.
+          type: integer
+          minimum: 0
+        subjectsGainingSight:
+          description: The first 50 of them.
+          type: array
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ZoneMoveScopeSubject"
+        lines:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/ZoneMoveImpactLine"
+        digest:
+          description: >-
+            Stands for what a decision rests on. confirmZoneMove takes it back as impactDigest and refuses when it no
+            longer fits what is worked out then.
+          type: string
+        calculatedAt:
+          type: string
+          format: date-time
+    ZoneMove:
+      type: object
+      required: [id, state, zone, isToTopLevel, reason, proposedBy, blockedBy, version, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          x-extensible-enum: [proposed, confirmed, rejected, withdrawn]
+        zone:
+          $ref: "#/components/schemas/ZoneReference"
+        previousParent:
+          description: The parent the zone has, or had before the move took effect. Left out for a top-level zone.
+          $ref: "#/components/schemas/ZoneReference"
+        newParent:
+          description: The parent the zone should get, or got. Left out when isToTopLevel is true.
+          $ref: "#/components/schemas/ZoneReference"
+        isToTopLevel:
+          description: True for a move to the top level, with no parent.
+          type: boolean
+        reason:
+          type: string
+        proposedBy:
+          description: Who proposed it, as the platform knew them at the time.
+          type: string
+        proposedByName:
+          type: string
+        decidedBy:
+          description: Who confirmed or rejected it. Left out for a move that waits or was taken back.
+          type: string
+        decidedByName:
+          type: string
+        decidedAt:
+          description: When it was confirmed, rejected or taken back.
+          type: string
+          format: date-time
+        decisionComment:
+          type: string
+        blockedBy:
+          description: >-
+            The codes that would refuse the confirmation as things stand. Empty when nothing stands in the way, and
+            always empty once the move is decided.
+          type: array
+          items:
+            type: string
+            x-extensible-enum:
+              - zone.retired
+              - zone.built-in
+              - zone.parent-retired
+              - zone.exposure-differs-from-parent
+              - zone.too-deep
+              - zone-move.into-own-subtree
+        impact:
+          description: Left out in lists and for a move that was rejected or taken back.
+          $ref: "#/components/schemas/ZoneMoveImpact"
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ZoneMoveList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ZoneMove"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
     NewZoneSegment:
       type: object
       additionalProperties: false
@@ -17213,9 +17746,10 @@ components:
       description: >-
         Why a run started. snapshot for configurations that arrived, asset for a device that changed, platform
         for a platform that was defined or changed, control for an approved change to a control or to the rule
-        of a zone, manual for a request of a person, schedule for the daily run of everything.
+        of a zone, manual for a request of a person, schedule for the daily run of everything, zone-move for a
+        zone that was moved under another parent.
       type: string
-      enum: [snapshot, asset, platform, control, manual, schedule]
+      enum: [snapshot, asset, platform, control, manual, schedule, zone-move]
     EvaluationRunState:
       type: string
       enum: [queued, running, finished]
@@ -17259,7 +17793,7 @@ components:
           format: uuid
         trigger:
           type: string
-          x-extensible-enum: [snapshot, asset, platform, control, manual, schedule]
+          x-extensible-enum: [snapshot, asset, platform, control, manual, schedule, zone-move]
         state:
           type: string
           x-extensible-enum: [queued, running, finished]
@@ -17273,7 +17807,7 @@ components:
           type: string
           format: uuid
         zoneId:
-          description: The zone, for a run about a zone and the zones under it.
+          description: The zone, for a run about a zone and the zones under it, asked for or after the zone was moved.
           type: string
           format: uuid
         controlId:
