@@ -9047,7 +9047,8 @@ paths:
       description: >-
         Gives the score of one asset and how it comes about: the finding that counts highest, what the other
         findings add, the factors of its criticality and of its zone, and what the score would be with each of
-        its worst findings fixed. A finding an exception marks as a false positive does not count; one under a
+        its worst findings fixed or with each remediation of its findings done. A finding an exception marks as a
+        false positive does not count; one under a
         compensating control counts by its residual risk; every other finding, muted ones too, counts by its own
         score. Worked out from the findings as they are when asked. Code asset-score.not-found answers 404 for
         an asset that does not exist, lies outside the data scope of the caller, is retired or merged, or has no
@@ -9642,6 +9643,70 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/remediation-impacts:
+    get:
+      operationId: listRemediationImpacts
+      description: >-
+        Lists the remediations of the open findings on the assets in the data scope of the caller, the one that
+        would lower the scores of those assets the most first. For each: how many of its findings count in a
+        score, on how many assets, how many of those assets are rated critical, how many would score lower, how
+        many would drop a risk level, and the points their scores would lose together. The numbers were kept
+        when the score of each asset was last worked out and are added up over the zones counted. Only names of
+        remediations and numbers come back, so reading the list is not recorded.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      parameters:
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/PageToken"
+        - $ref: "#/components/parameters/RemediationImpactZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+        - name: sort
+          in: query
+          required: false
+          description: The order of the list. By the points lost when left out.
+          schema:
+            $ref: "#/components/schemas/RemediationImpactSort"
+      responses:
+        "200":
+          description: One page of remediations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RemediationImpactList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/remediation-impacts/{remediationId}:
+    get:
+      operationId: getRemediationImpact
+      description: >-
+        Gives what one remediation would lower on the assets in the data scope of the caller, with the numbers of
+        the list. A remediation with no finding that counts there comes back with zeros. Code
+        remediation.not-found answers 404 for a remediation that does not exist.
+      tags: [scoring]
+      x-smc-permission: scoring:read
+      parameters:
+        - $ref: "#/components/parameters/RemediationId"
+        - $ref: "#/components/parameters/RemediationImpactZoneIdFilter"
+        - $ref: "#/components/parameters/WithinZoneId"
+        - $ref: "#/components/parameters/ZoneEnvironmentFilter"
+        - $ref: "#/components/parameters/ZoneCloudProviderFilter"
+      responses:
+        "200":
+          description: What the remediation would lower
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RemediationImpact"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /api/v1/scan-coverage-rates/overall:
     get:
       operationId: getScanCoverageRate
@@ -11138,6 +11203,17 @@ components:
         type: number
         minimum: 0
         maximum: 1
+    RemediationImpactZoneIdFilter:
+      name: zoneId
+      in: query
+      required: false
+      description: Only assets of these zones count. Zones under them are not included unless named too.
+      schema:
+        type: array
+        maxItems: 100
+        items:
+          type: string
+          format: uuid
     WeaknessScoreZoneIdFilter:
       name: zoneId
       in: query
@@ -24080,6 +24156,94 @@ components:
           description: Only when disposition is muted.
           type: string
           format: uuid
+    RemediationImpactSort:
+      description: >-
+        score-reduction puts the remediation that takes the most points off the scores first,
+        level-lowered-asset-count the one that drops the most assets a risk level, asset-count the one on the
+        most assets.
+      type: string
+      enum: [score-reduction, level-lowered-asset-count, asset-count]
+    RemediationImpact:
+      description: >-
+        What doing one remediation would change in the scores of the assets counted. For each asset it is the
+        score the asset would have without the findings the remediation takes away, as worked out when the score
+        of the asset was last worked out.
+      type: object
+      required:
+        - remediation
+        - findingCount
+        - assetCount
+        - criticalAssetCount
+        - loweredAssetCount
+        - levelLoweredAssetCount
+        - scoreReduction
+      properties:
+        remediation:
+          $ref: "#/components/schemas/RemediationReference"
+        findingCount:
+          description: >-
+            Its open findings that count in the score of their asset. A finding an exception marks as a false
+            positive is not among them.
+          type: integer
+          minimum: 0
+        assetCount:
+          description: The assets those findings are on.
+          type: integer
+          minimum: 0
+        criticalAssetCount:
+          description: How many of those assets are rated critical.
+          type: integer
+          minimum: 0
+        loweredAssetCount:
+          description: How many of those assets would score lower.
+          type: integer
+          minimum: 0
+        levelLoweredAssetCount:
+          description: How many of them would drop to a lower risk level or be left with no score.
+          type: integer
+          minimum: 0
+        scoreReduction:
+          description: The points the scores of those assets would lose, added up.
+          type: integer
+          minimum: 0
+    RemediationImpactList:
+      type: object
+      required: [items, totalSize, isTotalSizeCapped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RemediationImpact"
+        nextPageToken:
+          type: string
+        totalSize:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        isTotalSizeCapped:
+          type: boolean
+    AssetScoreFixWhatIf:
+      description: >-
+        What the score of the asset would be with one remediation done, that is with every finding of the asset
+        the remediation takes away resolved.
+      type: object
+      required: [remediation, findingCount, scoreIfDone]
+      properties:
+        remediation:
+          $ref: "#/components/schemas/RemediationReference"
+        findingCount:
+          description: How many findings of the asset that count the remediation takes away.
+          type: integer
+          minimum: 1
+        scoreIfDone:
+          description: The score of the asset without them. 0 when no finding that counts would be left.
+          type: integer
+          minimum: 0
+          maximum: 100
+        levelIfDone:
+          description: The risk level of that score. Left out when no finding that counts would be left.
+          type: string
+          x-extensible-enum: [critical, high, medium, low]
     AssetScoreWhatIf:
       description: What the score of the asset would be with one of its worst findings fixed.
       type: object
@@ -24118,6 +24282,7 @@ components:
         - isExposureAssumed
         - missingInputs
         - whatIf
+        - whatIfByFix
         - formulaNumber
       properties:
         assetId:
@@ -24206,6 +24371,15 @@ components:
           maxItems: 20
           items:
             $ref: "#/components/schemas/AssetScoreWhatIf"
+        whatIfByFix:
+          description: >-
+            The remediations of the findings that count, the one that would lower the score the most first, as
+            many as the formula says, each with the score the asset would have with it done. Empty when no finding
+            that counts carries a remediation.
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/AssetScoreFixWhatIf"
         formulaNumber:
           type: integer
           minimum: 1
