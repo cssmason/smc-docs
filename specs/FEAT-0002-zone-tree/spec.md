@@ -2,7 +2,7 @@
 
 **草稿，還不能實作（2026-11-23）。** 這份規格從元件頁 `domains/core/zones.md` 寫出來。元件頁有十題擋住規格、還沒有人決定；照流程應該題目定了才寫規格。這裡先照每一題的建議寫，讓人有具體的東西可以看和改。下面〈先假設的答案〉列出每一題假設了什麼、決定不同時要改哪裡。題目定了、改完之後才合併；在那之前元件頁的狀態不動，票的狀態是 `draft`，不要 `/implement`。
 
-這份規格實現元件頁的 ZONE-C01、ZONE-C02、ZONE-C04、ZONE-C07、ZONE-C08、ZONE-C09、ZONE-C10。ZONE-C03（搬移）和 ZONE-C05（CSV 匯入）留給下一份規格，理由在〈Out of Scope〉。
+這份規格實現元件頁的 ZONE-C01、ZONE-C02、ZONE-C04、ZONE-C07、ZONE-C08、ZONE-C09、ZONE-C10。ZONE-C03（搬移）和 ZONE-C05（CSV 匯入）留給下一份規格，理由在〈Out of Scope〉；現在各有草稿（FEAT-0037、FEAT-0038）。
 
 ## 先假設的答案
 
@@ -254,7 +254,7 @@
 ## Out of Scope
 
 - **搬移區域（ZONE-C03）。** 要先顯示對規則、例外和使用者的影響，而規則和例外還不存在；ZONE-Q09 也還沒定。等「控制項與框架」有了再寫。現在有草稿了：FEAT-0037。它請這一份多做兩件事：`createZone`、`retireZone`、`reactivateZone` 在交易一開始拿區域樹的鎖（那一份〈確認〉），這樣它們檢查的時候看到的樹就是寫進去時的樹；區域的面板多一個「搬到別的上層」的按鈕和一條等確認的橫幅。在那一份的票 01、07 做，驗它們的是 AC-0037-15、AC-0037-73。區域也從那一份開始有第一個事件（`smc.core.zone-moved`）。
-- **CSV 匯入網段（ZONE-C05）。** 匯入的格式、預覽和批次操作的 API 寫法都還沒定（`contracts/conventions.md`〈還沒定的事〉）。第一次建立區域樹先用畫面一筆一筆建；筆數多到不行時，這一項排在下一份規格的最前面。
+- **CSV 匯入網段（ZONE-C05）。** 匯入的格式、預覽和批次操作的 API 寫法都還沒定（`contracts/conventions.md`〈還沒定的事〉）。第一次建立區域樹先用畫面一筆一筆建；筆數多到不行時，這一項排在下一份規格的最前面。現在有草稿了：FEAT-0038（CSV 由畫面讀，後端先回答每一列會做什麼、再整份套用）。它請這一份多做兩件事：`createZoneSegment`、`deleteZoneSegment` 在交易一開始拿區域樹的鎖（和 FEAT-0037 是同一把），契約和回應不變；設定 › 區域多一個「網段」分頁。在那一份的票 03、04 做，驗它們的是 AC-0038-24、AC-0038-28。
 - **IPAM 同步（ZONE-C06）、未分區（ZONE-C11）、雲端帳號的歸屬（ZONE-Q12）。** MVP-2。未分區在資產清冊的草稿（FEAT-0007 的票 03）：它是 `core.zone` 裡內建的一列，契約的 `Zone` 因此多一個 `isBuiltIn`，這份規格的 `updateZone`、`retireZone`、`createZone`、`createZoneSegment` 多一條規則（對它回 409 `zone.built-in`）。那一條由 FEAT-0007 的票做，這份規格的票不用動。
 - **群組的指派。** 等 ACCESS（ZONE-Q07）。
 - **事件。** 區域或指派變了之後通知其他模組，要等 outbox（MODEL-Q06、MODEL-Q07）；MVP-1 還沒有訂閱的人。

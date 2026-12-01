@@ -49,7 +49,7 @@ MATRIX-Q05 到 Q09、Q12 是第二份的題目，這一份沒有用到。
 ### 慣例沒寫到、草稿先這樣寫的
 
 - **只有一份的資源。** 矩陣只有一張。路徑照 FEAT-0010 的 `dashboards/current`：`GET /api/v1/zone-matrices/current`。
-- **CSV 的匯出。** `contracts/conventions.md` 的待定事項「批次操作與匯出」還沒定；這是第一個產生 CSV 的功能，由畫面產生。這一份先定兩件：以 `=`、`+`、`-`、`@`、Tab、換行開頭的欄位，前面加一個單引號（ASVS 1.2.10，威脅模型 T-11）；檔名由畫面決定，不從任何輸入來。定案時搬進慣例。
+- **CSV 的匯出。** `contracts/conventions.md` 的待定事項「批次操作與匯出」還沒定；這是第一個產生 CSV 的功能，由畫面產生。這一份先定兩件：以 `=`、`+`、`-`、`@`、Tab、換行開頭的欄位，前面加一個單引號（ASVS 1.2.10，威脅模型 T-11）；檔名由畫面決定，不從任何輸入來。定案時搬進慣例。FEAT-0038 的草稿（網段的 CSV）照這兩件寫。
 - **問一批的查詢用 POST**（`lookupZoneMatrix`）：一次問最多 40 乘 40 對，放不進 query。照 FEAT-0013 的 `tryControlCheck`，說明開頭寫明不建立資源。
 - **看得到資料範圍外區域的名稱**（MATRIX-Q10）：AUTHZ-13 說範圍外的資料和不存在的一樣。矩陣是例外，要寫進 `security/authorization.md`（這個 PR 加了一句）。
 
