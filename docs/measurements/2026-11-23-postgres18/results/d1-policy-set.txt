@@ -1,0 +1,13 @@
+query  zones | policy, set         
+list   1     | 344 tps 2.905 ms    
+list   20    | 2388 tps 0.419 ms   
+list   200   | 2155 tps 0.464 ms   
+type   1     | 322 tps 3.108 ms    
+type   20    | 2153 tps 0.464 ms   
+type   200   | 2392 tps 0.418 ms   
+count  1     | 37 tps 26.965 ms    
+count  20    | 38 tps 26.063 ms    
+count  200   | 282 tps 3.542 ms    
+like   1     | 4 tps 227.980 ms    
+like   20    | 4 tps 244.019 ms    
+like   200   | 3 tps 288.737 ms    
