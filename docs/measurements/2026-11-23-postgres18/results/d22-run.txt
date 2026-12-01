@@ -1,0 +1,68 @@
+== 0. the data
+assets: in-use 284785, retired 15215; by type, in use: server 113798, workstation 85514, network-device 28642, other 28560, cloud-instance 28271
+of the assets in use: scanned in the last 30 days 242178, by a scan that logged in 64136, 30 to 90 days ago 14219, longer ago 5714, never 22674
+rows: one for each asset a scan has reached 276120 (43 MB with indexes); one for every asset in use 284785 (65 MB)
+scope of 0 zones (0 is the zone with the fewest findings): 122 assets in use, 12 never scanned
+scope of 1 zones (0 is the zone with the fewest findings): 452 assets in use, 27 never scanned
+scope of 20 zones (0 is the zone with the fewest findings): 9028 assets in use, 718 never scanned
+scope of 100 zones (0 is the zone with the fewest findings): 46774 assets in use, 3739 never scanned
+scope of 1000 zones (0 is the zone with the fewest findings): 284785 assets in use, 22674 never scanned
+== 1. the numbers of coverage: assets in use, scanned in 30 days, by a scan that logged in, longer ago, never
+one row for the scope (ms per transaction)                                         small    1 zone        20       100     1,000
+(J) the assets of core joined to the row of each scanned asset                     0.633     1.102    10.654    43.070   238.053
+(K) one row for every asset in use                                                 0.273     0.373     2.639    11.955    70.704
+(R) the numbers kept for each zone, type and criticality                           0.312     0.311     0.430     0.869     3.190
+by the type of asset (ms per transaction)                                          small    1 zone        20       100     1,000
+(J)                                                                                0.811     1.201     9.219    41.262   265.518
+(K)                                                                                0.387     0.558     3.380    15.852   112.768
+(R)                                                                                0.345     0.314     0.589     1.325     5.436
+servers only (ms per transaction)                                                  small    1 zone        20       100     1,000
+(J)                                                                                0.696     1.159     8.118    25.060   103.615
+(K)                                                                                0.330     0.343     1.458     6.075    35.039
+(R)                                                                                0.278     0.260     0.394     0.660     2.235
+critical assets only (a column core has, K has a copy without an index) (ms per transaction)     small    1 zone        20       100     1,000
+(J)                                                                                0.629     0.791     5.219    17.010    48.168
+(K)                                                                                0.385     0.573     3.053    13.074    34.539
+(R)                                                                                0.268     0.274     0.308     0.608     2.367
+by zone, the 20 with the smallest share scanned in 30 days (ms per transaction)     small    1 zone        20       100     1,000
+(J)                                                                                0.553     1.217     8.824    33.795   287.671
+(K)                                                                                0.429     0.415     1.887     6.480    39.492
+(R)                                                                                0.285     0.313     0.556     1.333     4.465
+    rows kept: 22060; the numbers of every zone by (J), (K) and (R): 284785|242151|64136|19960|22674 | 284785|242151|64136|19960|22674 | 284785|242178|64136|19933|22674
+== 2. the lists: 51 assets
+never scanned, by name (ms per transaction)                                        small    1 zone        20       100     1,000
+(J) the assets of core without a row                                               0.462     0.903     4.758    21.386   171.461
+(K) by its own index, then the names from core                                     0.356     0.408     1.937     9.114    88.993
+how many were never scanned, counted up to 10,001 (ms per transaction)             small    1 zone        20       100     1,000
+(J)                                                                                0.650     0.674     5.014    22.099   190.450
+(K)                                                                                0.305     0.229     0.310     0.607     1.649
+not scanned for 30 days, the longest ago first (ms per transaction)                small    1 zone        20       100     1,000
+(J) the rows of scanned assets by time, then core says which are in use            0.446     0.449     1.600     9.740    73.037
+(K)                                                                                0.292     0.297     0.503     0.899     4.419
+how many were not scanned for 30 days, counted up to 10,001 (ms per transaction)     small    1 zone        20       100     1,000
+(J)                                                                                0.385     0.469     1.534     8.154    32.756
+(K)                                                                                0.331     0.345     0.427     0.954     2.280
+never scanned, servers only, by name (ms per transaction)                          small    1 zone        20       100     1,000
+(J)                                                                                0.425     0.542     3.923    16.570    90.115
+the scan of one asset (the page of an asset) (ms per transaction)                  small    1 zone        20       100     1,000
+one asset, in a scope of one zone and of every zone                                0.216     0.629
+== 3. a batch of scan results: 10,000 assets scanned again (the row of each gets the new time)
+  (J) one statement, none of the scans logged in                                                  166 ms      39 MB WAL
+  (J) one statement, every scan logged in                                                         168 ms      42 MB WAL
+  (J) twenty statements of 500                                                                    186 ms      23 MB WAL
+  (K) the same 10,000 in the table of every asset, one statement                                  391 ms      56 MB WAL
+  (R) the kept numbers worked out again for every zone                                            409 ms      11 MB WAL
+     afterwards: scanned in the last 30 days, (J) 242869, (K) 242869 and (R) 242869
+== 4. the daily look for open findings no scan has confirmed for 90 days (the column is not indexed)
+how many there are (ms per transaction)                                            small    1 zone        20       100     1,000
+read as a module whose scope is every zone                                                                              3063.562
+     open findings 2540748, of them not seen for 90 days 0, for 30 days 0
+== 5. the findings ended because no scan confirmed them: 60000 of 459452 resolved ones
+a page of them, the most severe first (ms per transaction)                         small    1 zone        20       100     1,000
+through an index that holds only them                                              0.273     0.279     0.641     1.991    10.764
+how many, by severity (ms per transaction)                                         small    1 zone        20       100     1,000
+through the same index                                                             0.340     0.399     0.680     2.082     9.548
+how many, by zone, the 20 with the most (ms per transaction)                       small    1 zone        20       100     1,000
+through the same index                                                             0.311     0.353     0.654     1.782     8.100
+the index: 3984 kB
+findings with that reason afterwards: 0
