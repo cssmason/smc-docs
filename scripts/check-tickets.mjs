@@ -7,7 +7,9 @@
 //     for each other in a circle;
 //   - fails when the line names an item of a spec's section "平台要先做的事" that is not there;
 //   - with --write, writes specs/ORDER.md: the rounds the tickets can be done in, the longest chain of tickets that
-//     wait for one another, the tickets most others wait for, and the platform work that tickets wait for;
+//     wait for one another, the tickets most others wait for, the platform work that tickets wait for, and the
+//     milestone each ticket can be delivered in (the milestone of a spec is that of its component in
+//     product/roadmap.md; a ticket that waits for a ticket of a later milestone counts in the later one);
 //   - without it, fails when specs/ORDER.md is not what it would write now;
 //   - with --explain [FEAT-0002/01 …], prints how the line of each ticket (or of the ones named) was read.
 //
@@ -37,6 +39,14 @@ const problems = [];
 const say = (m) => problems.push(m);
 
 // ---- the tickets
+// ---- the milestone of each component, from the roadmap: "domains/core/zones.md" -> 1 (MVP-1)
+const ROADMAP = join("product", "roadmap.md");
+const roadmap = existsSync(ROADMAP) ? readFileSync(ROADMAP, "utf8") : "";
+const milestoneNames = new Map(); // 1 -> "登入、區域與資料範圍"
+for (const m of roadmap.matchAll(/^\| MVP-(\d+) \| ([^|]+?) \|/gm)) milestoneNames.set(Number(m[1]), m[2]);
+const componentMilestone = new Map();
+for (const m of roadmap.matchAll(/^\|[^|]*\|[^|]*\|[^|]*\| MVP-(\d+) \|[^|]*\| `(domains\/[^`]+\.md)` \|$/gm)) componentMilestone.set(m[2], Number(m[1]));
+
 const specs = new Map(); // "0002" -> { id, dir, title, tickets: Map("01" -> ticket) }
 const tickets = []; // in the order of the files
 for (const dir of readdirSync(SPECS).filter((n) => /^FEAT-\d{4}-/.test(n)).sort()) {
@@ -55,7 +65,9 @@ for (const dir of readdirSync(SPECS).filter((n) => /^FEAT-\d{4}-/.test(n)).sort(
     const words = /^\*\*(.+?)\*\*/.exec(m[2])?.[1] ?? m[2].split(/[。；：]/)[0];
     platform.set(m[1], words.replace(/[。：]$/, "").trim());
   }
-  const spec = { id, dir, file: specFile, title, tickets: new Map(), platform };
+  // the spec says at its top which component page it was written from; that component has a milestone
+  const component = [...specText.slice(0, 3000).matchAll(/`(domains\/[^`]+\.md)`/g)].map((m) => m[1]).find((c) => componentMilestone.has(c));
+  const spec = { id, dir, file: specFile, title, tickets: new Map(), platform, milestone: componentMilestone.get(component) ?? 0 };
   specs.set(id, spec);
   const issues = join(SPECS, dir, "issues");
   if (!existsSync(issues)) continue;
@@ -261,6 +273,27 @@ const afterOf = (name) => {
 const MOST = 12;
 const most = [...tickets].sort((a, b) => afterOf(b.name).size - afterOf(a.name).size || a.name.localeCompare(b.name)).slice(0, MOST);
 
+// ---- milestones: a ticket is delivered in the latest milestone among its own spec's and those of what it waits
+// for. A screen is delivered with the backend it shows, though it can be built before: the backend tickets of its
+// own spec that its line names as "can be done at the same time", or all of them when it names none
+const shows = (t) => {
+  if (t.backend) return [];
+  const own = specs.get(t.spec);
+  const named = t.waits.filter((w) => w.kind === "free" && w.spec === t.spec && w.num).map((w) => own.tickets.get(w.num));
+  const all = named.length ? named : [...own.tickets.values()].filter((x) => x.backend);
+  return all.filter((x) => x !== t && !afterOf(t.name).has(x.name));
+};
+const milestone = new Map();
+const milestoneOf = (t) => {
+  if (!milestone.has(t.name)) {
+    let m = specs.get(t.spec).milestone;
+    for (const x of [...[...t.before.keys()].map((n) => byName.get(n)), ...shows(t)]) m = Math.max(m, milestoneOf(x));
+    milestone.set(t.name, m);
+  }
+  return milestone.get(t.name);
+};
+for (const t of tickets) milestoneOf(t);
+
 // ---- specs/ORDER.md
 const where = (t) => (t.backend && t.frontend ? "後端、前端" : t.backend ? "後端" : "前端");
 const short = (name) => name.replace("FEAT-", "");
@@ -285,9 +318,10 @@ lines.push("**這一頁是 `scripts/check-tickets.mjs` 從每一張票的「Bloc
 lines.push("");
 lines.push("- **第幾輪**：一張票等的票都在前面幾輪。同一輪的票彼此不等，可以同時做（同一個 repo 同時做兩張時用 worktree 隔開）。");
 lines.push("- 「等誰」寫的是規格的編號和票的編號（`0002/01、03` 是 FEAT-0002 的票 01 和票 03）。帶 `*` 的只擋這張票的一部分（某一條 AC、畫面的部分）：票上寫了是哪一部分。");
+lines.push("- 「里程碑」是這張票交得出去的里程碑，怎麼算的寫在〈里程碑〉那一節。它可能比規格的里程碑晚。");
 lines.push("- 票上只寫到一份規格、沒有寫到哪一張時，算成等那一份的每一張票：只動後端的票只等它後端的票，寫的是畫面時只等它前端的票。");
 lines.push("- **沒有算進輪次的**：平台的前置工作（每一份規格〈平台要先做的事〉；票上寫到的那幾項列在下面一節）、要先定的題目、要等公司答案的事。");
-lines.push("- **輪次只看票等誰，不看哪一個里程碑先。** 同一輪裡先做哪幾張，照路線圖的里程碑（`product/roadmap.md`）。");
+lines.push("- **輪次只看票等誰，不看哪一個里程碑先。** 同一輪裡先做哪幾張，看每一張票的「里程碑」那一欄：前面里程碑的先。");
 lines.push("- 狀態是 `draft` 的票要等規格核定（PR 合併）才能做。這張表只回答「可以做了之後照什麼順序」。");
 lines.push("");
 const count = (list, f) => list.filter(f).length;
@@ -356,14 +390,49 @@ for (const w of works) {
   const by = [...w.by.entries()].sort(([a], [b]) => round.get(a) - round.get(b) || a.localeCompare(b));
   lines.push(`| ${earliest(w)} | [FEAT-${w.spec} 第 ${w.n} 項](/${spec.file.split("\\").join("/")})：${spec.platform.get(w.n).replace(/\|/g, "／")} | ${by.map(([n, kind]) => short(n) + (kind === "part" ? "*" : "")).join("、")} |`);
 }
+const placed = [...milestoneNames.keys()].sort((a, b) => a - b).filter((k) => tickets.some((t) => milestone.get(t.name) === k));
+if (placed.length) {
+  const later = tickets.filter((t) => specs.get(t.spec).milestone && milestone.get(t.name) > specs.get(t.spec).milestone);
+  lines.push("");
+  lines.push("## 里程碑");
+  lines.push("");
+  lines.push("一份規格的里程碑是它的元件的里程碑（`product/roadmap.md`〈元件〉；規格開頭寫它從哪一個元件頁來）。一張票等的票在後面的里程碑時，它要到那個里程碑才做得完。所以這裡每一張票算在「它自己和它等的每一張票裡，最後面的那個里程碑」：這樣算，一個里程碑的票只等自己和前面里程碑的票，里程碑可以一個接一個交付。");
+  lines.push("");
+  lines.push("畫面的票另外多看一件事：它可以對著 mock 先做（輪次是這樣算的），但要有後端才交得出去。所以它至少算在它那一份後端的票所在的里程碑：票上寫了「後端的票 NN 可以同時做」的看那幾張，沒寫的看那一份全部後端的票。");
+  lines.push("");
+  lines.push("| 里程碑 | 票 | 後端 | 前端 | 最晚第幾輪 | 哪幾份規格（括號是只有幾張在這裡） |");
+  lines.push("|---|---|---|---|---|---|");
+  for (const k of placed) {
+    const list = tickets.filter((t) => milestone.get(t.name) === k);
+    const of = [...new Set(list.map((t) => t.spec))].sort().map((id) => {
+      const here = count(list, (t) => t.spec === id);
+      return here === specs.get(id).tickets.size ? id : `${id}（${here}）`;
+    });
+    lines.push(`| MVP-${k} ${milestoneNames.get(k)} | ${list.length} | ${count(list, (t) => t.backend)} | ${count(list, (t) => t.frontend)} | ${Math.max(...list.map((t) => round.get(t.name)))} | ${of.join("、")} |`);
+  }
+  const unplaced = count(tickets, (t) => !milestone.get(t.name));
+  if (unplaced) lines.push("", `有 ${unplaced} 張票的規格沒有寫它從哪一個元件頁來，沒有算進來。`);
+  lines.push("");
+  lines.push(`### 比自己那一份規格的里程碑晚的票（${later.length} 張）`);
+  lines.push("");
+  lines.push("這些票因為等後面里程碑的票（畫面的票：因為它的後端在後面），算在後面。要讓它留在原來的里程碑，得把它等的那一部分拆出去或換個做法。帶 `*` 的只擋一部分。");
+  lines.push("");
+  lines.push("| 票 | 做什麼 | 規格的里程碑 | 算在 | 把它往後推的票 |");
+  lines.push("|---|---|---|---|---|");
+  for (const t of later) {
+    const pushing = [...new Set([...t.before.keys(), ...shows(t).map((x) => x.name)])].filter((n) => milestone.get(n) === milestone.get(t.name))
+      .sort().map((n) => short(n) + (t.before.get(n) === "part" ? "*" : ""));
+    lines.push(`| ${link(t)} | ${t.title.replace(/\|/g, "／")} | MVP-${specs.get(t.spec).milestone} | MVP-${milestone.get(t.name)} | ${pushing.join("、")} |`);
+  }
+}
 for (let r = 1; r <= rounds; r++) {
   const list = tickets.filter((t) => round.get(t.name) === r);
   lines.push("");
   lines.push(`## 第 ${r} 輪（${list.length} 張）`);
   lines.push("");
-  lines.push("| 票 | 做什麼 | 動哪裡 | 等誰 |");
-  lines.push("|---|---|---|---|");
-  for (const t of list) lines.push(`| ${link(t)} | ${t.title.replace(/\|/g, "／")} | ${where(t)} | ${waitsOf(t)} |`);
+  lines.push("| 票 | 做什麼 | 動哪裡 | 里程碑 | 等誰 |");
+  lines.push("|---|---|---|---|---|");
+  for (const t of list) lines.push(`| ${link(t)} | ${t.title.replace(/\|/g, "／")} | ${where(t)} | ${milestone.get(t.name) ? `MVP-${milestone.get(t.name)}` : "—"} | ${waitsOf(t)} |`);
 }
 const out = lines.join("\n") + "\n";
 if (WRITE) {
