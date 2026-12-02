@@ -24,7 +24,7 @@
 - [ ] AC-0037-53 數量變了不擋：乙讀了之後新竹多一台資產，用原本的摘要確認是 200；搬移上存的 `impact.assetCount` 是 5。
 - [ ] AC-0037-54 確認時再檢查：等的時候機房被停用，409 `zone.parent-retired`、搬移還是 `proposed`；新竹被停用，409 `zone.retired`；新竹實驗室底下加區域加到搬完會超過第 8 層，422 `zone.too-deep`。擋住的事解決之後確認得過。
 - [ ] AC-0037-55 確認過的搬移：`getZoneMove` 的 `impact` 是確認那一刻的（之後機房再多一筆指派也不變）、`previousParent` 是辦公室、`newParent` 是機房、`blockedBy` 是空的。再確認一次是 409 `zone-move.not-proposed`。
-- [ ] AC-0037-56 稽核兩筆，「誰」都是乙：種類 `zone-move`（狀態、說明、摘要）；種類 `zone`、對象是新竹（`parentId` 的改前和改後、搬移的識別碼、跟著走的區域數、每一行的模組、代碼和筆數、會看不到和會新看得到的各幾個）。`listZoneHistory`（新竹）看得到後一筆；新竹實驗室的歷程沒有多。
+- [ ] AC-0037-56 稽核兩筆，「誰」都是乙：種類 `zone-move`（狀態、說明、摘要）；種類 `zone`、對象是新竹（`parentId` 的改前和改後、搬移的識別碼、跟著走的區域數、每一行的模組、代碼和筆數、會看不到和會新看得到的各幾個）。`listZoneHistory`（新竹）看得到後一筆；新竹實驗室的歷程沒有多。（MVP-1 的出場條件 ②）
 - [ ] AC-0037-57 事件：一個 `smc.core.zone-moved`，實體是新竹，內容有 `parentId`（機房）、`previousParentId`（辦公室）、`zoneMoveId`。搬到最上層的那一次沒有 `parentId`。沒有替新竹實驗室另外發。確認被擋下時沒有事件。
 - [ ] AC-0037-58 資料範圍，〈例子〉第 5 步：確認之後的下一個請求，小陳的 `listZones` 和 `listAssets` 沒有新竹和實驗室的東西、`getAsset`（sw-03）是 404；小林都看得到；小王、小張、小李看到的和之前一樣。
 - [ ] AC-0037-59 標籤和關鍵度：確認的交易寫了一列 `core.asset_recalc`。背景做完之後，那裡的四台都沒有「辦公」的標籤（各一個 `asset-tags-changed`），lab-srv-01 的關鍵度是關鍵（一個 `asset-criticality-changed`），lab-fw-01 還是高。台北的資產沒有被碰（`updated_at` 沒有變）。沒有任何規則提到區域時，背景做完沒有一列被改、沒有事件。

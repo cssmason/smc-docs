@@ -19,7 +19,7 @@
 - [ ] AC-0020-34 一開始：`getZoneMatrix` 的 `enforcement` 是 `observe`、`violationSeverity` 是 `high`。
 - [ ] AC-0020-35 只觀察：〈例子〉比完，三筆違規都沒有 `findingId`；`core.pub_finding` 沒有種類是 `connectivity` 的發現。
 - [ ] AC-0020-36 改成算數：一份只帶 `enforcement` 是 `enforce`、沒有任何格子的變更，起草、送出、另一個人核准。矩陣多一版，`enforcement` 是 `enforce`；設備重新比完之後三筆違規各有一筆發現：種類 `connectivity`，鍵照規格，區域是機房、對外服務區、台北，資產是 `fw-edge-01`，依據是 `zone-matrix` 和矩陣的識別碼，來源給的嚴重度是 `high`，資料的時間是那份規則的 `collectedAt`。
-- [ ] AC-0020-37 進得了任務：把 `r-109` 的那筆發現用 FEAT-0016 的 `createFindingTaskBatch` 開成任務，成功。任務上的依據有編號 `ZONE-MATRIX`、名稱、說明和怎麼修；發現的標題裡有 `r-109`、「外面」、「台北」、`tcp/22`。只因為群組看得到這張任務、沒有 `connectivity:read` 的人讀得到這兩樣。（MVP-5 的第三個出場條件）
+- [ ] AC-0020-37 進得了任務：把 `r-109` 的那筆發現用 FEAT-0016 的 `createFindingTaskBatch` 開成任務，成功。任務上的依據有編號 `ZONE-MATRIX`、名稱、說明和怎麼修；發現的標題裡有 `r-109`、「外面」、「台北」、`tcp/22`。只因為群組看得到這張任務、沒有 `connectivity:read` 的人讀得到這兩樣。（MVP-5 的出場條件 ③）
 - [ ] AC-0020-38 變更裡的兩個設定：只帶和現在一樣的設定（現在是 `observe`，又送 `observe`）回 422 `zone-matrix-change.no-change`；有帶的變更，`getZoneMatrixChange` 回 `enforcement`、`enforcementBefore`、`violationSeverity`、`violationSeverityBefore`，清單裡那一筆的 `setsEnforcement` 是 true；送的人自己核准還是 403。
 - [ ] AC-0020-39 改回只觀察：核准之後三筆發現都是 `resolved`；違規都還在，`findingId` 沒了。
 - [ ] AC-0020-40 改嚴重度：算數的時候，一份把 `violationSeverity` 改成 `critical` 的變更核准之後，同樣那三筆發現的來源給的嚴重度是 `critical`。

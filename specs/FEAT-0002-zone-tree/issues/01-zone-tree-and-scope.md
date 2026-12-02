@@ -19,15 +19,15 @@
 
 - [ ] AC-0002-01 `createZone` 可以建立最上層的區域和某個區域底下的區域：回 201、`ETag` 和建立好的區域；之後 `getZone` 讀得到同樣的內容。
 - [ ] AC-0002-02 建立時的規則各回對應的 `code`，而且沒有留下資料：代碼重複 409 `zone.code-taken`；上層不存在 422 `zone.parent-not-found`；對外或內網和上層不同 422 `zone.exposure-differs-from-parent`；會超過 8 層 422 `zone.too-deep`；不是雲端卻帶了 `cloudProvider` 422 `zone.cloud-provider-not-allowed`。
-- [ ] AC-0002-03 `listZones` 依資料範圍：範圍內的區域帶全部欄位、`isInScope` 是 `true`；它們的上層如果不在範圍內，只帶 `id`、`name`、`parentId`、`isInScope: false`；其他區域不出現，`totalSize` 只算回傳的這些。
+- [ ] AC-0002-03 `listZones` 依資料範圍：範圍內的區域帶全部欄位、`isInScope` 是 `true`；它們的上層如果不在範圍內，只帶 `id`、`name`、`parentId`、`isInScope: false`；其他區域不出現，`totalSize` 只算回傳的這些。（MVP-1 的出場條件 ①）
 - [ ] AC-0002-04 指派在一個區域，它底下每一層的區域都在範圍內。
-- [ ] AC-0002-05 沒有任何指派的人，`listZones` 回空的清單，`totalSize` 是 0。
+- [ ] AC-0002-05 沒有任何指派的人，`listZones` 回空的清單，`totalSize` 是 0。（MVP-1 的出場條件 ③）
 - [ ] AC-0002-06 另外有 `core:admin` 的人，`listZones` 和 `getZone` 看得到全部區域的全部欄位；`isInScope` 照他自己的指派。
-- [ ] AC-0002-07 `getZone`：範圍內回全部欄位和 `ETag`；只看得到名稱的上層回那四個欄位；範圍外的區域和不存在的 ID 回同樣的 404 `zone.not-found`。
+- [ ] AC-0002-07 `getZone`：範圍內回全部欄位和 `ETag`；只看得到名稱的上層回那四個欄位；範圍外的區域和不存在的 ID 回同樣的 404 `zone.not-found`。（MVP-1 的出場條件 ①）
 - [ ] AC-0002-08 `listZones` 的 `status`、`environment`（可以帶好幾個）篩選和分頁：照 `nextPageToken` 走到底，每個區域剛好出現一次。
 - [ ] AC-0002-09 資料範圍每個請求重算：拿掉一筆指派之後，同一個人的下一個請求就看不到那些區域。
 - [ ] AC-0002-10 `createZone`、`listZones`、`getZone` 各有沒登入的 401 和沒有權限的 403。
-- [ ] AC-0002-11 `createZone` 成功時交出一筆稽核內容（操作是 `createZone`、誰、對象、建立的值）；被拒絕時不交出。
+- [ ] AC-0002-11 `createZone` 成功時交出一筆稽核內容（操作是 `createZone`、誰、對象、建立的值）；被拒絕時不交出。（MVP-1 的出場條件 ②）
 - [ ] AC-0002-12 `core.pub_zone`：別的模組的帳號讀得到全部區域，沒有設範圍也一樣；它讀不到 `core.zone` 這張表。
 
 ## Frontend

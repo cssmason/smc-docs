@@ -23,7 +23,7 @@
 - [ ] AC-0015-38 評估結果的清單和筆數：`listEvaluationResults` 的 `frameworkId` 給 B，只有 GR-FW-001 和 GR-CFG-002 的結果，五筆；`countEvaluationResults` 帶同樣的條件，`total` 是 5。加上 `outcome` 給 `fail`、`isObserved` 給 `false` 是 1 筆，等於依框架分時 B 那一組的 `failCount`。
 - [ ] AC-0015-39 對應改了：把 GR-FW-001 加到 A.2 之後，下一個請求 A.2 是 3、2，框架 A 是 4、3、1；拿掉之後回到原來的數字。中間不用重評、不用等任何工作。
 - [ ] AC-0015-40 退役：退役的框架不會是依框架分的一組；拿它當 `frameworkId` 還是算得出數字。退役的控制項重評之後沒有結果，就不在任何一組裡。
-- [ ] AC-0015-41 一個框架在各個區域：`listZoneComplianceRates` 的 `frameworkId` 給 A、`parentZoneId` 給辦公室，三列是辦公室自己 1、0，台北 2、1 和評估不了 1，新竹 1、1；加起來是框架 A 的 4、2、1。`listComplianceRates` 的 `groupBy` 給 `zone`、`frameworkId` 給 A，是同樣的三組。範圍只有新竹的人依框架分，A 是 1、1，B 只有只觀察的合格 1。
+- [ ] AC-0015-41 一個框架在各個區域：`listZoneComplianceRates` 的 `frameworkId` 給 A、`parentZoneId` 給辦公室，三列是辦公室自己 1、0，台北 2、1 和評估不了 1，新竹 1、1；加起來是框架 A 的 4、2、1。`listComplianceRates` 的 `groupBy` 給 `zone`、`frameworkId` 給 A，是同樣的三組。範圍只有新竹的人依框架分，A 是 1、1，B 只有只觀察的合格 1。（MVP-4 的出場條件 ③ 的後一半）
 
 ## 要附的證據
 

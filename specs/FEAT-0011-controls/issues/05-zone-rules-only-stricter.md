@@ -21,7 +21,7 @@
 - [ ] AC-0011-51 資料庫這一層（測試的輔助類別、`compliance` 的模組帳號）：直接查 `compliance.zone_rule` 只有範圍內區域的列；`compliance.zone_rule_in_sight` 多了範圍內區域的上層的列、沒有旁邊區域的；沒有設範圍時兩種都是 0 筆；替範圍外的區域寫一筆被 policy 拒絕。`compliance.control_change_zone_rule` 也只有範圍內的。
 - [ ] AC-0011-52 變更帶區域規則：`createControlChange` 帶兩個範圍內區域的 `zoneRules`，回 201；`zoneRuleCount` 是 2、`hiddenZoneRuleCount` 是 0，`zoneRules` 讀回來和送的一樣。區域不存在、或不在作者的範圍內，回 422（`/zoneRules/N/zoneId`、`zone-rule.zone-not-found`，兩種一樣）；停用的區域回 `zone-rule.zone-retired`；同一個區域出現兩次回 `zone-rule.zone-repeated`。
 - [ ] AC-0011-53 值的規則：控制項沒有的參數回 422（`…/name`、`zone-rule.parameter-unknown`）：變更自己帶了內容就照那份內容看（新加的參數可以在同一份變更裡訂值），沒帶就照現在生效的。同一個參數出現兩次回 `zone-rule.parameter-repeated`。值不是剛好一個屬性、屬性和型別不合、網段讀不成，回 `zone-rule.value-invalid`。
-- [ ] AC-0011-54 只能更嚴：十種「型別配方向」（`spec.md`〈參數的方向〉第二欄，`site` 以外的）各挑〈規則的例子〉的一列收的、一列不收的。不收的回 422，`pointer` 指到那個值、`code` 是 `zone-rule.looser-than-above`；和上面一樣的值收；`site` 的值不管上面是什麼都收。上面的值從預設值來、從上一層區域來、從上兩層來，各驗一次。
+- [ ] AC-0011-54 只能更嚴：十種「型別配方向」（`spec.md`〈參數的方向〉第二欄，`site` 以外的）各挑〈規則的例子〉的一列收的、一列不收的。不收的回 422，`pointer` 指到那個值、`code` 是 `zone-rule.looser-than-above`；和上面一樣的值收；`site` 的值不管上面是什麼都收。上面的值從預設值來、從上一層區域來、從上兩層來，各驗一次。（MVP-4 的出場條件 ②）
 - [ ] AC-0011-55 和變更核准之後的上面比：同一份變更把上層訂成 12、下層訂成 14（`min`），收；上層 16、下層 14，不收，`pointer` 指到下層的那個值。變更把預設值改成 16、沒有帶到下層（下層原本是 14），收。
 - [ ] AC-0011-56 核准：變更帶的每個區域，區域規則換成變更裡寫的（整份：沒寫到的參數就沒有值了）；「不綁、也沒有值」的那一筆被拿掉。控制項的 `version` 多一、`boundZoneCount` 是對的。一份新增控制項的變更同時帶內容和區域規則：核准之後控制項和區域規則一起出現；被退回的什麼都沒有。
 - [ ] AC-0011-57 `listZoneRules`：照控制項的編號、再照區域排，可以分頁；`controlId`、`zoneId`、`isBound` 三個篩選；`withinZoneId`、`zoneEnvironment`、`zoneCloudProvider` 照 API-39。每一筆有 `controlCode`、`isInScope`、`changeId`。

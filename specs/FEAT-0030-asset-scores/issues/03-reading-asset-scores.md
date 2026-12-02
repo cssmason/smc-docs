@@ -21,7 +21,7 @@
 - [ ] AC-0030-29 怎麼查：同一份資料、同一組條件，範圍是 20 個區域和 21 個區域的兩種查法回的結果一樣；同分的資產照識別碼排，一頁一頁翻到底不漏、不重複。
 - [ ] AC-0030-30 資料範圍：只有辦公室範圍的人只看得到 fw-01，總筆數是 1；沒有任何範圍的人是空的清單，不是錯。
 - [ ] AC-0030-31 `countAssetScores`：總數等於同樣條件的清單的總筆數（超過一萬時是真的數字）。`groupBy` 是 `risk-level`：重大 1、高 1、中 2；是 `zone`：每個區域自己的台數、帶區域的名稱；是 `criticality`：關鍵 1、高 2，沒有分級的一組沒有 `key`、筆數 1。`groupLimit` 照做，`groupCount` 是全部有幾組。
-- [ ] AC-0030-32 `getAssetScore`：12 月 19 日之後讀 dc-01：80、`high`、底分 94、`topFinding` 是 F6（92、`critical`、帶 `weaknessId`）、`otherHighFindingCount` 1、`otherFindingPoints` 2、`openFindingCount` 2、`criticality` 是 `critical`、`criticalityFactor` 1、`exposure` 是 `intranet`、`exposureFactor` 0.85、兩個旗標 false、`whatIf` 兩筆和規格寫的一樣、`formulaNumber` 1。12 月 20 日之後讀 web-01：`whatIf` 五筆，十個數字和規格的表一樣。
+- [ ] AC-0030-32 `getAssetScore`：12 月 19 日之後讀 dc-01：80、`high`、底分 94、`topFinding` 是 F6（92、`critical`、帶 `weaknessId`）、`otherHighFindingCount` 1、`otherFindingPoints` 2、`openFindingCount` 2、`criticality` 是 `critical`、`criticalityFactor` 1、`exposure` 是 `intranet`、`exposureFactor` 0.85、兩個旗標 false、`whatIf` 兩筆和規格寫的一樣、`formulaNumber` 1。12 月 20 日之後讀 web-01：`whatIf` 五筆，十個數字和規格的表一樣。（MVP-7 的出場條件 ③）
 - [ ] AC-0030-33 沒有人說的：後來補進清冊的那一台：53、`medium`、`isCriticalityAssumed` 和 `isExposureAssumed` 是 true、`criticalityFactor` 0.75、`exposureFactor` 1、`missingInputs` 是 `criticality` 和 `zone`，沒有 `criticality` 和 `exposure` 兩欄。fw-01 的 `topFinding` 是 G1，`findingKind` 是 `compliance`、沒有 `weaknessId`。
 - [ ] AC-0030-34 被問的時候才算：一筆發現剛解決、佇列還沒處理時，`getAssetScore` 已經是新的分數，`lookupAssetScores` 和清單還是舊的；佇列處理完三邊一樣。存著的那一列還沒有的時候（剛有第一筆發現），`getAssetScore` 照樣回，沒有 `computedAt`。
 - [ ] AC-0030-35 沒有分數回 404 `asset-score.not-found`：不存在的識別碼、範圍外的資產、退場的、併入別台的、沒有還在的發現的、只有歸在別的區域的發現的。回應一模一樣。

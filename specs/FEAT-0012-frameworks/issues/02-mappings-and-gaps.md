@@ -16,7 +16,7 @@
 
 ## Backend
 
-- [ ] AC-0012-14 `createControlMapping`：回 201 和 `ETag`，回應帶控制項的編號、名稱、狀態，框架的代碼和名稱，條文的編號和標題。之後 `listControlMappings?controlId=` 有這一筆。同一條控制項對得到兩個框架的條文、同一個框架的兩條。同一對再建一次回 409 `control-mapping.exists`。
+- [ ] AC-0012-14 `createControlMapping`：回 201 和 `ETag`，回應帶控制項的編號、名稱、狀態，框架的代碼和名稱，條文的編號和標題。之後 `listControlMappings?controlId=` 有這一筆。同一條控制項對得到兩個框架的條文、同一個框架的兩條。同一對再建一次回 409 `control-mapping.exists`。（MVP-4 的出場條件 ③ 的前一半）
 - [ ] AC-0012-15 建對應被拒絕：控制項不存在回 422 `control-mapping.control-not-found`，條文不存在回 422 `control-mapping.requirement-not-found`；控制項已經退役回 409 `control.retired`；條文的框架已經退役回 409 `framework.retired`。
 - [ ] AC-0012-16 不經過核准、不影響變更：建和拿掉對應之後，控制項的 `version` 和 `activeVersion` 都沒有動，`listControlVersions` 沒有多一筆；一份照那個版本寫的草稿照樣送得出去（不是 `stale`）。
 - [ ] AC-0012-17 `deleteControlMapping`：回 204，之後清單裡沒有；不存在的回 404 `control-mapping.not-found`；`If-Match` 照 API-50；框架已經退役回 409 `framework.retired`。有對應的條文，`deleteFrameworkRequirement` 回 409 `framework-requirement.in-use`，對應拿掉之後才刪得掉。

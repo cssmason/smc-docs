@@ -16,9 +16,9 @@
 
 ## Backend
 
-- [ ] AC-0023-01 到期：丙核准到 2027-01-15。時鐘是 2027-01-15 時跑工作：還是 `active`。時鐘是 2027-01-16 時跑：`expired`、`endedAt` 有值。歷程一筆 `expired`，「誰」是 `exception.expiry`；稽核一筆（結束時蓋住 1 筆、其中 1 筆還在）。
+- [ ] AC-0023-01 到期：丙核准到 2027-01-15。時鐘是 2027-01-15 時跑工作：還是 `active`。時鐘是 2027-01-16 時跑：`expired`、`endedAt` 有值。歷程一筆 `expired`，「誰」是 `exception.expiry`；稽核一筆（結束時蓋住 1 筆、其中 1 筆還在）。（MVP-6 的出場條件 ①）
 - [ ] AC-0023-02 一張一個交易、不重複：三張同時到期，其中一張寫回時失敗：另外兩張照樣到期，失敗的那一張下一次再做。再跑一次工作，已經到期的沒有多一筆歷程。工作和撤銷同時碰同一張：只結束一次，歷程只有一筆結束的。
-- [ ] AC-0023-03 發現不再有例外：丙到期之後（沒有續期）V1 的 `disposition` 是 `none`，`disposition_ref` 和 `rate_effect` 是空的；V1 的 `state` 還是 `open`；發了一個 `smc.core.finding-disposition-changed`。丙的 `coverage` 那一列有結束的時刻。
+- [ ] AC-0023-03 發現不再有例外：丙到期之後（沒有續期）V1 的 `disposition` 是 `none`，`disposition_ref` 和 `rate_effect` 是空的；V1 的 `state` 還是 `open`；發了一個 `smc.core.finding-disposition-changed`。丙的 `coverage` 那一列有結束的時刻。（MVP-6 的出場條件 ①、③）
 - [ ] AC-0023-04 還有別張蓋著：甲結束之後 F1 改成照戊（`rate_effect` 從 `compliant` 變成 `none`，`disposition` 還是 `excepted`）。丙到期而丙² 生效中：V1 改成照丙²；到期的那個交易前後任何一刻讀 V1 都是 `excepted`。
 - [ ] AC-0023-05 結束之後的清單：`listExceptionCoverage` 對到期的丙回 V1：`isOpen` 是 true、有 `endedAt`、`isGoverning` 是 false；`isOpen=true` 濾得出還在的。`coveredCount` 停在結束時的數字；之後 V1 解決了，`coveredCount` 不變、那一筆的 `isOpen` 變成 false。
 - [ ] AC-0023-06 結束了就不能動：`expired`、`revoked`、`closed` 的例外上，換掉、送出、收回、四個決定、改派、撤銷、自己結束都是 409，代碼是各自的那一個。訂閱者不再替它多蓋發現：戊到期之後登記一筆符合它範圍的發現，不被蓋。

@@ -8,10 +8,16 @@
 //   - fails when the line names an item of a spec's section "平台要先做的事" that is not there;
 //   - fails when an operation of the contract (contracts/openapi/*.yaml) is not named by any ticket: the ticket
 //     that builds an operation writes its operationId in backticks, so that no operation is left without work;
+//   - fails when an exit condition of a milestone (product/roadmap.md, the column "出場條件") is verified by no
+//     acceptance criterion, once a spec of that milestone has tickets; a criterion that verifies one says so on
+//     its line: "（MVP-1 的出場條件 ①）", or "①、③" for several. It fails too when such a mark names a
+//     condition the roadmap does not have, or when a criterion mentions exit conditions in some other wording,
+//     which would not be counted;
 //   - with --write, writes specs/ORDER.md: the rounds the tickets can be done in, the longest chain of tickets that
-//     wait for one another, the tickets most others wait for, the platform work that tickets wait for, and the
+//     wait for one another, the tickets most others wait for, the platform work that tickets wait for, the
 //     milestone each ticket can be delivered in (the milestone of a spec is that of its component in
-//     product/roadmap.md; a ticket that waits for a ticket of a later milestone counts in the later one);
+//     product/roadmap.md; a ticket that waits for a ticket of a later milestone counts in the later one), and
+//     for each exit condition the criteria that verify it, with the milestone their tickets are delivered in;
 //   - without it, fails when specs/ORDER.md is not what it would write now;
 //   - with --explain [FEAT-0002/01 …], prints how the line of each ticket (or of the ones named) was read.
 //
@@ -48,6 +54,34 @@ const milestoneNames = new Map(); // 1 -> "登入、區域與資料範圍"
 for (const m of roadmap.matchAll(/^\| MVP-(\d+) \| ([^|]+?) \|/gm)) milestoneNames.set(Number(m[1]), m[2]);
 const componentMilestone = new Map();
 for (const m of roadmap.matchAll(/^\|[^|]*\|[^|]*\|[^|]*\| MVP-(\d+) \|[^|]*\| `(domains\/[^`]+\.md)` \|$/gm)) componentMilestone.set(m[2], Number(m[1]));
+// ---- the exit conditions of each milestone, from the column "出場條件" of the same table:
+// 1 -> Map("①" -> "兩個範圍不同的帳號登入，…")
+const exits = new Map();
+{
+  const rows = roadmap.split("\n");
+  const head = rows.findIndex((l) => /^\|\s*編號\s*\|/.test(l) && l.split("|").some((c) => c.trim() === "出場條件"));
+  const col = head === -1 ? -1 : rows[head].split("|").map((c) => c.trim()).indexOf("出場條件");
+  for (let i = head + 2; head !== -1 && i < rows.length && rows[i].startsWith("|"); i++) {
+    const cells = rows[i].split("|").map((c) => c.trim());
+    const k = /^MVP-(\d+)$/.exec(cells[1])?.[1];
+    const list = new Map();
+    for (const m of (cells[col] ?? "").matchAll(/([①-⑩])\s*([^①-⑩]*)/g)) list.set(m[1], m[2].trim());
+    if (k && list.size) exits.set(Number(k), list);
+  }
+}
+// what a criterion writes when it verifies one: "MVP-1 的出場條件 ①", "MVP-6 的出場條件 ①、③"
+const EXIT = /MVP-(\d+) 的出場條件\s*([①-⑩](?:\s*[、和]\s*[①-⑩])*)/g;
+// the marks of one line: [{ k, c }]; a mark that names a condition the roadmap does not have is a problem
+const exitMarks = (line, where) => {
+  const found = [];
+  for (const m of line.matchAll(EXIT)) {
+    for (const c of m[2].match(/[①-⑩]/g)) {
+      if (exits.get(Number(m[1]))?.has(c)) found.push({ k: Number(m[1]), c });
+      else say(`${where}：寫到 MVP-${m[1]} 的出場條件 ${c}，${ROADMAP} 的 MVP-${m[1]} 沒有這一條`);
+    }
+  }
+  return found;
+};
 
 const specs = new Map(); // "0002" -> { id, dir, title, tickets: Map("01" -> ticket) }
 const tickets = []; // in the order of the files
@@ -71,6 +105,7 @@ for (const dir of readdirSync(SPECS).filter((n) => /^FEAT-\d{4}-/.test(n)).sort(
   const component = [...specText.slice(0, 3000).matchAll(/`(domains\/[^`]+\.md)`/g)].map((m) => m[1]).find((c) => componentMilestone.has(c));
   const spec = { id, dir, file: specFile, title, tickets: new Map(), platform, milestone: componentMilestone.get(component) ?? 0 };
   specs.set(id, spec);
+  for (const line of specText.split("\n")) exitMarks(line, `FEAT-${id} 的規格`);
   const issues = join(SPECS, dir, "issues");
   if (!existsSync(issues)) continue;
   for (const f of readdirSync(issues).filter((n) => /^\d{2}-.*\.md$/.test(n)).sort()) {
@@ -85,7 +120,22 @@ for (const dir of readdirSync(SPECS).filter((n) => /^FEAT-\d{4}-/.test(n)).sort(
     let backend = /^## Backend\s*$/m.test(text);
     let frontend = /^## Frontend\s*$/m.test(text);
     if (!backend && !frontend) backend = frontend = true;
-    const t = { spec: id, num, name, file: join(issues, f), title, blocked: blocked ?? "", backend, frontend, waits: [], platform: [] };
+    const t = { spec: id, num, name, file: join(issues, f), title, blocked: blocked ?? "", backend, frontend, waits: [], platform: [], verifies: [] };
+    // the exit conditions its criteria verify: [{ k, c, ac, backend, frontend }]. Which repo a criterion is
+    // verified in is told by the heading it stands under; under any other heading it is the ticket's
+    let part = null;
+    for (const line of text.split("\n")) {
+      const heading = /^## (.*?)\s*$/.exec(line)?.[1];
+      if (heading !== undefined) part = heading === "Backend" || heading === "Frontend" ? heading : null;
+      const ac = /^- \[[ xX]\] (AC-\d{4}-\d{2,3})(?!\d)/.exec(line)?.[1];
+      const marks = exitMarks(line, ac ? `${name} 的 ${ac}` : name);
+      if (!ac) continue;
+      for (const v of marks) t.verifies.push({ ...v, ac, backend: part ? part === "Backend" : backend, frontend: part ? part === "Frontend" : frontend });
+      // counted by the mark only: any other wording on the line of a criterion would be left out without a word
+      if (line.split("出場條件").length - 1 > [...line.matchAll(EXIT)].length) {
+        say(`${name}：${ac} 寫到出場條件，寫法卻不是「（MVP-1 的出場條件 ①）」（幾條一起寫「①、③」），算不進去`);
+      }
+    }
     spec.tickets.set(num, t);
     tickets.push(t);
   }
@@ -100,6 +150,26 @@ for (const f of existsSync(CONTRACTS) ? readdirSync(CONTRACTS).filter((n) => n.e
   for (const m of readFileSync(join(CONTRACTS, f), "utf8").matchAll(/^\s*operationId:\s*([A-Za-z0-9_]+)\s*$/gm)) {
     operations++;
     if (!ticketText.includes("`" + m[1] + "`")) say(`${join(CONTRACTS, f)}：契約的操作 ${m[1]} 沒有一張票寫到它（做它的那張票用反引號寫出它的名稱）`);
+  }
+}
+
+// ---- every exit condition is somebody's proof: a criterion says it verifies it. A milestone none of whose
+// specs has tickets yet is not held to this
+const verifiedBy = new Map(); // "1 ①" -> [{ t, ac }]
+for (const t of tickets) {
+  for (const v of t.verifies) {
+    const key = `${v.k} ${v.c}`;
+    if (!verifiedBy.has(key)) verifiedBy.set(key, []);
+    verifiedBy.get(key).push({ t, ac: v.ac, backend: v.backend, frontend: v.frontend });
+  }
+}
+const started = new Set([...specs.values()].filter((s) => s.tickets.size).map((s) => s.milestone));
+let conditions = 0;
+for (const [k, list] of exits) {
+  if (!started.has(k)) continue;
+  for (const [c, words] of list) {
+    conditions++;
+    if (!verifiedBy.has(`${k} ${c}`)) say(`${ROADMAP}：MVP-${k} 的出場條件 ${c}（${words}）沒有一條驗收條件寫到它。驗它的那一條 AC 寫上「（MVP-${k} 的出場條件 ${c}）」`);
   }
 }
 
@@ -437,6 +507,55 @@ if (placed.length) {
       .sort().map((n) => short(n) + (t.before.get(n) === "part" ? "*" : ""));
     lines.push(`| ${link(t)} | ${t.title.replace(/\|/g, "／")} | MVP-${specs.get(t.spec).milestone} | MVP-${milestone.get(t.name)} | ${pushing.join("、")} |`);
   }
+  if (exits.size) {
+    // "AC-0031-69 到 AC-0031-76、AC-0031-78": three or more in a row are written as a range
+    const runs = (acs) => {
+      const sorted = [...new Set(acs)].sort();
+      const out = [];
+      for (let i = 0; i < sorted.length; ) {
+        let j = i;
+        while (j + 1 < sorted.length && sorted[j + 1].slice(0, 8) === sorted[i].slice(0, 8) && Number(sorted[j + 1].slice(8)) === Number(sorted[j].slice(8)) + 1) j++;
+        if (j - i >= 2) out.push(`${sorted[i]} 到 ${sorted[j]}`);
+        else for (let x = i; x <= j; x++) out.push(sorted[x]);
+        i = j + 1;
+      }
+      return out.join("、");
+    };
+    const rows = [];
+    for (const [k, list] of [...exits.entries()].sort(([a], [b]) => a - b)) {
+      for (const [c, words] of list) {
+        const by = verifiedBy.get(`${k} ${c}`) ?? [];
+        const ts = [...new Set(by.map((v) => v.t))];
+        const latest = Math.max(0, ...ts.map((t) => milestone.get(t.name)));
+        rows.push({ k, c, words, by, ts, latest, isLate: latest > k });
+      }
+    }
+    const withProof = rows.filter((r) => r.ts.length);
+    const late = rows.filter((r) => r.isLate);
+    const onlyBackend = count(withProof, (r) => r.by.every((v) => !v.frontend));
+    const onlyFrontend = count(withProof, (r) => r.by.every((v) => !v.backend));
+    lines.push("");
+    lines.push(`### 出場條件由哪幾條驗收條件驗（${rows.length} 條）`);
+    lines.push("");
+    lines.push("里程碑的出場條件寫在 `product/roadmap.md`〈里程碑〉。驗一條出場條件的驗收條件，那一行寫著「（MVP-1 的出場條件 ①）」；這張表從那些記號排出來。有票的里程碑，每一條出場條件至少要有一條驗收條件寫到它，沒有的會被擋下。");
+    lines.push("");
+    lines.push("- 「在哪裡驗」是那幾條驗收條件寫在票的哪一段。只有後端：這一條是從 HTTP 驗的，沒有在畫面上驗。只有前端：這一條是在畫面上對著契約產生的 mock 驗的。");
+    lines.push("- 「交得出去」是那幾張票算在哪一個里程碑（算法在上面），取最晚的。比出場條件自己的里程碑晚時標「晚」：那個里程碑要到那時候才驗收得完。票後面括號裡的里程碑，是那一張比出場條件晚、算在哪裡。");
+    lines.push("");
+    lines.push("| 出場條件 | 驗它的驗收條件 | 在哪裡驗 | 交得出去 |");
+    lines.push("|---|---|---|---|");
+    for (const r of rows) {
+      const proof = r.ts.map((t) => {
+        const m = milestone.get(t.name);
+        return `${link(t)}：${runs(r.by.filter((v) => v.t === t).map((v) => v.ac))}${m > r.k ? `（MVP-${m}）` : ""}`;
+      }).join("；");
+      const sides = [r.by.some((v) => v.backend) ? "後端" : "", r.by.some((v) => v.frontend) ? "前端" : ""].filter(Boolean).join("、");
+      const due = !r.ts.length || !r.latest ? "—" : r.isLate ? `**MVP-${r.latest}（晚）**` : `MVP-${r.latest}`;
+      lines.push(`| **MVP-${r.k} ${r.c}** ${r.words.replace(/\|/g, "／")} | ${proof || "還沒有"} | ${sides || "—"} | ${due} |`);
+    }
+    lines.push("");
+    lines.push(`有驗收條件的 ${withProof.length} 條裡：只在後端驗的 ${onlyBackend} 條，只在前端驗的 ${onlyFrontend} 條，兩邊都驗的 ${withProof.length - onlyBackend - onlyFrontend} 條。${late.length ? `要等後面的里程碑的 ${late.length} 條：${late.map((r) => `MVP-${r.k} ${r.c}（MVP-${r.latest}）`).join("、")}。` : "沒有一條要等後面的里程碑。"}`);
+  }
 }
 for (let r = 1; r <= rounds; r++) {
   const list = tickets.filter((t) => round.get(t.name) === r);
@@ -455,5 +574,5 @@ if (WRITE) {
   console.error(`✗ ${ORDER} 和票上寫的不一樣：執行 node scripts/check-tickets.mjs --write`);
   process.exit(1);
 } else {
-  console.log(`✓ ${tickets.length} 張票等的票和平台的前置工作（${works.length} 項）都在、沒有互相等成一圈，一共 ${rounds} 輪；契約的 ${operations} 個操作都有票寫到；${ORDER} 是最新的`);
+  console.log(`✓ ${tickets.length} 張票等的票和平台的前置工作（${works.length} 項）都在、沒有互相等成一圈，一共 ${rounds} 輪；契約的 ${operations} 個操作都有票寫到；${conditions} 條出場條件都有驗收條件寫到；${ORDER} 是最新的`);
 }

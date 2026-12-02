@@ -237,6 +237,45 @@
 | [0042/01](/specs/FEAT-0042-tracked-finding-counts/issues/01-kept-counts.md) | 存的數字：記增減、交易結束時寫、每天比一次 | MVP-3 | MVP-6 | 0024/01、0025/05 |
 | [0042/02](/specs/FEAT-0042-tracked-finding-counts/issues/02-counts-read-kept.md) | 筆數操作和每天的快照讀存的數字 | MVP-3 | MVP-6 | 0025/05、0042/01 |
 
+### 出場條件由哪幾條驗收條件驗（27 條）
+
+里程碑的出場條件寫在 `product/roadmap.md`〈里程碑〉。驗一條出場條件的驗收條件，那一行寫著「（MVP-1 的出場條件 ①）」；這張表從那些記號排出來。有票的里程碑，每一條出場條件至少要有一條驗收條件寫到它，沒有的會被擋下。
+
+- 「在哪裡驗」是那幾條驗收條件寫在票的哪一段。只有後端：這一條是從 HTTP 驗的，沒有在畫面上驗。只有前端：這一條是在畫面上對著契約產生的 mock 驗的。
+- 「交得出去」是那幾張票算在哪一個里程碑（算法在上面），取最晚的。比出場條件自己的里程碑晚時標「晚」：那個里程碑要到那時候才驗收得完。票後面括號裡的里程碑，是那一張比出場條件晚、算在哪裡。
+
+| 出場條件 | 驗它的驗收條件 | 在哪裡驗 | 交得出去 |
+|---|---|---|---|
+| **MVP-1 ①** 兩個範圍不同的帳號登入，各自只列得出自己區域的資料，範圍外的網址回 404 | [0002/01](/specs/FEAT-0002-zone-tree/issues/01-zone-tree-and-scope.md)：AC-0002-03、AC-0002-07 | 後端 | MVP-1 |
+| **MVP-1 ②** 區域樹的新增、搬移、停用和範圍的指派都留下稽核紀錄 | [0002/01](/specs/FEAT-0002-zone-tree/issues/01-zone-tree-and-scope.md)：AC-0002-11；[0002/02](/specs/FEAT-0002-zone-tree/issues/02-rename-retire-zone.md)：AC-0002-24；[0002/04](/specs/FEAT-0002-zone-tree/issues/04-zone-scope-grants.md)：AC-0002-47；[0003/01](/specs/FEAT-0003-platform-audit/issues/01-write-audit-events.md)：AC-0003-01；[0003/02](/specs/FEAT-0003-platform-audit/issues/02-query-and-history.md)：AC-0003-11；[0037/05](/specs/FEAT-0037-zone-moves/issues/05-confirming-a-move.md)：AC-0037-56（MVP-2） | 後端 | **MVP-2（晚）** |
+| **MVP-1 ③** 沒有設定範圍的帳號查不到任何資料 | [0002/01](/specs/FEAT-0002-zone-tree/issues/01-zone-tree-and-scope.md)：AC-0002-05 | 後端 | MVP-1 |
+| **MVP-2 ①** 兩個來源描述同一台資產時併成一筆，查得到每個屬性來自哪個來源 | [0007/02](/specs/FEAT-0007-asset-inventory/issues/02-merge-into-assets.md)：AC-0007-10；[0007/04](/specs/FEAT-0007-asset-inventory/issues/04-list-search-and-detail.md)：AC-0007-53 | 後端 | MVP-2 |
+| **MVP-2 ②** 資產依網段落到正確的區域，落不到的列在未分區 | [0007/03](/specs/FEAT-0007-asset-inventory/issues/03-zones-and-unzoned.md)：AC-0007-33、AC-0007-34 | 後端 | MVP-2 |
+| **MVP-2 ③** 來源超過預期的間隔沒更新時，清冊和來源清單都標出過期 | [0006/01](/specs/FEAT-0006-data-sources-and-uploads/issues/01-register-data-sources.md)：AC-0006-06；[0007/04](/specs/FEAT-0007-asset-inventory/issues/04-list-search-and-detail.md)：AC-0007-55 | 後端 | MVP-2 |
+| **MVP-2 ④** 手動改的值不會被下一次匯入蓋掉 | [0008/01](/specs/FEAT-0008-asset-corrections/issues/01-manual-values.md)：AC-0008-06 | 後端 | MVP-2 |
+| **MVP-3 ①** 一個任務依區域和資產類型派到對的群組，沒有規則符合時落到預設規則 | [0009/02](/specs/FEAT-0009-tasks/issues/02-open-assign-list.md)：AC-0009-16、AC-0009-19 | 後端 | MVP-3 |
+| **MVP-3 ②** 任務依期限規則算出到期日，逾期看得出來 | [0009/03](/specs/FEAT-0009-tasks/issues/03-due-dates.md)：AC-0009-29、AC-0009-36 | 後端 | MVP-3 |
+| **MVP-3 ③** 總覽的每個數字點得進對應的清單，並標出資料的更新時間 | [0010/04](/specs/FEAT-0010-dashboard/issues/04-overview-page.md)：AC-0010-44、AC-0010-48 | 前端 | MVP-3 |
+| **MVP-4 ①** 一組黃金規則對一個區域的網路設備設定評估，結果附當時的設定片段 | [0013/04](/specs/FEAT-0013-evaluation/issues/04-evaluation-results-findings.md)：AC-0013-37、AC-0013-38 | 後端 | MVP-4 |
+| **MVP-4 ②** 子區域的參數只能比上層嚴，放寬會被擋下 | [0011/05](/specs/FEAT-0011-controls/issues/05-zone-rules-only-stricter.md)：AC-0011-54 | 後端 | MVP-4 |
+| **MVP-4 ③** 一條控制項對得到至少一個框架的條文，合規率可以依框架和區域算出來 | [0012/02](/specs/FEAT-0012-frameworks/issues/02-mappings-and-gaps.md)：AC-0012-14；[0015/04](/specs/FEAT-0015-compliance-rate/issues/04-frameworks.md)：AC-0015-41 | 後端 | MVP-4 |
+| **MVP-4 ④** 評估出來的結果可以分組成任務（REM-02 在這裡驗收，見 X-01） | [0016/03](/specs/FEAT-0016-tasks-from-findings/issues/03-open-from-findings.md)：AC-0016-22 | 後端 | MVP-4 |
+| **MVP-5 ①** 矩陣可以從範本或 CSV 建立 | [0018/07](/specs/FEAT-0018-zone-matrix/issues/07-templates-and-csv.md)：AC-0018-67、AC-0018-70 | 前端 | MVP-5 |
+| **MVP-5 ②** 匯入一台設備的規則後，違反矩陣的規則列成違規並標出區域對 | [0020/06](/specs/FEAT-0020-matrix-violations/issues/06-read.md)：AC-0020-62 | 後端 | MVP-5 |
+| **MVP-5 ③** 違規進得了任務 | [0020/04](/specs/FEAT-0020-matrix-violations/issues/04-findings-and-enforcement.md)：AC-0020-37 | 後端 | MVP-5 |
+| **MVP-6 ①** 一個例外從申請、核准到到期走完，申請人自己核准會被擋下 | [0022/04](/specs/FEAT-0022-exceptions/issues/04-submit-and-approve.md)：AC-0022-35、AC-0022-39；[0022/05](/specs/FEAT-0022-exceptions/issues/05-taking-effect.md)：AC-0022-47；[0023/01](/specs/FEAT-0023-exception-lifecycle/issues/01-expiry-and-what-ending-does.md)：AC-0023-01、AC-0023-03 | 後端 | MVP-6 |
+| **MVP-6 ②** 例外的範圍可以是單一結果、資產、區域、區域對、控制項 | [0022/03](/specs/FEAT-0022-exceptions/issues/03-preview-and-coverage.md)：AC-0022-23 到 AC-0022-27 | 後端 | MVP-6 |
+| **MVP-6 ③** 到期後項目回到不合格，延期要重新核准並計次 | [0023/01](/specs/FEAT-0023-exception-lifecycle/issues/01-expiry-and-what-ending-does.md)：AC-0023-03；[0023/03](/specs/FEAT-0023-exception-lifecycle/issues/03-renewal.md)：AC-0023-24、AC-0023-27；[0024/02](/specs/FEAT-0024-after-exceptions/issues/02-return-after-exception-and-pending.md)：AC-0024-10、AC-0024-12；[0024/04](/specs/FEAT-0024-after-exceptions/issues/04-rate-with-exceptions.md)：AC-0024-37 | 後端 | MVP-6 |
+| **MVP-6 ④** 每種例外類型對合規率的影響和畫面上寫的一致 | [0024/04](/specs/FEAT-0024-after-exceptions/issues/04-rate-with-exceptions.md)：AC-0024-30、AC-0024-37；[0024/07](/specs/FEAT-0024-after-exceptions/issues/07-rate-and-marks-screens.md)：AC-0024-55 | 後端、前端 | MVP-6 |
+| **MVP-6 ⑤** 申請、核准、修改都查得到紀錄 | [0022/06](/specs/FEAT-0022-exceptions/issues/06-read-and-records.md)：AC-0022-65、AC-0022-66 | 後端 | MVP-6 |
+| **MVP-7 ①** 同一個弱點出現在多台資產時，看得到一筆弱點和多筆發現 | [0027/03](/specs/FEAT-0027-scan-results/issues/03-weaknesses-and-findings.md)：AC-0027-30；[0027/05](/specs/FEAT-0027-scan-results/issues/05-lists-following-assets-and-views.md)：AC-0027-58 | 後端 | MVP-7 |
+| **MVP-7 ②** 發現的分數用到情資，資產的分數用到關鍵度和是否對外 | [0029/03](/specs/FEAT-0029-finding-scores/issues/03-weakness-scores-and-recalculation.md)：AC-0029-28；[0030/02](/specs/FEAT-0030-asset-scores/issues/02-asset-scores-and-following.md)：AC-0030-15、AC-0030-16 | 後端 | MVP-7 |
+| **MVP-7 ③** 分數拆得回每個因子的貢獻 | [0029/04](/specs/FEAT-0029-finding-scores/issues/04-reading-scores.md)：AC-0029-43；[0030/03](/specs/FEAT-0030-asset-scores/issues/03-reading-asset-scores.md)：AC-0030-32 | 後端 | MVP-7 |
+| **MVP-7 ④** 例外對分數的影響和畫面上寫的一致（EXC-07 的另一半，見 X-05） | [0031/03](/specs/FEAT-0031-exceptions-in-scores/issues/03-scores-with-exceptions.md)：AC-0031-28；[0031/06](/specs/FEAT-0031-exceptions-in-scores/issues/06-screens.md)：AC-0031-59 | 後端、前端 | MVP-7 |
+| **MVP-7 ⑤** 一個區域走完整個閉環：資產匯入、黃金規則評估、分數、例外簽核、修補任務 | [0031/07](/specs/FEAT-0031-exceptions-in-scores/issues/07-one-zone-end-to-end.md)：AC-0031-69 到 AC-0031-76、AC-0031-78 | 後端 | MVP-7 |
+
+有驗收條件的 27 條裡：只在後端驗的 23 條，只在前端驗的 2 條，兩邊都驗的 2 條。要等後面的里程碑的 1 條：MVP-1 ②（MVP-2）。
+
 ## 第 1 輪（5 張）
 
 | 票 | 做什麼 | 動哪裡 | 里程碑 | 等誰 |

@@ -16,7 +16,7 @@
 
 ## Backend
 
-- [ ] AC-0003-11 `listAuditEvents` 照編號由新到舊，可以依時間（`occurredAfter`、`occurredBefore`）、人、操作、對象的種類和 ID、區域（可以帶好幾個）篩選，可以分頁；每一筆帶編號、時間、誰、操作、對象、區域和改前改後。
+- [ ] AC-0003-11 `listAuditEvents` 照編號由新到舊，可以依時間（`occurredAfter`、`occurredBefore`）、人、操作、對象的種類和 ID、區域（可以帶好幾個）篩選，可以分頁；每一筆帶編號、時間、誰、操作、對象、區域和改前改後。（MVP-1 的出場條件 ②）
 - [ ] AC-0003-12 資料範圍：`listAuditEvents` 只回對象的區域在呼叫者範圍內的紀錄，加上不屬於任何區域的；範圍外的不出現，`totalSize` 不計入。有 `core:admin` 也一樣。
 - [ ] AC-0003-13 `listZoneHistory` 回那個區域的紀錄（建立、修改、停用、恢復）和它的網段的紀錄（新增、移除），照編號由新到舊；資料範圍的指派不在裡面。區域在範圍外、或只看得到名稱時回 404 `zone.not-found`，和不存在一樣。
 - [ ] AC-0003-14 有 `core:admin` 的人看得到自己範圍外的區域的歷程；同一個人的 `listAuditEvents` 裡沒有那個區域的紀錄。

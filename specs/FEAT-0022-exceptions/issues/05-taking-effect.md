@@ -16,7 +16,7 @@
 
 ## Backend
 
-- [ ] AC-0022-47 生效：甲在 12 月 3 日核准（最後一關）：`state` 是 `active`、`approvedUntil` 是 2027-03-01、`decidedAt` 有值、`coveredCount` 1、`afterApprovalCount` 0。`core.pub_finding` 的 F1：`disposition` 是 `excepted`、`disposition_ref` 是甲、`rate_effect` 是 `compliant`；**F1 的 `state` 還是 `open`**，標題、區域、嚴重度都沒變；`compliance` 的評估結果逐筆一樣。歷程 `took-effect`、稽核一筆（核准到哪一天、幾筆）。
+- [ ] AC-0022-47 生效：甲在 12 月 3 日核准（最後一關）：`state` 是 `active`、`approvedUntil` 是 2027-03-01、`decidedAt` 有值、`coveredCount` 1、`afterApprovalCount` 0。`core.pub_finding` 的 F1：`disposition` 是 `excepted`、`disposition_ref` 是甲、`rate_effect` 是 `compliant`；**F1 的 `state` 還是 `open`**，標題、區域、嚴重度都沒變；`compliance` 的評估結果逐筆一樣。歷程 `took-effect`、稽核一筆（核准到哪一天、幾筆）。（MVP-6 的出場條件 ①）
 - [ ] AC-0022-48 核准到哪一天：乙沒有要求超過上限、12 月 5 日最後一關核准：`approvedUntil` 是 2027-02-03。要求了：2027-03-31。丁 12 月 10 日核准：2027-05-30。
 - [ ] AC-0022-49 每一種類型寫到發現上的效果：補償控制 `compliant`、誤判 `excluded`、風險接受、等待維護、無修補是 `none`。五種各一張生效，`disposition` 都是 `excepted`。
 - [ ] AC-0022-50 寫回的入口：`exception` 的帳號寫不到 `core.finding`；透過入口只改得到 `disposition`、`disposition_ref`、`rate_effect`，改到的那一筆 `version` 加一；值沒變的不寫、`version` 不動。入口改不到狀態和標題。`compliance`、`workflow` 的帳號呼叫不了這個入口。`rate_effect` 只有 `disposition` 是 `excepted` 時有值（`CHECK`）。

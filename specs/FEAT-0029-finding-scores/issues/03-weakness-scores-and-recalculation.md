@@ -19,7 +19,7 @@
 ## Backend
 
 - [ ] AC-0029-27 第一次的那一趟：規格〈例子〉12 月 17 日四批之後打開分數、跑每天的那一趟。`scoring.weakness_score` 五列，分數、因子、兩種嚴重度、規則、少了的輸入和表一樣；`core.subject_severity` 五個弱點各一列，合規和連線各一列預設；F2、F4、F5、F6、F8、G1、V1 的 `severity` 和表一樣，各一個事件，`previousSeverity` 是來源給的；已解決的 F1、F3、F7 沒有動。重算的紀錄一列：`daily`、`completed`，五個數字是 5、5、5、7、3。
-- [ ] AC-0029-28 情資變了：12 月 18 日的清單那一批，`intel-applied` 處理完之後 CVE-2099-0002 是 92 分、重大；F2、F6 換成重大、各一個事件。重算的紀錄：`intel`、帶著那個批次的識別碼，1、1、1、2、2。別的弱點那一列沒有被寫（`updated_at` 沒變）。
+- [ ] AC-0029-28 情資變了：12 月 18 日的清單那一批，`intel-applied` 處理完之後 CVE-2099-0002 是 92 分、重大；F2、F6 換成重大、各一個事件。重算的紀錄：`intel`、帶著那個批次的識別碼，1、1、1、2、2。別的弱點那一列沒有被寫（`updated_at` 沒變）。（MVP-7 的出場條件 ②）
 - [ ] AC-0029-29 情資動了、結果沒變：12 月 18 日的機率那一批，CVE-2099-0002 那一列的 `intel_updated_at` 換了、`computed_at` 沒變；沒有呼叫 `core` 的入口，沒有事件。重算的紀錄：1、0、0、0、0。一批情資沒有動到任何一個 SMC 有的弱點：沒有重算的紀錄。`scoring` 沒有訂 `smc.vuln.weakness-intel-changed`：outbox 裡沒有要送給它的那一種。
 - [ ] AC-0029-30 新的弱點：12 月 18 日掃描器乙那一批，F9 登記時 `severity` 是空的；`finding-opened` 處理完之後 CVE-2099-0009 有分數 61、中，F9 是中，一個事件（`previousSeverity` 是中）。重算的紀錄：`new-weakness`，1、1、1、1、0。之後同一個弱點再有新的發現：一登記就是中，沒有重算的紀錄，沒有 `finding-severity-changed`。一批 500 個 `finding-opened`、每一筆都已經有嚴重度：只查一次，什麼都不寫。
 - [ ] AC-0029-31 緩衝：12 月 19 日清單那一批，CVE-2099-0001 是 84 分，`score_severity_rank` 是高，`severity_rank` 還是重大，規則有 `downgrade-held`；`core` 那一列沒有被寫，F5 沒有事件；重算的紀錄 1、1、0、0、0。12 月 22 日百分位變成 0.90：81 分、高，F5 一個事件（重大變成高），1、1、1、1、1。

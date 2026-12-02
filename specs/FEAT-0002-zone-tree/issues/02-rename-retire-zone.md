@@ -21,7 +21,7 @@
 - [ ] AC-0002-21 `reactivateZone`：停用的區域變回啟用；上層還停用著時回 409 `zone.parent-retired`；啟用中的再恢復一次回 200。
 - [ ] AC-0002-22 停用的區域底下不能新增區域：`createZone` 回 409 `zone.parent-retired`，沒有留下資料。
 - [ ] AC-0002-23 三個操作各有 401、403，以及不存在的區域 404 `zone.not-found`。
-- [ ] AC-0002-24 稽核：`updateZone` 交出的那一筆帶有變動的欄位的改前和改後；`retireZone`、`reactivateZone` 各交出一筆。
+- [ ] AC-0002-24 稽核：`updateZone` 交出的那一筆帶有變動的欄位的改前和改後；`retireZone`、`reactivateZone` 各交出一筆。（MVP-1 的出場條件 ②）
 
 ## Frontend
 

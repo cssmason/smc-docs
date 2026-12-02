@@ -15,9 +15,9 @@
 
 ## Backend
 
-- [ ] AC-0024-10 回到原本的任務：F1 在 12 月 3 日有例外（還剩 7 天）、12 月 15 日不再有例外。F1：`disposition` 是 `none`、`dueAt` 是 12 月 22 日、`resumedAt` 有值、`dueDays` 還是 30、`countedFromAt` 沒變、`isRecurring` 是 false。T1（還沒結束）：F1 回到裡面，是原本那一筆（`state` 是 `open`、沒有 `releaseReason`、有 `resumedAt`），沒有多一筆；`openFindingCount` 2、`exceptedFindingCount` 0、到期日變成 12 月 22 日；紀錄多一筆 `findings-returned`。
+- [ ] AC-0024-10 回到原本的任務：F1 在 12 月 3 日有例外（還剩 7 天）、12 月 15 日不再有例外。F1：`disposition` 是 `none`、`dueAt` 是 12 月 22 日、`resumedAt` 有值、`dueDays` 還是 30、`countedFromAt` 沒變、`isRecurring` 是 false。T1（還沒結束）：F1 回到裡面，是原本那一筆（`state` 是 `open`、沒有 `releaseReason`、有 `resumedAt`），沒有多一筆；`openFindingCount` 2、`exceptedFindingCount` 0、到期日變成 12 月 22 日；紀錄多一筆 `findings-returned`。（MVP-6 的出場條件 ③）
 - [ ] AC-0024-11 至少 7 天：F2 有例外時還剩 1 天，12 月 20 日回來：`dueAt` 是 12 月 27 日。有例外之前已經逾期 3 天的：回來時到期是那一刻加 7 天。`smc.workflow.min-days-after-resume` 是 0 時：還剩 1 天的回來後 1 天到期，已經逾期的回來就逾期。
-- [ ] AC-0024-12 任務已經結束：T2 在 F2 有例外時結束了。F2 回來：不會把 T2 打開；自動開是關的，F2 在「還沒有任務」裡（`hasTask=false`、`isExcepted=false` 找得到）。自動開是開著的、而且到了門檻：開一張新的任務。有一張符合鑰匙、還沒結束的別的任務：加進那一張。V1 在 3 月 16 日回來：到期是 4 月 8 日。
+- [ ] AC-0024-12 任務已經結束：T2 在 F2 有例外時結束了。F2 回來：不會把 T2 打開；自動開是關的，F2 在「還沒有任務」裡（`hasTask=false`、`isExcepted=false` 找得到）。自動開是開著的、而且到了門檻：開一張新的任務。有一張符合鑰匙、還沒結束的別的任務：加進那一張。V1 在 3 月 16 日回來：到期是 4 月 8 日。（MVP-6 的出場條件 ③）
 - [ ] AC-0024-13 等確認的任務：F1 回來時 T1 是 `pending-confirmation`：T1 回到 `in-progress`，紀錄寫原因。T1 被取消了：F1 照新的發現放，不回到 T1。
 - [ ] AC-0024-14 有例外的期間變了：嚴重度從高變成重大（政策 7 天）：回來時先照新的嚴重度重算（原本的到期變成第一次看到加 7 天），還剩的用它減開始有例外的那一刻，不到 7 天補到 7 天。區域變了：不回原本的任務，照新的區域放。
 - [ ] AC-0024-15 期限的算法（單元測試）：剩 23 天、剩 7 天、剩 1 天、逾期 3 天、嚴重度變了、區域變了，六種各一個案例，結果是規格〈例外結束之後〉寫的。

@@ -17,7 +17,7 @@
 ## Backend
 
 - [ ] AC-0029-42 `getScoringFormula`：回第 1 版、從什麼時候生效、定義；定義裡每個數字和規格〈公式〉一樣。
-- [ ] AC-0029-43 `getFindingScore`，弱點的發現：12 月 17 日那一趟之後讀 F5，回應和規格〈例子〉的 JSON 一樣（99、`critical`、兩個因子、`reportedSeverity` 是 `high`、公式第 1 版、有 `weaknessId`、`computedAt`、`intelUpdatedAt`）。12 月 19 日之後：84、`scoreSeverity` 是 `high`、`severity` 是 `critical`、`appliedRules` 有 `downgrade-held`、四個因子、`missingInputs` 是 `exploit-available`；`computedAt` 換了。12 月 18 日機率那一批之後讀 F2：`computedAt` 沒變、`intelUpdatedAt` 換了。
+- [ ] AC-0029-43 `getFindingScore`，弱點的發現：12 月 17 日那一趟之後讀 F5，回應和規格〈例子〉的 JSON 一樣（99、`critical`、兩個因子、`reportedSeverity` 是 `high`、公式第 1 版、有 `weaknessId`、`computedAt`、`intelUpdatedAt`）。12 月 19 日之後：84、`scoreSeverity` 是 `high`、`severity` 是 `critical`、`appliedRules` 有 `downgrade-held`、四個因子、`missingInputs` 是 `exploit-available`；`computedAt` 換了。12 月 18 日機率那一批之後讀 F2：`computedAt` 沒變、`intelUpdatedAt` 換了。（MVP-7 的出場條件 ③）
 - [ ] AC-0029-44 沒有評分的弱點的發現：F10 是 48、`medium`，`severity-rating` 的 `isStandIn` 是 true、`input` 是 `high`、沒有 `ratingVersion`，`missingInputs` 三項；F11（來源給重大）是 57、`medium`，`input` 是 `critical`。
 - [ ] AC-0029-45 合規和違規的發現：G1 是 70、`high`，一個因子 `defined-severity`（70 分、最多 90、`input` 是 `high`）；沒有 `weaknessId`、`computedAt`、`intelUpdatedAt`；V1 是 90、`critical`。
 - [ ] AC-0029-46 沒有分數回 404 `finding-score.not-found`：不存在的識別碼、範圍外的發現、已解決的 F1、剛登記還沒有嚴重度的。四種的回應一模一樣。

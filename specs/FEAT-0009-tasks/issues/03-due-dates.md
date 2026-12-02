@@ -18,14 +18,14 @@
 ## Backend
 
 - [ ] AC-0009-28 `listDuePolicies` 列得出票 02 建的四列全部區域的：重大 7 天、高 30、中 90、低 180，寬限期都是 0，`isBuiltIn` 是 `true`、`isEffective` 是 `true`。可以依區域篩選、可以分頁。
-- [ ] AC-0009-29 到期日（出場條件 ②）：開一張優先度是「高」的任務，`due.dueAt` 是開的那一刻加 30 天，`countedFromAt` 是開的那一刻，`days` 是 30，`policyId` 是全部區域的那一列，沒有 `policyZoneId`。四個優先度各自對到自己的天數。
+- [ ] AC-0009-29 到期日（MVP-3 的出場條件 ②）：開一張優先度是「高」的任務，`due.dueAt` 是開的那一刻加 30 天，`countedFromAt` 是開的那一刻，`days` 是 30，`policyId` 是全部區域的那一列，沒有 `policyZoneId`。四個優先度各自對到自己的天數。
 - [ ] AC-0009-30 區域的那一列：區域甲的「高」訂成 15 天之後，在區域甲和它下層開的任務是 15 天，`policyZoneId` 是區域甲；別的區域還是 30 天。下層另外訂 10 天時，下層的任務是 10 天、區域甲自己的還是 15 天。
 - [ ] AC-0009-31 `createDuePolicy`：回 201 和 `ETag`。天數比現在上面給的長回 422 `due-policy.longer-than-above`；同一個區域同一個優先度已經有一列回 409 `due-policy.exists`；區域不存在回 422 `due-policy.zone-not-found`。被拒絕的沒有留下資料。
 - [ ] AC-0009-32 `updateDuePolicy` 帶 `If-Match`：改得了天數和寬限期，全部區域的四列也改得了；區域的那一列改得比上面長回 422。把全部區域的「高」改成 10 天之後，區域甲原本的 15 天那一列 `isEffective` 變成 `false`，在區域甲開的任務是 10 天、`policyId` 是全部區域的那一列。
 - [ ] AC-0009-33 `deleteDuePolicy` 回 204，之後那個區域的任務照上面的算。刪全部區域的四列回 409 `due-policy.built-in`；不存在回 404 `due-policy.not-found`。
 - [ ] AC-0009-34 改了政策之後，已經有的任務的 `due` 完全沒有變（到期的時刻、天數、`policyId`）；之後開的任務照新的數字。
 - [ ] AC-0009-35 `setTaskPriority`：要有理由；優先度換了，到期日照現在的政策、從同一個 `countedFromAt` 重算，可能變早也可能變晚；任務的紀錄多一筆，有原本和新的優先度、原本和新的到期的時刻、理由。優先度沒變回 409 `task-priority.unchanged`；結束的任務回 409 `task.finished`；沒帶 `If-Match` 是 428，版本不符是 412。
-- [ ] AC-0009-36 逾期（出場條件 ②）：到期的時刻過了、狀態是 `open` 或 `in-progress` 的任務，`isOverdue` 是 `true`；還沒到期的是 `false`。`listTasks` 帶 `isOverdue=true` 只列逾期的，帶 `false` 只列沒有逾期的；預設的順序下逾期的排在最前面。`dueBefore`、`dueAfter` 各自縮小清單。
+- [ ] AC-0009-36 逾期（MVP-3 的出場條件 ②）：到期的時刻過了、狀態是 `open` 或 `in-progress` 的任務，`isOverdue` 是 `true`；還沒到期的是 `false`。`listTasks` 帶 `isOverdue=true` 只列逾期的，帶 `false` 只列沒有逾期的；預設的順序下逾期的排在最前面。`dueBefore`、`dueAfter` 各自縮小清單。
 - [ ] AC-0009-37 過了寬限期：寬限期是 2 天的那一列算出來的任務，過了到期的時刻但還在兩天內時 `isOverdue` 是 `true`、`isEscalationDue` 是 `false`；超過兩天之後兩個都是 `true`。`due.escalationDueAt` 是到期的時刻加兩天。`listTasks` 帶 `isEscalationDue=true` 只列這種任務。
 - [ ] AC-0009-38 稽核：政策的三個操作各交出一筆，修改交出改前和改後；`setTaskPriority` 交出理由、原本和新的優先度和到期的時刻，帶任務的區域。五個操作各有 401 和 403。
 

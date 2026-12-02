@@ -21,7 +21,7 @@
 - [ ] AC-0020-59 規則的結果：`listRuleComparisons` 照設備、再照規則在設備上的順序排。`assetId`、`outcome`（可以給好幾個）、`reason` 各自篩得對：`reason` 給 `source-address-unreadable` 找得到 `r-108`（它是 `violating`）和 `r-112`；`outcome` 給 `undetermined` 找得到 `r-106` 和 `r-112`。
 - [ ] AC-0020-60 設備的區域：設備在呼叫者的範圍外時，它不在 `listDeviceComparisons` 裡（`totalSize` 不計入）、它的規則不在 `listRuleComparisons` 裡、`getDeviceComparison` 是 404。
 - [ ] AC-0020-61 違規的清單：`listMatrixViolations` 的每一筆有契約寫的欄位，最近比出來的在前，分頁和 `totalSize` 照慣例。
-- [ ] AC-0020-62 標出區域對：〈例子〉比完之後清單有三筆；每一筆的 `cellSource`、`cellDestination`、`sourceLocation`、`destinationLocation`（區域的端點帶代碼和名稱，外面的 `kind` 是 `outside`）、`policy`、`excessServices` 和〈例子〉的第二張表一樣。（MVP-5 的第二個出場條件）
+- [ ] AC-0020-62 標出區域對：〈例子〉比完之後清單有三筆；每一筆的 `cellSource`、`cellDestination`、`sourceLocation`、`destinationLocation`（區域的端點帶代碼和名稱，外面的 `kind` 是 `outside`）、`policy`、`excessServices` 和〈例子〉的第二張表一樣。（MVP-5 的出場條件 ②）
 - [ ] AC-0020-63 違規的條件：`assetId`、`ruleId`；`sourceWithinZoneId` 給辦公室找得到 `r-105`；`isSourceOutside` 給 true 找得到 `r-108`、`r-109`；`destinationWithinZoneId` 給內網找得到 `r-105`、`r-109`；`isDestinationOutside`、`basis`、`state`、`hasFinding`、`zoneId` 和 API-39 的三個各自篩得對。
 - [ ] AC-0020-64 違規歸屬的區域：資料範圍只有機房的人，清單只有 `r-105` 那一筆（`totalSize` 是 1），另外兩筆的 `getMatrixViolation` 是 404 `matrix-violation.not-found`。範圍只有台北的人看得到 `r-109` 那一筆，雖然它違反的那一格訂在內網。這兩個人都沒有 `fw-edge-01` 所在區域的範圍：`getDeviceComparison` 是 404，但違規上看得到設備的名稱。
 - [ ] AC-0020-65 一筆違規：`getMatrixViolation` 回規則在設備上的寫法（`rule`：兩邊的位址、服務、設備的區域、三個只給人看的欄位、被用到幾次）、`allowedServices`（那一格放行的；封鎖時是空的）、兩邊的落點、原因和註記、`enforcement`、`collectedAt`、`isRulesStale`。

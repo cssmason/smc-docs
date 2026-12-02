@@ -21,8 +21,8 @@
 - [ ] AC-0022-62 篩選：`state`、`kind`、`severity` 各可以給好幾個；`isMine` true 和 false；`isConditional`；`subjectKind` 加 `subjectId`（只給一個回 422 `exception-request.query-invalid`）。`zoneId`（不含下層）、`withinZoneId`（含下層）、環境、雲端供應商：帶了這四個的任何一個，對整條控制項的不在結果裡。`findingId` 給 F1：生效中蓋住它的（甲、戊），和在等、被退回而且指名它的；給一筆呼叫的人看不到的發現：空的清單。
 - [ ] AC-0022-63 `isAwaitingMe` 和 `canDecide`：己在第一關時，`sec-managers`、資料範圍含對外服務區、不是申請人的人 `canDecide` 是 true，`isAwaitingMe` 找得到它；不在群組裡的、是申請人的、這一次送出決定過前一關的是 false。沒有 `exception:approve` 但其餘都符合的人也是 true。`getExceptionRequest` 每一關各自的 `canDecide` 只有打開的那一關可能是 true。
 - [ ] AC-0022-64 例外頁的內容：`getExceptionRequest` 回範圍（一對區域的帶兩端的名稱、代碼和整理過的服務）、最後一次送出的關卡、歷程（最舊的在前，每一筆的人有名字）、`ETag`。依據的控制項退役之後照樣回它最後的編號和名稱；沒有模組答得出依據時只有種類和識別碼，其餘照樣讀得到。
-- [ ] AC-0022-65 歷程：一張例外從建立、修改、送出、退回、再送出、兩關核准到生效，歷程照順序各一筆，有誰、什麼時候、第幾關、意見。歷程只增不改：`exception` 的帳號改不了、刪不了已經寫下的列（草稿刪掉時跟著刪的除外）。
-- [ ] AC-0022-66 稽核紀錄：十個改變例外的操作各一筆（種類 `exception-request`，帶歸屬的區域），四個決定和改派帶第幾關和意見；建立和換掉的內容裡沒有理由和補償的文字，只有長度。歸在台北的例外，在台北的歷程（FEAT-0003 的 `listZoneHistory`）看得到。被拒絕的請求不記。
+- [ ] AC-0022-65 歷程：一張例外從建立、修改、送出、退回、再送出、兩關核准到生效，歷程照順序各一筆，有誰、什麼時候、第幾關、意見。歷程只增不改：`exception` 的帳號改不了、刪不了已經寫下的列（草稿刪掉時跟著刪的除外）。（MVP-6 的出場條件 ⑤）
+- [ ] AC-0022-66 稽核紀錄：十個改變例外的操作各一筆（種類 `exception-request`，帶歸屬的區域），四個決定和改派帶第幾關和意見；建立和換掉的內容裡沒有理由和補償的文字，只有長度。歸在台北的例外，在台北的歷程（FEAT-0003 的 `listZoneHistory`）看得到。被拒絕的請求不記。（MVP-6 的出場條件 ⑤）
 - [ ] AC-0022-67 讀取紀錄和誰能讀：`listExceptionRequests`（這一頁的每一張）、`getExceptionRequest` 各留讀取紀錄。`listExceptionRequests`、`getExceptionRequest`、`listExceptionCoverage` 沒登入 401、沒有 `exception:read` 403。跑過這一份全部的測試之後，log 裡找不到任何一筆標題、理由、意見的文字。
 
 ## 要附的證據

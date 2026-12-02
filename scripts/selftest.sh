@@ -357,6 +357,23 @@ if [[ -d "$D" ]]; then
     git -C "$D" add -A
     if blocked "$D" "沒有這一項"; then ok "smc-docs：票等一項不存在的平台前置工作被擋下"; else bad "smc-docs：票等一項不存在的平台前置工作沒有被擋下"; fi
     reset_clone "$D"
+    # The exit conditions of a milestone (product/roadmap.md) are verified by criteria that say so on their line
+    mkdir -p "$D/specs/FEAT-9999-selftest/issues"
+    printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: None\n\n- [ ] AC-9999-01 a（MVP-1 的出場條件 ⑨）\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
+    git -C "$D" add -A
+    if blocked "$D" "MVP-1 沒有這一條"; then ok "smc-docs：AC 寫到路線圖沒有的出場條件被擋下"; else bad "smc-docs：AC 寫到路線圖沒有的出場條件沒有被擋下"; fi
+    reset_clone "$D"
+    mkdir -p "$D/specs/FEAT-9999-selftest/issues"
+    printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: None\n\n- [ ] AC-9999-01 a（MVP-1 的第一個出場條件）\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
+    git -C "$D" add -A
+    if blocked "$D" "算不進去"; then ok "smc-docs：AC 用別的寫法提到出場條件被擋下"; else bad "smc-docs：AC 用別的寫法提到出場條件沒有被擋下"; fi
+    reset_clone "$D"
+    if grep -q '^| MVP-1 |' "$D/product/roadmap.md"; then
+      awk -F'|' 'BEGIN{OFS="|"} /^\| MVP-1 \|/{$6=$6 "⑨ selftest "} 1' "$D/product/roadmap.md" > "$D/product/roadmap.md.new" && mv "$D/product/roadmap.md.new" "$D/product/roadmap.md"
+      git -C "$D" add -A
+      if blocked "$D" "沒有一條驗收條件寫到它"; then ok "smc-docs：路線圖多一條出場條件、沒有 AC 驗它被擋下"; else bad "smc-docs：路線圖多一條出場條件、沒有 AC 驗它沒有被擋下"; fi
+      reset_clone "$D"
+    fi
     mkdir -p "$D/specs/FEAT-9999-selftest/issues"
     printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: None\n\n- [ ] AC-9999-01 a\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
     git -C "$D" add -A

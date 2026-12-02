@@ -18,7 +18,7 @@
 
 ## Backend
 
-- [ ] AC-0016-22 規格〈例子〉：資安人員（範圍是內網和它的下層）用 `createFindingTaskBatch` 送 F1 到 F5，回 200，`tasks` 有四張、都是 `isNew`，`skipped` 是空的。四張就是例子的 T1 到 T4：`kind` 是 `finding`、狀態 `open`、區域、群組、優先度和到期日都和例子的表一樣；T1 的 `addedCount` 是 2。每一張有編號，開的人是呼叫者。
+- [ ] AC-0016-22 規格〈例子〉：資安人員（範圍是內網和它的下層）用 `createFindingTaskBatch` 送 F1 到 F5，回 200，`tasks` 有四張、都是 `isNew`，`skipped` 是空的。四張就是例子的 T1 到 T4：`kind` 是 `finding`、狀態 `open`、區域、群組、優先度和到期日都和例子的表一樣；T1 的 `addedCount` 是 2。每一張有編號，開的人是呼叫者。（MVP-4 的出場條件 ④）
 - [ ] AC-0016-23 為什麼派給這個群組：T1 的 `assignment` 寫著規則 2，T3 寫著規則 1。再加一筆設備在「內網」自己那一區、類型不是防火牆的發現：它的任務派給「待分派」，`isByDefaultRule` 是真的。
 - [ ] AC-0016-24 試算：對同樣五筆叫 `previewFindingTaskBatch`，回四筆，每一筆的區域、群組、規則、筆數、優先度、到期日和 AC-0016-22 開出來的一樣，`isNew` 都是真的。叫完之後沒有任何任務，`listTrackedFindings` 的五筆都沒有 `task`。只有 `workflow:read` 的人也叫得了它。
 - [ ] AC-0016-25 加進現有的：例子的四張開了之後，登記 F6（sw-04，台北的交換器，GR-CFG-001），用 `createFindingTaskBatch` 送它：`tasks` 只有 T1，`isNew` 是假的、`addedCount` 是 1。試算同一筆時那一列有 `task`（T1 的編號和狀態）。T1 的到期日沒有變。

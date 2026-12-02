@@ -80,8 +80,9 @@ for dir in specs/FEAT-*/; do
 done
 
 # A ticket says in words which tickets it waits for. A name that is gone, or two tickets that wait for each other,
-# is caught here; the rounds the tickets can be done in are kept in specs/ORDER.md, which has to be up to date
-echo "== 票等的票（Blocked by、specs/ORDER.md）"
+# is caught here; the rounds the tickets can be done in are kept in specs/ORDER.md, which has to be up to date.
+# The same script holds every exit condition of a milestone to a criterion that says it verifies it
+echo "== 票等的票、里程碑的出場條件（Blocked by、驗收條件上的記號、specs/ORDER.md）"
 node scripts/check-tickets.mjs || fail=1
 
 # An error code is written in three places: the contract names the codes an operation answers with, a table of a
