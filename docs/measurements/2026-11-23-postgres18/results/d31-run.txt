@@ -1,0 +1,58 @@
+== 0. the data
+tracked findings: 2540748; in a task: 571167; by disposition: excepted 35419, muted 278485, none 2226844; by kind: compliance 253811, connectivity 50594, vulnerability 2236343
+table 680 MB, its indexes 917 MB
+kept numbers: 18675 rows, table and index 2768 kB; they differ from a count in 0 rows
+comparing every kept number with a count, in one snapshot, nothing locked: 690 ms
+no task yet, under no exception, not muted: 1655677; muted: 278485
+
+== 1. the counts, from the rows and from the kept numbers (ms per transaction)
+zones in scope                                                             1        20       100     1,000
+no task yet, how many: rows                                            0.393     3.937    18.889   120.862
+no task yet, how many: kept                                            0.278     0.400     0.811     3.708
+no task yet, by severity: rows                                         0.531     5.683    25.817   181.154
+no task yet, by severity: kept                                         0.279     0.411     0.916     4.194
+no task yet, the ten zones with the most: rows                         0.430     4.206    22.247   126.171
+no task yet, the ten zones with the most: kept                         0.282     0.451     0.938     4.279
+muted, by severity: rows                                               2.965   238.451   651.223  1863.559
+muted, by severity: kept                                               0.273     0.380     0.816     3.227
+every tracked finding, by severity: rows                               3.587   242.684   679.233  1847.496
+every tracked finding, by severity: kept                               0.289     0.453     0.813     3.600
+compliance findings with no task yet, by severity: rows                1.297   185.533   611.384  1627.102
+compliance findings with no task yet, by severity: kept                0.291     0.358     0.666     2.727
+the plan of 'no task yet, by severity: rows' with every zone in scope:
+   HashAggregate | Buffers: shared hit=292063 read=13578 | Index Only Scan using tracked_finding_zone_pool_severity_idx on tracked_finding | Heap Fetches: 0 | Buffers: shared hit=292063 read=13578 | Buffers: shared hit=359 read=18 | Execution Time: 325.109 ms
+the two ways give the same numbers: t
+
+== 2. what the kept numbers cost a writer (one transaction each, rolled back; ms and WAL)
+                                                              no trigger              direct       direct + lock           at commit
+20,000 findings muted, a statement each                   2088 ms 450 MB      3379 ms 472 MB      3666 ms 478 MB      2853 ms 480 MB
+20,000 findings muted, one statement                      2125 ms 468 MB      2341 ms 475 MB      2217 ms 476 MB      2581 ms 480 MB
+20,000 findings arrive, a statement each                  2343 ms 469 MB      3405 ms 358 MB      3299 ms 365 MB      3128 ms 372 MB
+20,000 findings resolved, a statement each                 905 ms 213 MB      1689 ms 165 MB      1944 ms 167 MB      1477 ms 172 MB
+a task takes 200 findings, one statement                   45 ms 8065 kB       34 ms 9023 kB       28 ms 8743 kB       32 ms 8860 kB
+20,000 due dates worked out again, one statement         4779 ms 1032 MB      5068 ms 997 MB      4781 ms 977 MB      3862 ms 978 MB
+20,000 due dates worked out again, a statement each       3700 ms 839 MB      4092 ms 847 MB      4673 ms 849 MB      4087 ms 845 MB
+the same in one statement, old and new rows joined                           34756 ms 995 MB
+after the rollbacks the kept numbers differ from a count in 0 rows; notes left: 0
+
+== 3. writers at the same time (10 s each; every change is committed; 'failed' is a transaction ended by a deadlock)
+connections                                                           1                        2                        4
+one change a transaction: no trigger              1493 tps,    0 failed    2850 tps,    0 failed    2852 tps,    0 failed
+one change a transaction: direct                  1217 tps,    0 failed    1790 tps,    0 failed    2243 tps,    0 failed; kept numbers that differ from a count: 0, notes left: 0
+one change a transaction: direct + lock           1067 tps,    0 failed    2088 tps,    0 failed    1371 tps,    0 failed; kept numbers that differ from a count: 0, notes left: 0
+one change a transaction: at commit               1021 tps,    0 failed    1925 tps,    0 failed    2116 tps,    0 failed; kept numbers that differ from a count: 0, notes left: 0
+five changes a transaction: no trigger             423 tps,    0 failed     790 tps,    0 failed     627 tps,    0 failed
+five changes a transaction: direct                 319 tps,    0 failed     635 tps,    0 failed     659 tps,    0 failed; kept numbers that differ from a count: 0, notes left: 0
+five changes a transaction: direct + lock          305 tps,    0 failed     311 tps,    0 failed     309 tps,    0 failed; kept numbers that differ from a count: 0, notes left: 0
+five changes a transaction: at commit              309 tps,    0 failed     576 tps,    0 failed     593 tps,    0 failed; kept numbers that differ from a count: 0, notes left: 0
+batch of 500, findings apart: no trigger           8.5 tps,    0 failed     9.7 tps,    0 failed     7.6 tps,    0 failed
+batch of 500, findings apart: direct               6.6 tps,    0 failed     0.5 tps,    9 failed     0.2 tps,   11 failed; kept numbers that differ from a count: 0, notes left: 0
+    the deadlocks in the server log: the kept numbers 23, the lock and a finding 0, the notes 0, two findings 0, other 0
+batch of 500, findings apart: direct + lock        6.6 tps,    0 failed     4.8 tps,    0 failed     5.6 tps,    0 failed; kept numbers that differ from a count: 0, notes left: 0
+batch of 500, findings apart: at commit            6.7 tps,    0 failed     8.3 tps,    0 failed     6.7 tps,    0 failed; kept numbers that differ from a count: 0, notes left: 0
+batch of 500, findings anywhere: no trigger        7.3 tps,    0 failed     7.6 tps,    0 failed     7.5 tps,    0 failed
+batch of 500, findings anywhere: direct            6.5 tps,    0 failed     0.6 tps,    9 failed     0.2 tps,   10 failed; kept numbers that differ from a count: 0, notes left: 0
+    the deadlocks in the server log: the kept numbers 22, the lock and a finding 0, the notes 0, two findings 0, other 0
+batch of 500, findings anywhere: direct + lock     6.6 tps,    0 failed     6.1 tps,    0 failed     6.5 tps,    0 failed; kept numbers that differ from a count: 0, notes left: 0
+batch of 500, findings anywhere: at commit         6.2 tps,    0 failed     7.2 tps,    0 failed     6.0 tps,    0 failed; kept numbers that differ from a count: 0, notes left: 0
+at the end: tracked findings 2540748; kept numbers that differ from a count: 0; notes left: 0
