@@ -1,0 +1,71 @@
+== 0. the data
+open findings: 2540748; assets with a score: 299905
+exceptions in effect: 1921 (asset 400, finding 800, weakness 125, zone 596); rows of coverage: 35828; the most one covers: 2912
+mute rules in effect: 1000; matches: 330130; the most one matches: 15825
+open findings by disposition: excepted (excluded) 3381, excepted (none) 20548, excepted (residual high) 5497, excepted (residual low) 2364, excepted (residual medium) 3429, muted 270136, none 2235393
+open findings of a weakness known to be exploited: 36148, of them high or lower (a rule could have matched them): 30877
+== 1. every asset worked out, with the exceptions counted in
+before, exceptions not looked at: 299906 assets with a score; by level: 1: 359, 2: 18078, 3: 236075, 4: 45394
+gathering the open findings by asset, exceptions not looked at (as D18)                                  3976 ms    0 bytes WAL
+gathering them with what each finding counts as                                                          4227 ms    0 bytes WAL
+every asset worked out as D18 did, nothing changed: no row written                                       7183 ms      16 MB WAL
+every asset worked out and stored with what each finding counts as, one statement                       11902 ms      23 MB WAL
+   asset scores rewritten: 5056; assets with a score now: 299905; by level: 1: 357, 2: 17931, 3: 235818, 4: 45799
+again with nothing changed: no row written                                                              12262 ms      16 MB WAL
+the same with nested loops switched off for the statement                                                8278 ms      16 MB WAL
+100 batches of 1,000 assets from the queue, a transaction each, nothing changed                         12761 ms    5527 kB WAL
+== 2. an exception takes effect and runs out
+what a request would cover, counted when it is previewed and when it is submitted:
+  a weakness of the median (68 open findings), every zone                                               2.818 ms
+  the most common weakness (93732 open findings) in one zone: 61                                       17.830 ms
+  the same in a zone and the ten under it: 805                                                        342.884 ms
+  the same in a top zone, 111 zones: 8970 (more than a request may cover)                             358.200 ms
+  a whole weakness with 4784 open findings (score 83)                                                   2.849 ms
+a compensating control (residual risk medium) for that whole weakness:
+it takes effect: a row of coverage and the disposition of each finding, one transaction                   290 ms      35 MB WAL
+   findings written, an event each: 4720 of 4784; deliveries: 18880
+   scoring: the asset of each of those findings into its queue                                             53 ms     955 kB WAL
+   scoring: the 4688 assets of the queue worked out                                                       782 ms    2678 kB WAL
+   asset scores rewritten: 4688 of 4688
+it runs out: its coverage ended, the dispositions again, one transaction                                  246 ms    9093 kB WAL
+   findings written: 4720
+   scoring: the asset of each of those findings into its queue                                             67 ms     982 kB WAL
+   scoring: the 4688 assets of the queue worked out                                                       813 ms    2655 kB WAL
+   asset scores rewritten: 4688 of 4688
+a false positive that names 200 findings:
+it takes effect                                                                                           194 ms    1539 kB WAL
+   findings written: 200
+   scoring: the asset of each of those findings into its queue                                             26 ms      42 kB WAL
+   scoring: the 200 assets of the queue worked out                                                        139 ms     124 kB WAL
+   asset scores rewritten: 200 of 200
+== 3. findings that were just registered: 200 batches of 500, a transaction each
+each finding is looked at against the exceptions and the mute rules in effect; these 100,000 are already covered, so nothing is written:
+  the exceptions whose scope is a condition                                                              1453 ms   56 bytes WAL
+  the mute rules                                                                                         1450 ms    0 bytes WAL
+  the mute rules, without the look at whether the weakness is known to be exploited                      1467 ms      41 kB WAL
+  the disposition worked out again                                                                       2742 ms      22 kB WAL
+  all three                                                                                              4857 ms    0 bytes WAL
+the same 100,000 as if nothing covered them yet (their coverage by condition, their matches and their disposition taken away first):
+  all three                                                                                              5362 ms     119 MB WAL
+   rows of coverage added: 1271; matches added: 13018; findings written, an event each: 11884
+== 4. a mute rule applied; a weakness becomes known to be exploited
+a new rule: a zone and the ten under it, high and below
+  what it would match, counted for the preview: 21731                                                 165.767 ms
+  the same without the look at the weakness: 22001                                                    139.618 ms
+  applied, a zone a transaction: a match each, the dispositions, the events                              1509 ms     101 MB WAL
+   matches: 21731; findings written, an event each: 13696 (the rest were muted by an earlier rule or are under an exception)
+  another rule of the same size, applied as 'the next 5,000 not matched yet' each turn                   2872 ms     137 MB WAL
+   matches: 21073
+the weakness with the most muted findings: 93732 open findings, 20292 of them muted, 23626 matches
+  it becomes known to be exploited: matches ended, dispositions, events, one transaction                 1596 ms     114 MB WAL
+   findings written: 20292; still muted: 0
+  it leaves the list: its open findings pass the mute rules again, 5,000 a transaction                   5567 ms      43 MB WAL
+   findings written: 20292; muted again: 20292
+  known to be exploited again, this time 5,000 findings a transaction                                    4977 ms      98 MB WAL
+   findings written: 20292
+== 5. reading
+what a finding counts as (ms per transaction)                                 1 zone        20       100     1,000
+  the open findings of one asset with their score and disposition              0.586     0.632     0.639     1.202
+  the same for 100 findings by identifier                                      1.462     1.520     1.605     3.270
+the findings of the exception that covers the most (2912) (ms per transaction)    1 zone        20       100     1,000
+  the first 50, the most severe first                                          7.403     8.194     8.394    14.450
