@@ -644,6 +644,8 @@ YAML
     codes_case "卻沒有狀態碼也沒有" "沒寫是操作直接回還是在 errors 裡的錯誤碼"
     codes_spec "$own" $'| `/note` | `selftest-item.note-too-long` | 太長 |\n'; selftest_ticket "$both"'、`selftest-item.note-too-long`'
     codes_case "contracts/CODES.md 和契約、規格、票寫的不一樣" "加了錯誤碼、沒有重寫 contracts/CODES.md "
+    edit '/operationId: receiveSelftestHook$/,/"401"/{s/"401":/"409":/;}'
+    codes_case "卻沒有寫到是哪一個 code" "列了 409、沒寫是哪一個錯誤碼的操作"
     git -C "$D" reset -q --hard refs/remotes/origin/main
   fi
 

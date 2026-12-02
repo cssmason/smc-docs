@@ -35,7 +35,7 @@ Console 和 Portal 的契約都照這裡寫。能用工具檢查的規則在 `.s
 | API-25 | 回應不帶內部細節：例外訊息、stack trace、SQL、主機名稱都不放。`detail` 可以寫給人看的原因，不放使用者送來的原文 | ASVS 16.5.1；Zalando 177 | 審查；後端的測試 |
 | API-26 | 一次有好幾個欄位不合規則時用 `errors` 陣列，每筆有 `pointer`（JSON Pointer，指向請求裡的欄位）和 `code` | RFC 9457 的範例；RFC 6901 | 審查 |
 | API-27 | 和資源目前的狀態衝突，例如核准一張已經撤回的申請，回 409，`code` 寫出原因 | RFC 9110 | 審查 |
-| API-28 | 每一個 `code` 寫明它的狀態碼和它在哪裡出現，一個 `code` 只有一種狀態碼。操作直接回的 `code`（平台回的除外）寫在契約那個操作的 `description` 裡，操作並列出那個狀態碼；`errors` 裡每一筆的 `code` 契約不列，`description` 指到是哪一份規格。每一個 `code` 定在規格〈規則和錯誤碼〉的表（有 `code` 那一欄）：直接回的那一列有狀態碼，`errors` 裡的那一列有 `pointer`。驗到某個 `code` 的 AC 用反引號寫出整個 `code`。全部的 `code` 列在 `contracts/CODES.md`，那一頁是算出來的 | RFC 9457 第 4 節（定一種 problem type 要寫明它配哪個狀態碼） | `scripts/check-codes.mjs` |
+| API-28 | 每一個 `code` 寫明它的狀態碼和它在哪裡出現，一個 `code` 只有一種狀態碼。操作直接回的 `code`（平台回的除外）寫在契約那個操作的 `description` 裡，操作並列出那個狀態碼；反過來，操作列的 404、409、422 都要在 `description` 寫出是哪一個 `code`，和另一個操作一樣時也寫出來；`errors` 裡每一筆的 `code` 契約不列，`description` 指到是哪一份規格。每一個 `code` 定在規格〈規則和錯誤碼〉的表（有 `code` 那一欄）：直接回的那一列有狀態碼，`errors` 裡的那一列有 `pointer`。驗到某個 `code` 的 AC 用反引號寫出整個 `code`。全部的 `code` 列在 `contracts/CODES.md`，那一頁是算出來的 | RFC 9457 第 4 節（定一種 problem type 要寫明它配哪個狀態碼） | `scripts/check-codes.mjs` |
 
 平台回的 `code`：
 

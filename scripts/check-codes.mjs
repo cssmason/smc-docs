@@ -14,6 +14,8 @@
 //   - a row gives a code a status and the contract does not name the code (a spec none of whose operations is in
 //     the contract is not held to it: scripts/selftest.sh runs the checks on a contract of its own);
 //   - an operation names a code and lists none of the statuses the specs give it;
+//   - an operation lists 404, 409 or 422 and its description names no code with that status: these three are the
+//     statuses a feature answers with a code of its own, so the contract says which;
 //   - the contract names a code that no table of a spec defines;
 //   - two tables give one code different statuses;
 //   - a table of a spec defines a code that no ticket writes in backticks: no acceptance criterion says it by
@@ -203,6 +205,11 @@ for (const op of operations) {
     if (statuses.size && ![...statuses].some((s) => op.statuses.has(s) || s === "5xx"))
       say(`${slash(op.file)}：${op.id} 寫到 ${code}，規格說它是 ${[...statuses].sort().join("、")}，這個操作沒有列出這個狀態碼`);
   }
+  // the statuses a feature answers with a code of its own; 401, 403, 412 and 428 are also the platform's
+  for (const status of ["404", "409", "422"]) {
+    if (op.statuses.has(status) && !op.codes.some((c) => statusesOf(c).has(status)))
+      say(`${slash(op.file)}：${op.id} 列了 ${status}，description 卻沒有寫到是哪一個 code。寫出它回 ${status} 時的 code（API-28）；和另一個操作一樣時也把 code 寫出來`);
+  }
 }
 for (const code of shared) if (!known(code)) say(`${slash(CONTRACTS)}：共用的回應寫到 ${code}，規格的表和 ${CONVENTIONS} 都沒有它`);
 // ---- 4. one code, one status
@@ -247,7 +254,7 @@ lines.push("**這一頁是 `scripts/check-codes.mjs` 從契約、規格和票算
 lines.push("");
 lines.push("- `code` 怎麼取、寫在哪裡：`contracts/conventions.md` 的 API-21 到 API-28。前端依 `code` 顯示訊息（API-21），所以這一頁的每一個都要有對應的文字。");
 lines.push("- **狀態碼**：操作直接回的 `code` 有自己的狀態碼。`errors` 裡的是一次回好幾個錯時每一筆的 `code`（API-26），外面那一層的 `code` 和狀態碼看它那一份規格。寫「也在 `errors` 裡」的兩種都有。");
-lines.push("- **回它的操作**：契約裡 description 寫到這個 `code` 的操作，不保證列全：description 寫「和 createXxx 一樣」的操作、同一種資源找不到時回同一個 `not-found` 的其他操作，不在這一欄。`errors` 裡的 `code` 契約通常不列，哪些操作會回看規格。");
+lines.push("- **回它的操作**：契約裡 description 寫到這個 `code` 的操作。每個操作列的 404、409、422 都要寫出是哪一個 `code`（API-28），所以找不到時回的 `not-found` 這一欄是全的；一個操作同一個狀態碼有好幾個 `code` 時，至少寫到一個，其餘的以規格為準。`errors` 裡的 `code` 契約通常不列，哪些操作會回看規格。");
 lines.push("- **什麼時候**：規格〈規則和錯誤碼〉那張表寫的。寫「不合這一條」的，表上寫的是要成立的規則。");
 lines.push("- **票**：用反引號寫到這個 `code` 的票，寫法是規格的編號和票的編號（`0002/01`）。驗它的測試在那幾張票的 AC 底下，用 `scripts/trace.sh` 找。");
 lines.push("");
