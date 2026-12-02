@@ -90,6 +90,11 @@ node scripts/check-tickets.mjs || fail=1
 echo "== 錯誤碼（契約、規格的表、票、contracts/CODES.md）"
 node scripts/check-codes.mjs || fail=1
 
+# A spec lists its operations with their method, path and permission. The backend authorizes by the permission of
+# the contract, so a spec that says another one describes something that will not be built
+echo "== 規格列的操作（方法、路徑、權限和契約一樣）"
+node scripts/check-operations.mjs || fail=1
+
 echo "== 模組清單（domains/README.md 和 .spectral.yaml）"
 doc=$(grep -oE '^\| `[a-z-]+`' domains/README.md 2>/dev/null | tr -d '|` ' | sort | xargs)
 lint=$(awk '/smc-tag-is-module:/{f=1} f&&/values:/{print; exit}' .spectral.yaml | sed -E 's/.*\[(.*)\].*/\1/' | tr ',' '\n' | tr -d ' ' | sort | xargs)

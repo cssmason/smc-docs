@@ -610,8 +610,8 @@ YAML
   # answers with, a table of a spec defines each code with its status or its pointer, and a ticket names it. The
   # example gets a spec with one code of each kind, which can be committed; each case then breaks one place
   if [[ -f "$D/scripts/check-codes.mjs" ]]; then
-    codes_spec() {  # codes_spec <rows of the table of codes with a status> [<what follows the table of entries>]
-      printf '# FEAT-9999 selftest\n\n`getSelftestItem`\n\n| 狀況 | 狀態碼 | `code` |\n|---|---|---|\n%s\n\n| `pointer` | `code` | 狀況 |\n|---|---|---|\n| `/name` | `selftest-item.name-taken` | 名稱有人用了 |\n%s' "$1" "${2:-}" > "$D/specs/FEAT-9999-selftest/spec.md"
+    codes_spec() {  # codes_spec <rows of the table of codes with a status> [<what follows the table of entries> [<permission>]]
+      printf '# FEAT-9999 selftest\n\n| 操作 | 方法和路徑 | 權限 |\n|---|---|---|\n| `getSelftestItem` | `GET /api/v1/selftest-items/{itemId}` | `%s` |\n\n| 狀況 | 狀態碼 | `code` |\n|---|---|---|\n%s\n\n| `pointer` | `code` | 狀況 |\n|---|---|---|\n| `/name` | `selftest-item.name-taken` | 名稱有人用了 |\n%s' "${3:-$mod:read}" "$1" "${2:-}" > "$D/specs/FEAT-9999-selftest/spec.md"
     }
     codes_case() {  # codes_case <text in the refusal> <what the case is>: refused, and the example is put back
       git -C "$D" add -A
@@ -646,6 +646,13 @@ YAML
     codes_case "contracts/CODES.md 和契約、規格、票寫的不一樣" "加了錯誤碼、沒有重寫 contracts/CODES.md "
     edit '/operationId: receiveSelftestHook$/,/"401"/{s/"401":/"409":/;}'
     codes_case "卻沒有寫到是哪一個 code" "列了 409、沒寫是哪一個錯誤碼的操作"
+    # the spec of the example lists its operation with the permission of the contract; another one is refused
+    if [[ -f "$D/scripts/check-operations.mjs" ]]; then
+      codes_spec "$own" "" "$mod:write"
+      codes_case "契約的 x-smc-permission 是 $mod:read" "規格寫的權限和契約不一樣的操作"
+      codes_spec "$own" "" "$mod:read"; sed -i.bak 's|`GET /api/v1/selftest-items/{itemId}`|`GET /api/v1/selftest-things/{itemId}`|' "$D/specs/FEAT-9999-selftest/spec.md" && rm -f "$D/specs/FEAT-9999-selftest/spec.md.bak"
+      codes_case "契約是 GET /api/v1/selftest-items/{itemId}" "規格寫的路徑和契約不一樣的操作"
+    fi
     git -C "$D" reset -q --hard refs/remotes/origin/main
   fi
 

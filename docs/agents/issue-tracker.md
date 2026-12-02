@@ -20,6 +20,7 @@ spec 和票都在 `specs/FEAT-xxxx-<slug>/`：
   - 平台的前置工作（規格〈平台要先做的事〉編了號的那幾項）寫編號：自己這一份的寫 `平台的前置工作第 1、2 項`，別份的寫 `FEAT-0011〈平台要先做的事〉第 1 項`，後面用括號說是哪一件。寫到的那一項要存在。它不是票、沒有輪次，`specs/ORDER.md` 另外列出每一項有哪幾張票在等。
   - 讀成什麼可以看：`node scripts/check-tickets.mjs --explain FEAT-0002/03`。
 - **契約的每一個操作都要有一張票寫到它**：做那個操作的票用反引號寫出它的 operationId（`createZone`）。契約裡有、沒有任何一張票寫到的操作會被擋下：那是沒有人會去做的操作。
+- **規格列的操作要和契約一樣**（`scripts/check-operations.mjs`）：規格列操作的那張表第一欄叫「操作」，每一列用反引號寫 operationId，另外有「方法和路徑」和「權限」。寫到契約沒有的操作、方法或路徑和契約不同、權限和契約的 `x-smc-permission` 不同，都會被擋下：後端照契約授權（底線 3），規格寫的是另一個權限的話，寫的就不是會做出來的東西。
 - **錯誤碼三邊要對得起來**（`scripts/check-codes.mjs`，`scripts/check.sh` 會跑；規則是 `contracts/conventions.md` 的 API-28）：
   - 規格的〈規則和錯誤碼〉：每一個 `code` 寫在有 `code` 那一欄的表裡。操作直接回的，那一列有「狀態碼」，契約那個操作的 `description` 也要寫到它、並列出那個狀態碼；`errors` 裡的，那一列有 `pointer`。什麼時候回，寫在「狀況」（或「情況」「規則」「什麼時候」）那一欄，每一格自己讀得懂、不寫「同上」：它會被抄到 `contracts/CODES.md`。
   - 票：驗到某個 `code` 的 AC 用反引號寫出整個 `code`（`exception-request.not-found`，不是只寫 `not-found`，也不是只寫「回 404」）。規格的表有、沒有任何一張票寫到的 `code` 會被擋下：那是沒有測試會驗的 `code`。
