@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 票 01（票 03 的 `latestRenewalState` 做了之後補 AC-0023-36）。只動 smc-backend。
+**Blocked by:** 票 01；AC-0023-36 另外要票 03（`latestRenewalState`）。只動 smc-backend。
 
 **What to build:** `isExpiringSoon`（欄位和條件）；`sort=approvedUntil`；清單和明細上的 `endedAt`、`closeReason`；清單的條件改成引用共用的參數。
 

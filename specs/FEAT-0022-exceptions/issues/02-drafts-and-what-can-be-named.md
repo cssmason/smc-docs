@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 票 01；FEAT-0005 的票 02（`core.pub_finding`）；FEAT-0007（`core.pub_asset`）；FEAT-0016（任務裡的發現、`FindingSubjectSource`）。只動 smc-backend。
+**Blocked by:** 票 01；FEAT-0005 的票 02（`core.pub_finding`）；FEAT-0007 的票 06（`core.pub_asset`）；FEAT-0016 的票 03（任務裡的發現、`FindingSubjectSource`）。只動 smc-backend。
 
 **What to build:** `createExceptionRequest`、`getExceptionRequest`、`replaceExceptionRequest`、`deleteExceptionRequest`；`exception.request`、`scope_finding`、`scope_asset`、`request_event` 四張表；範圍配依據、歸在哪個區域、申請的人說得出什麼的檢查。`core` 公開的介面 `FindingAccessSource` 和 `workflow` 的實作（放在各自的資料夾）。清單和其餘的讀法在票 06。
 

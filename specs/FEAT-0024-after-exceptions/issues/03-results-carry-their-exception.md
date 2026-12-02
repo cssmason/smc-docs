@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0013 的票（評估結果和發現）；FEAT-0022 的票 05（`core` 的處置和事件）。只動 smc-backend。
+**Blocked by:** FEAT-0013 的票 04（評估結果和發現）；FEAT-0022 的票 05（`core` 的處置和事件）。只動 smc-backend。
 
 **What to build:** `compliance.evaluation_result` 多 `exception_request_id`、`rate_effect`；訂閱者 `compliance.finding-dispositions`；`listEvaluationResults`、`getEvaluationResult` 多的兩個欄位；`isExcepted` 這個條件（清單和筆數）。
 

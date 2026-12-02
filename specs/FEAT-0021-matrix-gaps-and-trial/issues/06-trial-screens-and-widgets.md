@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 票 03、票 04 的契約（可以用 msw 的 mock 先做）；FEAT-0018 的票 06、FEAT-0020 的票 08（核准的 Dialog）；FEAT-0010 的票（總覽）。只動 smc-frontend。
+**Blocked by:** 票 03、票 04 的契約（可以用 msw 的 mock 先做）；FEAT-0018 的票 06、FEAT-0020 的票 08（核准的 Dialog）；FEAT-0010 的票 04、05（總覽和調整版面的畫面）。只動 smc-frontend。
 
 **What to build:** 變更的頁面多一段「試算」和它的清單；核准的 Dialog 的「影響」改用試算的數字；總覽多兩種小工具。
 

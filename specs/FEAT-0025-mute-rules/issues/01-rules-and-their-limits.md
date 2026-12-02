@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0022 的票 01、02（`exception` 的骨架、`FindingSubjectSource`）；FEAT-0004（登入過的人）。只動 smc-backend。
+**Blocked by:** FEAT-0022 的票 01、02（`exception` 的骨架、`FindingSubjectSource`）；FEAT-0004 的票 01（登入過的人）。只動 smc-backend。
 
 **What to build:** `exception.mute_rule` 這張表；`listMuteRules`、`createMuteRule`、`getMuteRule`、`replaceMuteRule`；規則的內容怎麼檢查。套用（蓋住發現）在票 03：這一張存了規則，`isApplying` 是 true 就好。
 

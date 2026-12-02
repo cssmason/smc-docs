@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 票 01（標籤）；FEAT-0002（區域）。只動 smc-backend。
+**Blocked by:** 票 01（標籤）；FEAT-0002 的票 01（區域）。只動 smc-backend。
 
 **What to build:** `core.asset_rule` 這張表；`listAssetRules`、`createAssetRule`、`getAssetRule`、`replaceAssetRule`、`deleteAssetRule`、`previewAssetRule`；「一個條件對一台資產成不成立」這一段，不碰資料庫、可以單獨測。migration 放四條內建的關鍵度規則。把規則套到資產上是票 03：這一張存了規則，`isApplying` 是 true 就好。
 

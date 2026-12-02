@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 02；FEAT-0003 的票 01（寫稽核紀錄）、票 02（區域的歷程，只擋 AC-0038-26）。區域樹的鎖是 FEAT-0037 的票 01 建的：那一張還沒做時由這一張建，寫法照那一份規格。只動 smc-backend。
+**Blocked by:** 02；FEAT-0003 的票 01（寫稽核紀錄）；FEAT-0003 的票 02（區域的歷程）只擋 AC-0038-26。區域樹的鎖是 FEAT-0037 的票 01 建的：那一張還沒做時由這一張建，寫法照那一份規格。只動 smc-backend。
 
 **What to build:** `applyZoneSegmentImport`：一個交易裡照票 02 的計算把整份清單做完，每一筆變動記稽核。另外讓 FEAT-0002 的 `createZoneSegment`、`deleteZoneSegment` 在交易一開始拿區域樹的鎖。
 

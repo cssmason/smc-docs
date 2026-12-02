@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 票 01；FEAT-0005 的票 02（`core.pub_finding`）；FEAT-0007（`core.pub_asset`）。只動 smc-backend。
+**Blocked by:** 票 01；FEAT-0005 的票 02（`core.pub_finding`）；FEAT-0007 的票 06（`core.pub_asset`）。只動 smc-backend。
 
 **What to build:** 「一筆發現符不符合一條規則」的計算；`previewMuteRule`。
 

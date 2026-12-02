@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這一份的票 02、04；FEAT-0010 的票 03、05、06（版面、角色的預設、每天的快照和 `MetricSource`）；FEAT-0015 的票 05（比率的小工具在 `report` 那一邊的做法）；FEAT-0033 的票 04（`vuln` 的 `MetricSource`）。只動 smc-backend。
+**Blocked by:** 這一份的票 02、04；FEAT-0010 的票 03、06（版面和角色的預設、每天的快照和 `MetricSource`）；FEAT-0015 的票 05（比率的小工具在 `report` 那一邊的做法）；FEAT-0033 的票 04（`vuln` 的 `MetricSource`）。只動 smc-backend。
 
 **What to build:** 三種小工具在 `report` 那一邊認得（種類、可以分的分法，其中一種是比率）；`vuln` 的 `MetricSource` 多給涵蓋的四個部分和太久沒確認而結束的筆數；`report` 的 migration 改內建的預設。
 

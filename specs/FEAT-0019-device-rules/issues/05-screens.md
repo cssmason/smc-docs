@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 票 03 的契約（可以用 msw 的 mock 先做）。只動 smc-frontend。
+**Blocked by:** FEAT-0004 的票 02（Console 的外殼）；票 03 的契約（可以用 msw 的 mock 先做）。只動 smc-frontend。
 
 **What to build:** 「合規 › 設備規則」的清單（`/compliance/device-rules`）和一份規則集的頁面（`/compliance/device-rules/{ruleSetId}`）。模組套件 `@smc/compliance`。
 

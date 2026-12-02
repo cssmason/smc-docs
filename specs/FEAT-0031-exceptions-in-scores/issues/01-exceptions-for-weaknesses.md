@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0022 的票 01 到 06（例外的申請、簽核、生效）；FEAT-0027 的票（弱點的發現、`FindingSubjectSource` 的 `weakness` 實作）。只動 smc-backend。
+**Blocked by:** FEAT-0022 的票 01 到 06（例外的申請、簽核、生效）；FEAT-0027 的票 03、05（弱點的發現、`FindingSubjectSource` 的 `weakness` 實作）。只動 smc-backend。
 
 **What to build:** 例外的依據多一種 `weakness`，範圍多一種 `weakness`（整個弱點）：申請、試算、送出、核准、涵蓋和之後才符合的發現，對弱點的發現都走得通。流程、政策、關卡和期限不改。
 

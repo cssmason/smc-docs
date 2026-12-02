@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0022 的票 08（清單）；FEAT-0010 的總覽。只動 smc-frontend。
+**Blocked by:** FEAT-0022 的票 08（清單）；FEAT-0010 的票 04、05（總覽和調整版面的畫面）。只動 smc-frontend。
 
 **What to build:** 清單的第四個切換和「一再續期的」；每一列的到期和續期的標記；總覽的四種小工具。
 

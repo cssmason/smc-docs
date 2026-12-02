@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0027 的票 03、04（寫入的一側、一批不再回報的）、05（清單）；FEAT-0033 的票 01、02（存的筆數、`countVulnerabilityFindings`）；FEAT-0005 的票 02（解決和重新打開的入口）；FEAT-0003（稽核）。只動 smc-backend。
+**Blocked by:** FEAT-0027 的票 03、04（寫入的一側、一批不再回報的）、05（清單）；FEAT-0033 的票 01、02（存的筆數、`countVulnerabilityFindings`）；FEAT-0005 的票 02（解決和重新打開的入口）；FEAT-0003 的票 01（稽核）。只動 smc-backend。
 
 **What to build:** `vuln.finding_detail.last_confirmed_at` 和寫它的地方；回應的 `lastConfirmedAt`、`isStale`；原因 `not-confirmed`；背景的工作 `vuln.finding-lapse`（找、放過來源過期的、擋、結束、拿掉太久沒報的主機）、`vuln.lapse_run` 和 `vuln.lapse_candidate`；`listFindingLapseRuns`、`releaseFindingLapseRun`；清單和筆數的條件 `resolution`、只收 `not-confirmed` 的那個索引。
 

@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這一份的票 01；FEAT-0016 的票 02（`countTrackedFindings`）、票 07（分組設定頁的數字、小工具）；FEAT-0010 的票 01（筆數操作的做法和 `CountResult`）、票 06（每天的快照和 `MetricSource`）；FEAT-0025 的票 05（`isMuted`）。只動 smc-backend。
+**Blocked by:** 這一份的票 01；FEAT-0016 的票 02（`countTrackedFindings`；用這個數字的分組設定頁和小工具在那一份的票 07，畫面不用改）；FEAT-0010 的票 01（筆數操作的做法和 `CountResult`）、票 06（每天的快照和 `MetricSource`）；FEAT-0025 的票 05（`isMuted`）。只動 smc-backend。
 
 **What to build:** `countTrackedFindings` 多一條路：條件只用到五樣時讀 `workflow.zone_tracked_finding_count`；開關 `smc.workflow.tracked-finding-counts.use-kept`；`hasAny` 讀存的數字；`workflow` 的 `MetricSource` 交出「還沒有任務的發現」「被降噪的發現」時讀存的數字；規格〈例子〉從頭走到尾的測試。
 

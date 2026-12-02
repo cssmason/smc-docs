@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 票 07；任務頁（FEAT-0016）、控制項頁（FEAT-0011）、違規頁（FEAT-0020）的畫面。只動 smc-frontend。
+**Blocked by:** 票 07；FEAT-0016 的票 07（任務頁）、FEAT-0011 的票 03（控制項頁）、FEAT-0020 的票 07（違規頁）。只動 smc-frontend。
 
 **What to build:** `/settings/exception-policies`；任務頁、控制項頁、違規頁上「申請例外」的按鈕；側邊導覽的兩個項目。
 

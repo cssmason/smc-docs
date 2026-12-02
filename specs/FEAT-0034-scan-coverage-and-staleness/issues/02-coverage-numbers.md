@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這一份的票 01；FEAT-0010 的票 01（筆數操作的做法和 `CountResult`）；FEAT-0015 的票 02（比率操作的做法）；FEAT-0026（`core.pub_asset` 的關鍵度）；FEAT-0006（`core.pub_data_source`）。只動 smc-backend。
+**Blocked by:** 這一份的票 01；FEAT-0010 的票 01（筆數操作的做法和 `CountResult`）；FEAT-0015 的票 02（比率操作的做法）；FEAT-0026 的票 05（`core.pub_asset` 的關鍵度）；FEAT-0006 的票 01（`core.pub_data_source`）。只動 smc-backend。
 
 **What to build:** `vuln.zone_scan_coverage`（每個區域、每一種類型、每一級關鍵度一列，五個數字）和 `vuln.scan_coverage_state`；整份重算的那一句和背景的工作 `vuln.scan-coverage`；`getScanCoverageRate`、`listScanCoverageRates`、`countAssetScanCoverage`。
 

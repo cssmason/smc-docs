@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這一份的票 02；FEAT-0027 的票 05（發現的清單和明細）；FEAT-0033 的票 01、02（`isExcepted`、`countVulnerabilityFindings`）；FEAT-0016 的票 07（`FindingSubjectSource`）。只動 smc-backend。
+**Blocked by:** 這一份的票 02；FEAT-0027 的票 05（發現的清單和明細）；FEAT-0033 的票 01、02（`isExcepted`、`countVulnerabilityFindings`）；FEAT-0016 的票 03（`FindingSubjectSource`）。只動 smc-backend。
 
 **What to build:** `getRemediation`；發現的清單、明細和筆數多修法的欄位和兩個條件；`vuln` 替種類 `remediation` 實作依據的說明；給 `scoring` 的 view。
 

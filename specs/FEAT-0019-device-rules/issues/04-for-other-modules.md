@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 票 02；FEAT-0005 的票（outbox 和訂閱）。只動 smc-backend。
+**Blocked by:** 票 02；FEAT-0005 的票 01（outbox 和訂閱）。只動 smc-backend。
 
 **What to build:** `compliance.pub_device_rule_set`、`compliance.pub_device_rule` 和授權；事件 `smc.compliance.device-rule-set-changed`；訂 `core` 的資產事件，讓規則集跟著資產換區域、併入。
 

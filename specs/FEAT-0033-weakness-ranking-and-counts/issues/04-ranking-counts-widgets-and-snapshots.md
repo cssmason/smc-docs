@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這一份的票 02、03；FEAT-0010 的票 03、05、06（版面、角色的預設、每天的快照和 `MetricSource`）；FEAT-0030 的票 03（`scoring` 的 `MetricSource`）。只動 smc-backend。
+**Blocked by:** 這一份的票 02、03；FEAT-0010 的票 03、06（版面和角色的預設、每天的快照和 `MetricSource`）；FEAT-0030 的票 03（`scoring` 的 `MetricSource`）。只動 smc-backend。
 
 **What to build:** `countWeaknessScores`；三種小工具在 `report` 那一邊認得（種類、可以分的分法）；`vuln` 實作 `MetricSource`、`scoring` 的那一個多給兩個數字；`report` 的 migration 改內建的預設。
 

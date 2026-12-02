@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這個 PR 的契約。只動 smc-frontend，對著契約產生的 mock 可以和後端同時做。
+**Blocked by:** FEAT-0004 的票 02（Console 的外殼）；這個 PR 的契約。只動 smc-frontend，對著契約產生的 mock 可以和後端同時做。
 
 **What to build:** `/exceptions/new` 和草稿的 `/exceptions/{id}/edit`：表單和右邊的試算。`@smc/exception` 這個模組套件由這一張建。
 

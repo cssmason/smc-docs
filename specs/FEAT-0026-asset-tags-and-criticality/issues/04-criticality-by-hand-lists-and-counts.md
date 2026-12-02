@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 票 03；FEAT-0010 的票 01（筆數操作和 `MetricSource`）。只動 smc-backend。
+**Blocked by:** 票 03；FEAT-0010 的票 01、06（筆數操作、`MetricSource`）。只動 smc-backend。
 
 **What to build:** `setAssetCriticality`、`clearAssetCriticality`；`listAssets` 和 `countAssets` 的五個新條件、`sort=criticality`、`groupBy=criticality`；帶了標籤的條件時清單的兩種查法；`MetricSource` 多兩個數字。
 

@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0029 的票 01（公式和引擎）、票 04（`getScoringFormula`）；FEAT-0031 的票 03（定義有 `residualRiskScores`）；FEAT-0003 的稽核；FEAT-0004 的角色。只動 smc-backend。
+**Blocked by:** FEAT-0029 的票 01（公式和引擎）、票 04（`getScoringFormula`）；FEAT-0031 的票 03（定義有 `residualRiskScores`）；FEAT-0003 的票 01（稽核）；FEAT-0004 的票 03（角色）。只動 smc-backend。
 
 **What to build:** `scoring.formula_change` 那張表；`scoring.formula` 多 `change_id`；兩個新的權限放進角色；引擎裡檢查一份定義合不合得起來的函數；五個操作：`createScoringFormulaChange`、`getScoringFormulaChange`、`listScoringFormulaChanges`、`replaceScoringFormulaChange`、`deleteScoringFormulaChange`。
 

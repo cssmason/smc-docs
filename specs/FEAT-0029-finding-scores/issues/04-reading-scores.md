@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這一份的票 03；FEAT-0003 的票 02（讀取紀錄）；FEAT-0004 的票（角色和權限：`scoring:read`）。只動 smc-backend。
+**Blocked by:** 這一份的票 03；FEAT-0003 的票 04（讀取紀錄）；FEAT-0004 的票 03（角色和權限：`scoring:read`）。只動 smc-backend。
 
 **What to build:** 五個操作：`getScoringFormula`、`getFindingScore`、`lookupFindingScores`、`getWeaknessScore`、`listScoringRuns`；權限 `scoring:read` 放進五個內建的角色；兩個操作的讀取紀錄。
 

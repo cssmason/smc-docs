@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0030 的票 01、02（資產那一段的公式、`scoring.asset_score`、佇列和整張重算）；FEAT-0031 的票（例外進分數的那一段引擎）；FEAT-0035 的票 01（`core.pub_finding` 的修法）。只動 smc-backend。
+**Blocked by:** FEAT-0030 的票 01、02（資產那一段的公式、`scoring.asset_score`、佇列和整張重算）；FEAT-0031 的票 03（例外進分數的那一段引擎）；FEAT-0035 的票 01（`core.pub_finding` 的修法）。只動 smc-backend。
 
 **What to build:** 引擎多一個函數：一台資產的每一個修法，做了之後這台幾分、降不降一級。`scoring.asset_fix_impact`（受區域管轄）：資產重算的每一條路，在寫分數的同一個交易裡把這幾列寫對。第一次啟動時整張補一次。
 

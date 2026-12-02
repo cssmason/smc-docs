@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這一份的票 02；FEAT-0003 的票 02（讀取紀錄）；FEAT-0010 的票 06（每天的快照）。只動 smc-backend。
+**Blocked by:** 這一份的票 02；FEAT-0003 的票 04（讀取紀錄）；FEAT-0010 的票 06（每天的快照）。只動 smc-backend。
 
 **What to build:** 四個操作：`listAssetScores`、`countAssetScores`、`getAssetScore`、`lookupAssetScores`；小工具 `assets-high-risk` 的數字和每天的快照；`getScoringFormula` 多 `asset` 那一段、`listScoringRuns` 多 `changedAssetCount`；`scoring:read` 的說明。
 

@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這一份的票 01、02；FEAT-0028 的票 02（`vuln.pub_weakness` 的情資欄位和兩個事件）；FEAT-0003 的票 01（稽核）。只動 smc-backend。
+**Blocked by:** 這一份的票 01、02；FEAT-0028 的票 02、03（兩個事件、`vuln.pub_weakness` 的情資欄位）；FEAT-0003 的票 01（稽核）。只動 smc-backend。
 
 **What to build:** `scoring.weakness_score`、`scoring.recalc_run`、`scoring.pending_alignment`；兩個訂閱者（`scoring.intel`、`scoring.unscored-findings`）；每天的那一趟；合規和連線的預設列；把換了嚴重度的依據請 `core` 對齊的背景工作；開關 `smc.scoring.enabled`；一次重算一筆稽核。
 

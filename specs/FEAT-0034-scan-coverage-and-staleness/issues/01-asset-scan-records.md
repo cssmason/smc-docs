@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0027 的票 02（對到資產）、03（寫入的一側）、05（跟著資產）；FEAT-0007 的票 06（`core.pub_asset`）；FEAT-0006（`core.pub_data_source`）。只動 smc-backend。
+**Blocked by:** FEAT-0027 的票 02（對到資產）、03（寫入的一側）、05（跟著資產）；FEAT-0007 的票 06（`core.pub_asset`）；FEAT-0006 的票 01（`core.pub_data_source`）。只動 smc-backend。
 
 **What to build:** `vuln.scan_host` 多一欄 `last_authenticated_scan_at`；`vuln.asset_scan`（一台被掃到過的資產一列）和保住它的程式：一批掃描結果處理的時候、主機換了對到的資產的時候、資產合併和拆開的時候；`getAssetScanCoverage`。
 

@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這一份的票 02（兩個 view、多的那個索引）；FEAT-0029 的票 01、03（引擎、弱點的分數）；FEAT-0028 的票 02（`vuln.pub_weakness` 上的情資）。只動 smc-backend。
+**Blocked by:** 這一份的票 02（兩個 view、多的那個索引）；FEAT-0029 的票 01、03（引擎、弱點的分數）；FEAT-0028 的票 03（`vuln.pub_weakness` 上的情資）。只動 smc-backend。
 
 **What to build:** `scoring.weakness_score` 多 `sort_score`、`sort_severity_rank` 和它的索引，算分數的時候一起寫；`listWeaknessScores`：條件、兩種排序、三條查的路和怎麼選、`totalSize`、分頁。
 

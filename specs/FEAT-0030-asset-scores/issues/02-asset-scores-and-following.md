@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這一份的票 01；FEAT-0029 的票 02、03（發現的嚴重度、弱點的分數、重算的紀錄）；FEAT-0026 的票（關鍵度和它的事件）；FEAT-0007 的票 03（歸區和資產的事件）。只動 smc-backend。
+**Blocked by:** 這一份的票 01；FEAT-0029 的票 02、03（發現的嚴重度、弱點的分數、重算的紀錄）；FEAT-0026 的票 03 到 05（規則算的關鍵度和它的事件、人指定的、`core.pub_asset` 上的關鍵度）；FEAT-0007 的票 03（歸區和資產的事件）。只動 smc-backend。
 
 **What to build:** `scoring.asset_score`（受區域管轄）和 `scoring.pending_asset`；兩個訂閱者（`scoring.asset-findings`、`scoring.asset-facts`）；一次算 1,000 台的背景工作；弱點的分數變了之後把資產放進佇列或整張重算；整張重算（一次 20,000 台）接在重算的最後；`scoring.recalc_run` 多 `changed_asset_count`。
 

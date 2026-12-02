@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0020 的票 06；FEAT-0010 的票（小工具和每天的快照）。只動 smc-backend。
+**Blocked by:** FEAT-0020 的票 06；FEAT-0010 的票 03、06（小工具的版面、每天的快照）。只動 smc-backend。
 
 **What to build:** `countMatrixViolations`、`countRuleComparisons`；兩種小工具（`matrix-violations`、`rules-undetermined`）；每天的快照由 `connectivity` 給這兩個數字。
 

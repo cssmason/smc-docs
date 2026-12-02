@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0016 的票（`workflow.tracked_finding`、訂閱者 `workflow.finding-tasks`）；FEAT-0022 的票 05（`core` 的處置和事件）。只動 smc-backend。
+**Blocked by:** FEAT-0016 的票 01 到 05（`workflow.tracked_finding`、訂閱者 `workflow.finding-tasks`、任務和它裡面的發現）；FEAT-0022 的票 05（`core` 的處置和事件）。只動 smc-backend。
 
 **What to build:** `workflow.finding-tasks` 多訂 `smc.core.finding-disposition-changed`；發現變成有例外時在任務這一邊做的事；`TrackedFinding`、`TaskFinding`、任務多的欄位；`isExcepted` 這個條件；「還沒有任務」不含有例外的。
 

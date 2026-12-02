@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這一份的票 01；FEAT-0027 的票 05（清單）；FEAT-0028 的票 03（清單的 `isKnownExploited`）；FEAT-0010 的票 01（筆數操作的做法和 `CountResult`）；FEAT-0006（`core.pub_data_source`）。只動 smc-backend。
+**Blocked by:** 這一份的票 01；FEAT-0027 的票 05（清單）；FEAT-0028 的票 03（清單的 `isKnownExploited`）；FEAT-0010 的票 01（筆數操作的做法和 `CountResult`）；FEAT-0006 的票 01（`core.pub_data_source`）。只動 smc-backend。
 
 **What to build:** `vuln.zone_finding_count`、`vuln.weakness_open_count`；`vuln.finding_detail` 上的三個觸發器和函數 `vuln.finding_count_sync()`；那一把 advisory lock；`vuln.finding_count_rebuild()` 和每天的重數；寫這張表的程式遇到死結重做；`vuln.finding_detail` 多的那個索引；`countVulnerabilityFindings`；給 `scoring` 的兩個 view。
 

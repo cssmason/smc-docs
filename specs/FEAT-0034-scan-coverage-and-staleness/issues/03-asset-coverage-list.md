@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這一份的票 01；FEAT-0007 的票 06（`core.pub_asset`）；FEAT-0026（關鍵度）；FEAT-0002（讀取紀錄）。只動 smc-backend。
+**Blocked by:** 這一份的票 01；FEAT-0007 的票 06（`core.pub_asset`）；FEAT-0026 的票 05（`core.pub_asset` 的關鍵度）；FEAT-0003 的票 04（讀取紀錄）。只動 smc-backend。
 
 **What to build:** `listAssetScanCoverage`：範圍內在用的資產和它最後一次被掃的時間，從來沒掃到的在前。
 

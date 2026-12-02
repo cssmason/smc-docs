@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 票 03；FEAT-0015 的票（彙總表、觸發器、三個比率操作、快照）。只動 smc-backend。
+**Blocked by:** 票 03；FEAT-0015 的票 01 到 05（彙總表、觸發器、三個比率操作、快照）。只動 smc-backend。
 
 **What to build:** 彙總表多三欄、觸發器的函數和每天重數的函數跟著改；`ComplianceCounts` 多三個數字；`compliance-rate` 的快照多兩種 `part`。跨模組的那一個測試（規格〈例子〉的時間表）在這一張，等票 01、02、03、05 都做完再寫。
 

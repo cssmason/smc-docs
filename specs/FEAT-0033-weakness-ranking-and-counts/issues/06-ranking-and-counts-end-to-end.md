@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 這一份的票 01 到 04；FEAT-0032 的票 07 以前的每一張（例子接在它後面）。只動 smc-backend。
+**Blocked by:** 這一份的票 01 到 04；FEAT-0032 的票 07（例子接在它的例子後面）。只動 smc-backend。
 
 **What to build:** 規格〈例子〉寫成一個測試，放在 `apps/all-in-one`：用契約的操作從 HTTP 打進去，時鐘和背景的工作由測試推。資料是 FEAT-0032 的例子在 1 月 20 日重算做完之後的樣子。
 

@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 票 04；FEAT-0010 的 `MetricSource`。只動 smc-backend。
+**Blocked by:** 票 04；FEAT-0010 的票 03、06（內建的預設版面、每天的快照和 `MetricSource`）。只動 smc-backend。
 
 **What to build:** `countExceptionRequests`；`exception` 替每天的快照給三個數字；資安人員的預設版面多一格。
 
