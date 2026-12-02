@@ -1,0 +1,67 @@
+== 0. the data
+weaknesses by level (1 critical to 4 low): 1: 343, 2: 4203, 3: 8335, 4: 7119
+open findings: 2540748; not in line with the level of their weakness: 0
+brought in line before the run (left as it was by D17): 0 findings
+mute rules in effect by the most severe level they take (2 high, 3 medium, 4 low): 2: 296, 3: 616, 4: 90
+rows the task module keeps: 2540748, 510 MB with indexes
+now: findings by severity 64453/526849/1081936/867510, muted 278485, open matches 342603; weakness scores 7e0588f8; assets by level 1: 373, 2: 18133, 3: 235774, 4: 45625, sum of scores 14831992; tasks 413484, overdue 237480, findings in a task 571167
+== 1. three changes tried (levels: 1 critical, 2 high, 3 medium, 4 low)
+-- the formula in force, tried against itself: nothing may move
+  scoring: every weakness under the formula                                                               341 ms    5002 kB WAL
+     weaknesses whose score moves: 0; whose level moves: 0 (none)
+  core: open findings that would show another severity                        32 ms   none
+  scoring: assets                                                           7486 ms   0 scores would move; levels: none
+  workflow                                                                    26 ms   0 findings would get another due date (0 sooner, 0 later), 0 of them in a task; 0 tasks hold such a finding, 0 would get another due date, 0 would be overdue at once; 0 findings in no task would reach the level at which tasks open, in 0 new tasks
+  exception                                                                   32 ms   0 muted findings would be muted no longer, 0 findings would become muted
+-- A: critical begins at 80 instead of 85
+  scoring: every weakness under the formula                                                               238 ms    5008 kB WAL
+     weaknesses whose score moves: 0; whose level moves: 553 (2 to 1 553)
+  core: open findings that would show another severity                       965 ms   2 to 1 87100
+  scoring: assets                                                           6528 ms   0 scores would move; levels: 2 to 1 622
+  workflow                                                                   628 ms   87100 findings would get another due date (87100 sooner, 0 later), 84932 of them in a task; 51024 tasks hold such a finding, 51024 would get another due date, 17551 would be overdue at once; 0 findings in no task would reach the level at which tasks open, in 0 new tasks
+  exception                                                                  533 ms   1214 muted findings would be muted no longer, 0 findings would become muted
+   the same answers when every weakness is handed over, not only those whose level moves (as on the day scoring is switched on):
+  core                                                                      1426 ms   2 to 1 87100
+  workflow                                                                  8315 ms   87100 findings would get another due date (87100 sooner, 0 later), 84932 of them in a task; 51024 tasks hold such a finding, 51024 would get another due date, 17551 would be overdue at once; 0 findings in no task would reach the level at which tasks open, in 0 new tasks
+  exception                                                                13063 ms   1214 muted findings would be muted no longer, 0 findings would become muted
+-- B: other weights (rating 5 a unit, known exploitation 50, probability 30, public exploit 15)
+  scoring: every weakness under the formula                                                               255 ms    4927 kB WAL
+     weaknesses whose score moves: 18111; whose level moves: 2457 (1 to 2 21, 2 to 1 60, 2 to 3 1018, 3 to 2 212, 3 to 4 523, 4 to 3 623)
+  core: open findings that would show another severity                      1419 ms   1 to 2 1912, 2 to 1 25848, 2 to 3 122259, 3 to 2 21625, 3 to 4 156623, 4 to 3 70142
+  scoring: assets                                                           7048 ms   251650 scores would move; levels: 1 to 2 60, 2 to 1 68, 2 to 3 2921, 3 to 2 1404, 3 to 4 15145, 4 to 3 3163
+  workflow                                                                  2153 ms   398409 findings would get another due date (117615 sooner, 280794 later), 146101 of them in a task; 102899 tasks hold such a finding, 102899 would get another due date, 2264 would be overdue at once; 20588 findings in no task would reach the level at which tasks open, in 17449 new tasks
+  exception                                                                 2647 ms   16130 muted findings would be muted no longer, 53122 findings would become muted
+-- C: looser factors for assets (criticality 1, 0.95, 0.9, 0.8, unrated 0.9; inside 0.95)
+  scoring: every weakness under the formula                                                               230 ms    4962 kB WAL
+     weaknesses whose score moves: 0; whose level moves: 0 (none)
+  core: open findings that would show another severity                        21 ms   none
+  scoring: assets                                                           6197 ms   299318 scores would move; levels: 2 to 1 3559, 3 to 1 2742, 3 to 2 150919, 4 to 3 40979
+  workflow                                                                    25 ms   0 findings would get another due date (0 sooner, 0 later), 0 of them in a task; 0 tasks hold such a finding, 0 would get another due date, 0 would be overdue at once; 0 findings in no task would reach the level at which tasks open, in 0 new tasks
+  exception                                                                   23 ms   0 muted findings would be muted no longer, 0 findings would become muted
+== 2. A is approved, and afterwards the formula is put back
+before: findings by severity 64453/526849/1081936/867510, muted 278485, open matches 342603; weakness scores 7e0588f8; assets by level 1: 373, 2: 18133, 3: 235774, 4: 45625, sum of scores 14831992; tasks 413484, overdue 237480, findings in a task 571167
+-- A approved
+  scoring: the score of every weakness kept with the number of the new formula                            136 ms    9835 kB WAL
+  core: the row of each subject (only rows that changed)                                                   76 ms    2141 kB WAL
+     weaknesses whose score or level changed: 553; rows of subjects changed: 553
+  core: the findings of those subjects brought in line, 10,000 a transaction, an event each for four subscribers    11361 ms     583 MB WAL
+     findings written: 87100; deliveries: 348400
+  exception: the mute rules looked at again for those findings, their dispositions, 5,000 a transaction     4178 ms      16 MB WAL
+     matches ended: 1223; new matches: 0; findings whose disposition changed: 1214
+  scoring: every asset worked out, 20,000 a transaction                                                 32737 ms     211 MB WAL
+     asset rows written: 299905; still on another formula: 0
+  workflow: the due date of each of those findings and of its task; findings with no task find or open one     7047 ms     359 MB WAL
+after A: findings by severity 151553/439749/1081936/867510, muted 277271, open matches 341380; weakness scores fb7a03bb; assets by level 1: 995, 2: 17511, 3: 235774, 4: 45625, sum of scores 14831992; tasks 414373, overdue 255830, findings in a task 572381
+-- the formula put back
+  scoring: the score of every weakness kept with the number of the new formula                            173 ms      11 MB WAL
+  core: the row of each subject (only rows that changed)                                                   60 ms    2154 kB WAL
+     weaknesses whose score or level changed: 553; rows of subjects changed: 553
+  core: the findings of those subjects brought in line, 10,000 a transaction, an event each for four subscribers     9454 ms     611 MB WAL
+     findings written: 87100; deliveries: 348400
+  exception: the mute rules looked at again for those findings, their dispositions, 5,000 a transaction     2870 ms      11 MB WAL
+     matches ended: 0; new matches: 1223; findings whose disposition changed: 1214
+  scoring: every asset worked out, 20,000 a transaction                                                 26361 ms     244 MB WAL
+     asset rows written: 299905; still on another formula: 0
+  workflow: the due date of each of those findings and of its task; findings with no task find or open one     7155 ms     279 MB WAL
+put back: findings by severity 64453/526849/1081936/867510, muted 278485, open matches 342603; weakness scores 7e0588f8; assets by level 1: 373, 2: 18133, 3: 235774, 4: 45625, sum of scores 14831992; tasks 413484, overdue 237480, findings in a task 571167
+open findings not in line with the level of their weakness afterwards: 0

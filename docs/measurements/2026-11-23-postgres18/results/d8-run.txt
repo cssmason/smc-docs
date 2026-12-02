@@ -1,0 +1,15 @@
+== 1. with the indexes of the list (zone_id, name, id) and (asset_type, name, id)
+                                   1 zone (3,533)         20 zones (70,688)      200 zones (732,283)
+every asset in scope               1701 tps 0.588 ms      180 tps 5.565 ms       17 tps 58.919 ms
+by type (6 groups)                 310 tps 3.229 ms       11 tps 91.105 ms       4 tps 225.022 ms
+by zone                            1514 tps 0.660 ms      163 tps 6.127 ms       16 tps 60.899 ms
+one type, exact                    33 tps 30.646 ms       28 tps 35.703 ms       8 tps 124.376 ms
+one type, stops at 10,001          33 tps 30.614 ms       31 tps 32.275 ms       62 tps 16.114 ms
+== 2. with one more index (zone_id, asset_type)
+                                   1 zone (3,533)         20 zones (70,688)      200 zones (732,283)
+every asset in scope               2327 tps 0.430 ms      306 tps 3.263 ms       35 tps 28.320 ms
+by type (6 groups)                 1297 tps 0.771 ms      142 tps 7.055 ms       14 tps 69.925 ms
+by zone                            1937 tps 0.516 ms      255 tps 3.919 ms       26 tps 38.489 ms
+one type, exact                    3281 tps 0.305 ms      1177 tps 0.849 ms      189 tps 5.298 ms
+one type, stops at 10,001          2826 tps 0.354 ms      1076 tps 0.929 ms      933 tps 1.072 ms
+the new index: 14 MB
