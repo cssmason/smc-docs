@@ -1,0 +1,37 @@
+== 0. keeping what each fix lowers on each asset: one row for an asset and a fix
+working it out for every asset and writing the rows                                       15636 ms     390 MB WAL  rows 1802943
+the index by zone and fix                                                                  1307 ms     106 MB WAL  made
+rows 1802943 for 299237 assets and 5600 fixes; of them 499356 lower a score
+fixes on one asset: the middle one 6, nine in ten at most 9, the most 148
+the table 145 MB, its key 113 MB, the index by zone and fix 116 MB
+rows in the scope                                                                    762      2898     57459    297159   1802943
+== 1. the ranking of a scope: the 51 fixes that lower the most
+added up from the kept rows (ms per transaction)                                   small    1 zone        20       100     1,000
+the 51 that lower the most                                                         0.838     1.627    12.837    63.314   431.548
+the same, with how many fixes there are in all                                     1.206     2.195    16.353    69.340   363.096
+the 51 on the most assets                                                          0.788     1.542    14.420    61.651   352.896
+a later page: the 51 after a given fix                                             0.999     1.801    13.013    61.417   350.462
+one fix: what it lowers in the scope, with the index by zone and fix alone (ms per transaction)     small    1 zone        20       100     1,000
+the fix with the most findings                                                     0.320     0.364     0.880     2.629    15.707
+a fix with the middle number of findings                                           0.327     0.428     0.456     0.747     3.109
+a second index, by fix and zone                                                            1710 ms     106 MB WAL  116 MB
+one fix, with the second index (ms per transaction)                                small    1 zone        20       100     1,000
+the fix with the most findings                                                     0.413     0.371     0.796     2.369     9.801
+a fix with the middle number of findings                                           0.300     0.308     0.363     0.433     1.284
+for comparison, the same day: worked out at the read as in D24 (b) (ms per transaction)     small    1 zone        20       100     1,000
+the 51 that lower the most                                                        11.085    28.389   378.206  2129.928 13157.759
+== 2. the kept rows against the ranking worked out at the read
+     in the scope of 20 zones: fixes 5568; the two give the same rows: true; the best lowers 6405
+     in every zone: fixes 5600; the two give the same rows: true; the best lowers 193060 points on 22580 assets; the one with the most findings (92554) lowers 3315
+== 3. keeping the rows as assets are worked out again (as the owner; one statement a batch)
+-- 1000 assets
+  their scores worked out, nothing written (what is paid today)                              57 ms    0 bytes WAL  assets 1000, scores that differ from the stored ones 0
+  with what each fix lowers, against the kept rows: nothing differs                         107 ms    0 bytes WAL  written 0, removed 0
+  the same after one row of each asset was made wrong: one row an asset is written          145 ms      20 MB WAL  written 996, removed 0
+  the same after their rows were taken away: every row is written                           244 ms      46 MB WAL  written 6009, removed 0
+-- 20000 assets
+  their scores worked out, nothing written (what is paid today)                             407 ms    0 bytes WAL  assets 20000, scores that differ from the stored ones 0
+  with what each fix lowers, against the kept rows: nothing differs                        1948 ms    0 bytes WAL  written 0, removed 0
+  the same after one row of each asset was made wrong: one row an asset is written         2714 ms     216 MB WAL  written 19942, removed 0
+  the same after their rows were taken away: every row is written                          4089 ms     317 MB WAL  written 119344, removed 0
+after it: rows 1802943, the table 159 MB
