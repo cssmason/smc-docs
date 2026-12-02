@@ -6,6 +6,8 @@
 //     ticket that only touches the backend waits for one that only touches the frontend, or when tickets wait
 //     for each other in a circle;
 //   - fails when the line names an item of a spec's section "平台要先做的事" that is not there;
+//   - fails when an operation of the contract (contracts/openapi/*.yaml) is not named by any ticket: the ticket
+//     that builds an operation writes its operationId in backticks, so that no operation is left without work;
 //   - with --write, writes specs/ORDER.md: the rounds the tickets can be done in, the longest chain of tickets that
 //     wait for one another, the tickets most others wait for, the platform work that tickets wait for, and the
 //     milestone each ticket can be delivered in (the milestone of a spec is that of its component in
@@ -89,6 +91,17 @@ for (const dir of readdirSync(SPECS).filter((n) => /^FEAT-\d{4}-/.test(n)).sort(
   }
 }
 const byName = new Map(tickets.map((t) => [t.name, t]));
+
+// ---- every operation of the contract is somebody's work: a ticket names it
+const CONTRACTS = join("contracts", "openapi");
+const ticketText = tickets.map((t) => readFileSync(t.file, "utf8")).join("\n");
+let operations = 0;
+for (const f of existsSync(CONTRACTS) ? readdirSync(CONTRACTS).filter((n) => n.endsWith(".yaml")).sort() : []) {
+  for (const m of readFileSync(join(CONTRACTS, f), "utf8").matchAll(/^\s*operationId:\s*([A-Za-z0-9_]+)\s*$/gm)) {
+    operations++;
+    if (!ticketText.includes("`" + m[1] + "`")) say(`${join(CONTRACTS, f)}：契約的操作 ${m[1]} 沒有一張票寫到它（做它的那張票用反引號寫出它的名稱）`);
+  }
+}
 
 // ---- what a line names
 const FREE = /可以同時做|可以一起做|不用等|還沒做也可以|好了之後再對真的|對著真的後端看|還沒做時由這一張建|在票\s*\d{2}/;
@@ -442,5 +455,5 @@ if (WRITE) {
   console.error(`✗ ${ORDER} 和票上寫的不一樣：執行 node scripts/check-tickets.mjs --write`);
   process.exit(1);
 } else {
-  console.log(`✓ ${tickets.length} 張票等的票和平台的前置工作（${works.length} 項）都在、沒有互相等成一圈，一共 ${rounds} 輪；${ORDER} 是最新的`);
+  console.log(`✓ ${tickets.length} 張票等的票和平台的前置工作（${works.length} 項）都在、沒有互相等成一圈，一共 ${rounds} 輪；契約的 ${operations} 個操作都有票寫到；${ORDER} 是最新的`);
 }

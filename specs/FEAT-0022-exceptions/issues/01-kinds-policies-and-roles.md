@@ -18,7 +18,7 @@
 - [ ] AC-0022-01 權限和角色：migration 之後，資安人員和任務處理人員多 `exception:read`、`exception:write`；唯讀多 `exception:read`；平台管理者和規則核准人多 `exception:read`、`exception:admin`；多一個內建的角色 `exception-approver`，帶 `core:read`、`report:read`、`report:write`、`exception:read`、`exception:approve`。只有這個角色的人看到空的總覽（FEAT-0010）。
 - [ ] AC-0022-02 類型：`listExceptionKinds` 回五種，照規格〈類型〉那張表：代碼、名稱、說明、`requiredFields`、`rateEffect`、`scoreEffect`。`compensating` 的 `requiredFields` 是 `compensatingControls` 和 `residualRisk`；`maintenance` 是 `plannedFixDate`；`false-positive` 是空的。只有 `false-positive` 是 `excluded`，只有 `compensating` 是 `compliant`。
 - [ ] AC-0022-03 預設的政策：migration 之後 `listExceptionPolicies` 回四列 `isDefault` 是 true 的：重大 90 天，高、中、低各 180 天；`approverGroupRefs` 是空的、沒有 `escalationGroupRef`、`isCompensatingRequired` 是 false、`maxRenewals` 是 2；`effectiveMaxDays` 等於 `maxDays`。
-- [ ] AC-0022-04 新增區域的政策：辦公室、重大、60 天、兩個群組、往上送給 `ciso-office`，回 201，讀得回來，`zoneName` 是辦公室；記一筆稽核紀錄（種類 `exception-policy`，帶內容）。同一個區域同一級再建一次回 409 `exception-policy.exists`。
+- [ ] AC-0022-04 新增區域的政策（`createExceptionPolicy`）：辦公室、重大、60 天、兩個群組、往上送給 `ciso-office`，回 201，讀得回來，`zoneName` 是辦公室；記一筆稽核紀錄（種類 `exception-policy`，帶內容）。同一個區域同一級再建一次回 409 `exception-policy.exists`。
 - [ ] AC-0022-05 只能更短：辦公室重大是 60 天時，台北重大訂 90 天回 422，`errors` 是 `/maxDays` 的 `exception-policy.longer-than-above`；訂 60 天、45 天可以。預設重大是 90 天時，內網重大訂 120 天被擋。群組重複回 `/approverGroupRefs/1` 的 `exception-policy.group-repeated`。
 - [ ] AC-0022-06 上面後來改短：辦公室重大 60 天之後，內網重大訂 30 天（可以）。辦公室那一列 `maxDays` 還是 60、`effectiveMaxDays` 是 30。預設重大改成 20 天之後，內網那一列 `effectiveMaxDays` 是 20。
 - [ ] AC-0022-07 換掉和刪掉：`replaceExceptionPolicy` 換內容，區域和嚴重度不變；稽核紀錄有改前和改後；沒帶 `If-Match` 428、版本不對 412。`deleteExceptionPolicy` 之後那個區域回到上層的；刪預設的回 409 `exception-policy.is-default`。

@@ -514,6 +514,12 @@ components:
     SelftestWidget: { type: string, enum: [selftest-widget] }
     CountResult: { type: object, required: [total], properties: { total: { type: integer, minimum: 0 } } }
 YAML
+  # every operation of a contract has to be named by a ticket, so the example gets one and the order is written again
+  if [[ -f "$D/scripts/check-tickets.mjs" ]]; then
+    mkdir -p "$D/specs/FEAT-9999-selftest/issues"
+    printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: None\n\n- [ ] AC-9999-01 `getSelftestItem`、`listSelftestItems`、`createSelftestItem`、`countSelftestItems`、`getSelftestItemRate`、`listSelftestItemRates`、`receiveSelftestHook`\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
+    (cd "$D" && node scripts/check-tickets.mjs --write >/dev/null 2>&1) || true
+  fi
   git -C "$D" add -A
   if git -C "$D" commit -qm "test: selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約（單筆、列表和它的筆數、封閉的請求、別人定的格式）可以 commit"
   else bad "smc-docs：合規的範例契約被擋下（執行 scripts/check.sh 看原因）"; fi
@@ -526,6 +532,10 @@ YAML
     if blocked "$D" "$1"; then ok "smc-docs：${2}被擋下"; else bad "smc-docs：${2}沒有被擋下"; fi
     git -C "$D" checkout -q HEAD -- "$contract"
   }
+  if [[ -f "$D/scripts/check-tickets.mjs" ]]; then
+    edit 's/operationId: receiveSelftestHook/operationId: receiveSelftestThing/'
+    refused "沒有一張票寫到它" "契約裡沒有票寫到的操作"
+  fi
   edit '/x-smc-permission:/d';                                      refused "smc-permission" "缺少 x-smc-permission "
 
   # DASH-Q03: a number on the overview opens the list it was counted from. A count takes the conditions of its
