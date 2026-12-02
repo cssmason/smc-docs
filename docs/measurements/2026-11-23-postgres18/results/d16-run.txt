@@ -1,0 +1,107 @@
+== 0. size
+findings: 3000200 rows, 711 MB table, 1391 MB indexes
+  finding_asset 43 MB
+  finding_detail_pkey 90 MB
+  finding_same 220 MB
+  finding_sev 146 MB
+  finding_weakness_order 250 MB
+  finding_weakness_zone 194 MB
+  finding_weakness_zone_order 250 MB
+  finding_zone_sev 198 MB
+open findings a caller sees, and how many of them the filters of this run keep:
+  1 zones: 4084 open; most common weakness 159, a rare one 0, known exploited 66, top tenth 423
+  20 zones: 81084 open; most common weakness 2970, a rare one 3, known exploited 1176, top tenth 8150
+  100 zones: 419871 open; most common weakness 15269, a rare one 15, known exploited 5968, top tenth 42206
+  1000 zones: 2550744 open; most common weakness 94085, a rare one 97, known exploited 36285, top tenth 255998
+== 1. the first page of open findings, most severe first
+no filter (ms per transaction)                                    1 zone        20       100     1,000
+  as written, the planner chooses                                133.291     1.587     0.792     1.229
+  as written, walking the index that gives the order             136.514     1.860     0.948     1.185
+  the top of each zone, merged                                     0.598     2.197     8.274   411.611
+  the top of each zone, keys first, then the 51 rows               0.999     1.582     4.195   136.539
+  plans, as written: 1 zone: Index Scan using finding_sev on finding_detail f
+                     1,000 zones: Index Scan using finding_sev on finding_detail f
+  plan, keys first, 1,000 zones: Sort | Sort Key: f.severity_rank, f.first_seen_at, f.id | Nested Loop | Sort
+  one of the smallest zones (1213 open findings): as written 486.476 ms, the top of the zone 0.621 ms
+== 2. the first page of the open findings of one weakness, most severe first, with one index on the weakness at a time
+(weakness, zone, id): the most common weakness (ms per transaction)    1 zone        20       100     1,000
+  as written                                                       0.681     5.043    66.804   353.365
+  the top of each zone, merged                                     0.931     5.636    51.525   674.634
+(weakness, zone, id): a rare weakness (ms per transaction)        1 zone        20       100     1,000
+  as written                                                       0.348     0.400     0.525     1.324
+  the top of each zone, merged                                     0.416     0.663     1.882   111.335
+  plan, as written, most common, 1 zone: Sort | Sort Key: f.severity_rank, f.first_seen_at, f.id | Bitmap Heap Scan on finding_detail f | Bitmap Index Scan on finding_weakness_zone
+  plan, as written, most common, 1,000 zones: Sort | Sort Key: f.severity_rank, f.first_seen_at, f.id | Bitmap Heap Scan on finding_detail f | Bitmap Index Scan on finding_weakness_zone
+(weakness, state, order, zone): the most common weakness (ms per transaction)    1 zone        20       100     1,000
+  as written                                                       1.991     0.767     0.644     1.395
+  the top of each zone, merged                                     0.678     2.662    11.364  1488.317
+(weakness, state, order, zone): a rare weakness (ms per transaction)    1 zone        20       100     1,000
+  as written                                                       0.348     0.406     0.515     1.288
+  the top of each zone, merged                                     0.497     1.069     3.907   141.371
+  plan, as written, most common, 1 zone: Index Scan using finding_weakness_order on finding_detail f
+  plan, as written, most common, 1,000 zones: Index Scan using finding_weakness_order on finding_detail f
+(weakness, zone, state, order): the most common weakness (ms per transaction)    1 zone        20       100     1,000
+  as written                                                       0.738     3.873    25.085   375.320
+  the top of each zone, merged                                     0.589     1.929     6.733   334.682
+(weakness, zone, state, order): a rare weakness (ms per transaction)    1 zone        20       100     1,000
+  as written                                                       0.318     0.430     0.459     1.241
+  the top of each zone, merged                                     0.409     0.570     1.684   122.419
+  plan, as written, most common, 1 zone: Sort | Sort Key: f.severity_rank, f.first_seen_at, f.id | Bitmap Heap Scan on finding_detail f | Bitmap Index Scan on finding_weakness_zone_order
+  plan, as written, most common, 1,000 zones: Sort | Sort Key: f.severity_rank, f.first_seen_at, f.id | Bitmap Heap Scan on finding_detail f | Bitmap Index Scan on finding_weakness_zone_order
+== 3. the findings of one asset, and the totals counted up to 10,001
+one of 100 assets anywhere (most lie outside a small scope) (ms per transaction)    1 zone        20       100     1,000
+  its open findings, most severe first                             0.362     0.418     0.488     0.971
+how many, counted up to 10,001 (ms per transaction)               1 zone        20       100     1,000
+  no filter                                                        1.149     2.020     1.674     2.515
+  the most common weakness                                         3.652    10.479     9.357     5.433
+  a rare weakness                                                  0.432     0.410     0.452     1.104
+== 4. the first page of the open findings of the weaknesses known to be exploited (207 of 20,000)
+the flag is on the weakness only (ms per transaction)             1 zone        20       100     1,000
+  joined, the planner chooses                                      5.121    10.094    17.259   201.720
+  walking the order, asking the weakness for each finding       7446.250   631.032   142.867    11.675
+  the top of each zone, asking the weakness for each               3.656   297.274  1418.296  8625.410
+  the top of each weakness of the set, merged                      4.645     7.128     9.947    42.238
+  the top of each weakness, keys first, then the 51 rows           5.224     6.636     7.739    35.315
+  how many match, counted through the set up to 2,001              5.135     6.929     2.483     1.839
+  how many match, counted through the set up to 10,001             4.501     7.419     9.450     4.456
+  plan, top of each weakness, 1 zone: Sort | Sort Key: f.severity_rank, f.first_seen_at, f.id | Nested Loop | Index Only Scan using weakness_known_exploited on weakness w
+a copy of the flag on every finding, with its own index (ms per transaction)    1 zone        20       100     1,000
+  as written                                                       0.562     1.995     7.516   184.263
+  as written, walking the index that gives the order             111.321     1.554     0.806     1.158
+  the top of each zone, merged                                     0.549     1.756     6.079   236.107
+  how many match, counted up to 10,001                             0.298     0.535     1.290     2.364
+== 5. the same for a large set: the weaknesses in the top tenth by probability of exploitation (2,000 of 20,000)
+the number is on the weakness only (ms per transaction)           1 zone        20       100     1,000
+  joined, the planner chooses                                   1358.800   110.801     7.438     3.557
+  walking the order, asking the weakness for each finding       1377.547   118.469     7.692     3.665
+  the top of each zone, asking the weakness for each               1.709    25.887   384.391  3365.983
+  the top of each weakness of the set, merged                     40.876    69.784   242.287   698.266
+  the top of each weakness, keys first, then the 51 rows          40.825    63.918    75.397   317.582
+  how many match, counted through the set up to 2,001             42.962    14.731     4.636     4.255
+  how many match, counted through the set up to 10,001            47.260    58.283    19.168    12.603
+== 7. the newest first (by when a finding was first seen), without an index of its own
+no filter (ms per transaction)                                    1 zone        20       100     1,000
+  as written (no index gives this order)                           5.223   328.333   949.190  2754.360
+  the newest of each severity, merged, walking                   512.163     4.829     2.411     1.685
+  the newest of each severity of each zone, merged                 0.905     5.532   103.657  1546.617
+  the same, keys first, then the 51 rows                           1.037     2.909    12.369   637.027
+the most common weakness (ms per transaction)                     1 zone        20       100     1,000
+  the newest of each severity, merged                              1.950     1.057     0.811     1.945
+  plan, one weakness, 1 zone: Sort | Sort Key: f.first_seen_at DESC, f.id DESC | Nested Loop | Function Scan on generate_series r
+== 6. what changes cost
+-- a weakness joins or leaves the list of exploited ones (the most common weakness: 110818 findings)
+flag on the weakness only: one row                                                   16 ms      48 kB WAL
+flag on the weakness only: back                                                      15 ms  496 bytes WAL
+copy on every finding: all its findings, in one statement                          8822 ms     895 MB WAL
+copy on every finding: back                                                       10157 ms     915 MB WAL
+-- the daily file of probabilities: 330,000 rows staged, 70 % with new numbers; 18,000 are about a weakness held
+only the identifiers of weaknesses held (18,000 source records), one statement      461 ms      22 MB WAL
+every row of the file (330,000 source records), 1,000 at a time                    8059 ms     383 MB WAL
+then: the weaknesses whose numbers moved take the new ones, one statement          1248 ms     193 MB WAL
+   weaknesses that took new numbers: 18000 of 18,000 with a public identifier
+the same file again the next hour (nothing moved): every row, 1,000 at a time      7201 ms     294 MB WAL
+then: nothing to take                                                               580 ms    1393 kB WAL
+-- a weakness seen for the first time asks what is known about its identifier
+the source records about one identifier                                           0.365 ms
+-- an asset with 200 findings of its own (and some 10 more) moves to another zone
+the asset and, through the foreign key, its findings                              9.569 ms
