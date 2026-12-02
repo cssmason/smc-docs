@@ -1,0 +1,55 @@
+== 0. the rules
+sets: 300; rules: 299895, of which the source still gives 298399
+table 478 MB, indexes 37 MB; a row is 1577 bytes, of which raw 688 and the addresses and services 524
+a rule names 4.7 addresses and 3.3 services; with something unreadable: 47253
+the three devices: 881 asked for, 878 still given; 5000 asked for, 4967 still given; 20000 asked for, 19917 still given
+
+== 1. every rule of one device, by what is read and by how many zones the reader has in scope
+what is read (ms per transaction)                           own zone       100     1,000
+881 rules, A the columns a check can ask about                 5.090     5.437     9.296
+881 rules, B the columns of one check, no list                 1.037     1.424     5.499
+881 rules, D one check, services and source addresses          3.771     3.510     7.530
+881 rules, C whole rows                                       12.250    12.081    15.047
+5000 rules, A the columns a check can ask about               26.926    28.419    53.428
+5000 rules, B the columns of one check, no list                4.441     6.425    25.612
+5000 rules, D one check, services and source addresses        16.611    18.511    38.479
+5000 rules, C whole rows                                      63.266    65.999    88.352
+20000 rules, A the columns a check can ask about             112.827   118.221   203.133
+20000 rules, B the columns of one check, no list              16.736    26.913   103.819
+20000 rules, D one check, services and source addresses       68.705    74.570   155.523
+20000 rules, C whole rows                                    246.066   257.036   343.550
+
+== 2. where the time goes: the device with 20,000 rules, read once with the plan
+A,     1 zones in scope: Index Scan using device_rule_list on device_rule | Index Scan using pick_pkey on pick; execution 77.496 ms; on the wire 12106 kB; Rows Removed by Filter: 83
+A,  1000 zones in scope: Index Scan using device_rule_list on device_rule | Index Scan using pick_pkey on pick; execution 168.482 ms; on the wire 12106 kB; Rows Removed by Filter: 83
+B,     1 zones in scope: Index Scan using device_rule_list on device_rule | Index Scan using pick_pkey on pick; execution 20.200 ms; on the wire 1555 kB; Rows Removed by Filter: 83
+B,  1000 zones in scope: Index Scan using device_rule_list on device_rule | Index Scan using pick_pkey on pick; execution 114.567 ms; on the wire 1555 kB; Rows Removed by Filter: 83
+D,     1 zones in scope: Index Scan using device_rule_list on device_rule | Index Scan using pick_pkey on pick; execution 50.942 ms; on the wire 7614 kB; Rows Removed by Filter: 83
+D,  1000 zones in scope: Index Scan using device_rule_list on device_rule | Index Scan using pick_pkey on pick; execution 151.738 ms; on the wire 7614 kB; Rows Removed by Filter: 83
+C,     1 zones in scope: Index Scan using device_rule_list on device_rule | Index Scan using pick_pkey on pick; execution 153.839 ms; on the wire 37142 kB; Rows Removed by Filter: 83
+C,  1000 zones in scope: Index Scan using device_rule_list on device_rule | Index Scan using pick_pkey on pick; execution 251.272 ms; on the wire 37142 kB; Rows Removed by Filter: 83
+
+== 3. fifty rules read whole by their identifiers (one page of the rules that count against a device)
+what is read (ms per transaction)                           own zone       100     1,000
+881 rules, the fifty of a page, A and the three labels         0.742     0.750     1.414
+20000 rules, the fifty of a page, A and the three labels       0.705     0.805     1.565
+
+== 4. the rules kept under a result, for the device with 20,000 rules
+rows kept: 200 asked for, 200 kept, of which 39 could not be told; 2000 asked for, 2000 kept, of which 305 could not be told; 18000 asked for, 18000 kept, of which 2881 could not be told; the table is 3800 kB, its indexes 3160 kB
+what is read (ms per transaction)                           own zone       100     1,000
+200 kept, the first page with its rules                        0.999     1.177     2.474
+18000 kept, the first page with its rules                      1.006     1.178     2.381
+18000 kept, a page far down with its rules                     1.035     1.145     2.448
+18000 kept, a page of those not told, the first                1.074     1.344     3.623
+18000 kept, how many, up to 10,001                             2.480     6.092    43.504
+200 kept, all of them read to compare                          0.414     0.559     1.789
+2000 kept, all of them read to compare                         1.655     2.439    10.731
+18000 kept, all of them read to compare                       12.284    19.423    83.833
+
+== 5. writing them (every zone in scope, rolled back)
+the first time, 200 rules that count against the device                    7 ms  156 kB WAL
+the first time, 2000 rules that count against the device                   43 ms  1182 kB WAL
+the first time, 18000 rules that count against the device                  363 ms  10 MB WAL
+200 of 18,000 stop counting and 200 others start                           12 ms  1171 kB WAL
+an exception takes effect for 200 of the 18,000                            10 ms  1188 kB WAL
+the device goes under another zone, 18,000 rows follow the result          318 ms  20 MB WAL
