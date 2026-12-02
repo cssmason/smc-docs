@@ -331,6 +331,32 @@ if [[ -d "$D" ]]; then
   if blocked "$D" "重複"; then ok "smc-docs：重複的 AC 編號被擋下"; else bad "smc-docs：重複的 AC 編號沒有被擋下"; fi
   reset_clone "$D"
 
+  # What a ticket waits for has to be there, tickets must not wait for each other, and specs/ORDER.md follows the tickets
+  if [[ -f "$D/scripts/check-tickets.mjs" ]]; then
+    mkdir -p "$D/specs/FEAT-9999-selftest/issues"
+    printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: FEAT-9999 的票 07\n\n- [ ] AC-9999-01 a\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
+    git -C "$D" add -A
+    if blocked "$D" "沒有這一張"; then ok "smc-docs：票等一張不存在的票被擋下"; else bad "smc-docs：票等一張不存在的票沒有被擋下"; fi
+    reset_clone "$D"
+    mkdir -p "$D/specs/FEAT-9999-selftest/issues"
+    printf '# 01: a\n\nStatus: ready-for-agent\nBlocked by: 02\n\n- [ ] AC-9999-01 a\n' > "$D/specs/FEAT-9999-selftest/issues/01-a.md"
+    printf '# 02: b\n\nStatus: ready-for-agent\nBlocked by: 01\n\n- [ ] AC-9999-02 b\n' > "$D/specs/FEAT-9999-selftest/issues/02-b.md"
+    git -C "$D" add -A
+    if blocked "$D" "互相等成一圈"; then ok "smc-docs：兩張票互相等被擋下"; else bad "smc-docs：兩張票互相等沒有被擋下"; fi
+    reset_clone "$D"
+    mkdir -p "$D/specs/FEAT-9999-selftest/issues"
+    printf '# 01: a\n\nStatus: ready-for-agent\nBlocked by: 02\n\n## Backend\n\n- [ ] AC-9999-01 a\n' > "$D/specs/FEAT-9999-selftest/issues/01-a.md"
+    printf '# 02: b\n\nStatus: ready-for-agent\nBlocked by: None\n\n## Frontend\n\n- [ ] AC-9999-02 b\n' > "$D/specs/FEAT-9999-selftest/issues/02-b.md"
+    git -C "$D" add -A
+    if blocked "$D" "只動前端"; then ok "smc-docs：只動後端的票等只動前端的票被擋下"; else bad "smc-docs：只動後端的票等只動前端的票沒有被擋下"; fi
+    reset_clone "$D"
+    mkdir -p "$D/specs/FEAT-9999-selftest/issues"
+    printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: None\n\n- [ ] AC-9999-01 a\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
+    git -C "$D" add -A
+    if blocked "$D" "specs/ORDER.md 和票上寫的不一樣"; then ok "smc-docs：加了票、沒有重寫 specs/ORDER.md 被擋下"; else bad "smc-docs：加了票、沒有重寫 specs/ORDER.md 沒有被擋下"; fi
+    reset_clone "$D"
+  fi
+
   mod=$(awk '/smc-tag-is-module:/{f=1} f&&/values:/{print; exit}' "$D/.spectral.yaml" | sed -E 's/.*\[ *([a-z-]+).*/\1/')
   contract="$D/contracts/openapi/console-api.yaml"; mkdir -p "$(dirname "$contract")"
   problem='{ description: x, content: { application/problem+json: { schema: { type: object, required: [title, status, code], properties: { title: { type: string }, status: { type: integer }, code: { type: string } } } } } }'

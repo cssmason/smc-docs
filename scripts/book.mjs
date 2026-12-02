@@ -851,6 +851,8 @@ function plain(text, owner) {
     }
     let html = esc(part);
     html = html.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>');
+    // a link from the root of the repo to a file this page shows: [0002/01](/specs/FEAT-0002-zone-tree/issues/01-….md)
+    html = html.replace(/\[([^\]]+)\]\(\/([^)\s]+)\)/g, (all, label, path) => (filePlace.has(path) ? `<a href="${filePlace.get(path)}">${label}</a>` : all));
     html = html.replace(/(^|[\s（(：])(https:\/\/[A-Za-z0-9._~:/?#@!$&'*+,;=%-]+)/g, '$1<a href="$2">$2</a>');
     return refs(html, owner);
   }).join("");

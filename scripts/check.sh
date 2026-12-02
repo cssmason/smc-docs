@@ -79,6 +79,11 @@ for dir in specs/FEAT-*/; do
   [[ -n "$dup" ]] && { echo "${dir}：AC 編號重複：$dup"; fail=1; }
 done
 
+# A ticket says in words which tickets it waits for. A name that is gone, or two tickets that wait for each other,
+# is caught here; the rounds the tickets can be done in are kept in specs/ORDER.md, which has to be up to date
+echo "== 票等的票（Blocked by、specs/ORDER.md）"
+node scripts/check-tickets.mjs || fail=1
+
 echo "== 模組清單（domains/README.md 和 .spectral.yaml）"
 doc=$(grep -oE '^\| `[a-z-]+`' domains/README.md 2>/dev/null | tr -d '|` ' | sort | xargs)
 lint=$(awk '/smc-tag-is-module:/{f=1} f&&/values:/{print; exit}' .spectral.yaml | sed -E 's/.*\[(.*)\].*/\1/' | tr ',' '\n' | tr -d ' ' | sort | xargs)
