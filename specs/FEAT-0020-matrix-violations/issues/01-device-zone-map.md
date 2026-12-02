@@ -17,7 +17,7 @@
 - [ ] AC-0020-01 還沒有人對過：`fw-edge-01` 匯入規格〈例子〉的規則之後，`getDeviceZoneMap` 回 `revision` 0、`entries` 是空的、有 ETag；`deviceZones` 是 `dmz`（1、3）、`trust`（4、3）、`untrust`（3、2），`isMapped` 都是 false，`unmappedDeviceZoneCount` 是 3。
 - [ ] AC-0020-02 換整張：帶 `If-Match` 是版本 0，送〈例子〉的三筆（`untrust` 是外面、`dmz` 是對外服務區、`trust` 是內網）。回 `revision` 1；再讀一次三個名稱的 `isMapped` 都是 true、`unmappedDeviceZoneCount` 是 0，端點帶區域的代碼和名稱。
 - [ ] AC-0020-03 版本：沒帶 `If-Match` 回 428；帶舊的版本回 412，內容沒有變。
-- [ ] AC-0020-04 內容不合，一次全部回：同一個名稱兩筆（`Trust` 和 `trust`）、一筆裡同一個端點兩次、`kind` 是 `zone` 卻沒有 `zoneId`、不存在的區域、停用的區域。回 422 `device-zone-map.content-invalid`，`errors` 有五筆，各指到 `/entries/N/...` 對的位置、帶規格那張表的代碼；什麼都沒存。
+- [ ] AC-0020-04 內容不合，一次全部回：同一個名稱兩筆（`Trust` 和 `trust`；`device-zone-map.zone-repeated`）、一筆裡同一個端點兩次（`device-zone-map.endpoint-repeated`）、`kind` 是 `zone` 卻沒有 `zoneId`（`zone-matrix.endpoint-invalid`）、不存在的區域（`zone-matrix.zone-not-found`）、停用的區域（`zone-matrix.zone-retired`）。回 422 `device-zone-map.content-invalid`，`errors` 有五筆，各指到 `/entries/N/...` 對的位置、帶規格那張表的代碼；什麼都沒存。
 - [ ] AC-0020-05 上限：501 筆、一筆 21 個端點、名稱 201 個字，都是 400。500 筆存得進去、讀得回來。
 - [ ] AC-0020-06 誰能做：資產不存在或在呼叫者的資料範圍外，兩個操作都回 404 `device-zone-map.asset-not-found`；沒登入 401；沒有 `connectivity:read` 讀是 403；有 `connectivity:read`、沒有 `connectivity:write` 換是 403。端點的區域在呼叫者的範圍外也對得上去。
 - [ ] AC-0020-07 換了之後：這台設備被排進去重新比（票 05）；稽核紀錄一筆，種類 `device-zone-map`，有改前和改後、帶設備的區域；讀 `getDeviceZoneMap` 留一筆讀取紀錄。

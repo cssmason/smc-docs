@@ -21,7 +21,7 @@
 - [ ] AC-0017-02 改了哪些部分：例子位置 1 的 `changedParts` 是 `severity` 和 `parameters`，兩筆新增的是空的。另外三批各只改 `GR-CFG-002` 的一個地方：只改說明，是 `description`；只改一條規則的 `label`，是 `checks`；改成只觀察並給日期，是 `mode`。
 - [ ] AC-0017-03 什麼算一樣：`GR-CFG-001` 的內容換這幾種寫法各送一次（和一筆有改的一起送），它都不留、算進 `unchangedCount`：沒寫的清單寫成空的陣列；`mode` 寫出 `enforce`；`platforms` 的順序對調；`absent` 的規則帶空的 `where`。`GR-CFG-002` 把兩條規則或兩個參數的順序對調（測試先讓它各有兩個），算有變：`checks`、`parameters`。
 - [ ] AC-0017-04 都沒有變：清單只有 `GR-CFG-001`（和現在生效的一樣），回 422 `control-change-set.no-change`；沒有多出任何批次或變更。
-- [ ] AC-0017-05 規格〈例子〉的檔案 B：回 422 `control-change-set.content-invalid`，`errors` 正好四筆，`pointer` 和 `code` 和例子的表一樣；沒有多出任何批次或變更。
+- [ ] AC-0017-05 規格〈例子〉的檔案 B：回 422 `control-change-set.content-invalid`，`errors` 正好四筆，`pointer` 和 `code` 和例子的表一樣（第三筆是 `/entries/2/code` 的 `control-change-set.code-repeated`）；沒有多出任何批次或變更。
 - [ ] AC-0017-06 內容的檢查和單獨一份一樣：FEAT-0011〈規則和錯誤碼〉第二張表裡 `/definition` 底下的每一種、FEAT-0013〈檢查怎麼寫〉那張表的每一種，各放在清單的第三筆送一次：`pointer` 是 `/entries/2` 接上原本的，`code` 一樣。
 - [ ] AC-0017-07 編號有錯的那一筆不看內容：退役的編號那一筆同時帶著不合規則的參數，`errors` 裡它只有 `control.retired` 一個。同一批裡另外兩筆各有一個內容的錯，三個錯都在。
 - [ ] AC-0017-08 `isNewOnly`：檔案 A 加 `isNewOnly`，回 422，`/entries/0/code` 和 `/entries/1/code` 都是 `control.code-taken`（和現在生效的一樣的那一筆也算）。只送後兩筆、帶 `isNewOnly`，回 201，批次的 `isNewOnly` 是真的。

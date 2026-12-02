@@ -29,7 +29,7 @@
 - [ ] AC-0012-09 `updateFrameworkRequirement`：改得了 `code`、`title`、`note`；`title` 和 `note` 給 `null` 是清掉。`parentId` 給另一條是搬過去、給 `null` 是搬到最上層；搬到自己或自己底下的條文回 422 `framework-requirement.parent-invalid`。`If-Match` 照 API-50。用別的框架的 `frameworkId` 去改回 404 `framework-requirement.not-found`。
 - [ ] AC-0012-10 `deleteFrameworkRequirement`：回 204，之後讀不到。底下還有條文回 409 `framework-requirement.has-children`。`If-Match` 照 API-50。
 - [ ] AC-0012-11 `importFrameworkRequirements`：三列，一列是新的編號、一列是已經有的編號加新的標題、一列和現在完全一樣，回 `createdCount` 1、`updatedCount` 1、`unchangedCount` 1。已經有的那一列沒給 `note`，原本的說明還在。`parentCode` 指到同一批裡另一列的，收，而且不管兩列的先後。沒有出現在這一批的條文都還在。
-- [ ] AC-0012-12 整批不收：同一個編號出現兩次、`parentCode` 哪裡都找不到、收了會繞成一圈，各回 422 `framework-import.content-invalid`，`errors` 的 `pointer` 指到那一列的那一欄、`code` 照規格的表；兩個問題就有兩筆。被拒絕之後一列都沒有進去。超過 500 列回 400。
+- [ ] AC-0012-12 整批不收：同一個編號出現兩次（`framework-requirement.code-repeated`）、`parentCode` 哪裡都找不到（`framework-requirement.parent-not-found`）、收了會繞成一圈（`framework-requirement.parent-invalid`），各回 422 `framework-import.content-invalid`，`errors` 的 `pointer` 指到那一列的那一欄、`code` 照規格的表；兩個問題就有兩筆。被拒絕之後一列都沒有進去。超過 500 列回 400。
 - [ ] AC-0012-13 稽核和權限：建立、修改、退役框架各交出一筆（種類 `framework`）；新增、修改、刪除條文各交出一筆（種類 `framework-requirement`，帶改前和改後）；整批貼上交出一筆，記在框架上，帶新增和改了哪些編號。被拒絕的不交出。十一個操作各有 401 和 403：資安人員（沒有 `compliance:admin`）七個寫的操作都是 403。
 
 ## 要附的證據

@@ -23,7 +23,7 @@
 - [ ] AC-0011-02 `createControlChange` 起草一條新的控制項（`kind` 是 `revision`，有 `code` 和 `definition`）：回 201 和 `ETag`；`state` 是 `draft`、`isNewControl` 是 `true`、`version` 是 0、沒有 `controlId`；`createdBy` 是呼叫的人。`definition` 讀回來和送的一樣：清單裡重複的只剩一個、網段是標準的寫法、沒送的欄位不出現。這時候 `listControls` 沒有它。
 - [ ] AC-0011-03 草稿只有作者看得到：別人 `getControlChange` 得到 404 `control-change.not-found`，`replaceControlChange`、`deleteControlChange` 也是 404；別人的 `listControlChanges` 沒有它、`totalSize` 也不算。作者自己的清單有它：`isMine=true` 有、`isMine=false` 沒有。
 - [ ] AC-0011-04 結構：`revision` 的 `controlId` 和 `code` 都沒給、兩個都給、新增的沒有 `definition`、新增的給了 `baseVersion`，各回 422 `control-change.content-invalid`，`errors` 的 `pointer` 和 `code`（`control-change.part-required`、`control-change.part-not-allowed`）照規格的表；什麼都沒存。
-- [ ] AC-0011-05 參數的定義：名稱重複、方向和型別配不起來（四種型別各驗一個不能配的方向）、預設值不是剛好一個屬性、預設值的屬性和型別不合、網段讀不成（主機的位元不是 0、遮罩太長、不是位址），各回 422，`pointer` 指到那個參數的那一欄、`code` 照表。一次有三個地方不合，`errors` 就有三筆。
+- [ ] AC-0011-05 參數的定義：名稱重複（`control.parameter-repeated`）、方向和型別配不起來（`control.parameter-strictness-mismatch`；四種型別各驗一個不能配的方向）、預設值不是剛好一個屬性、預設值的屬性和型別不合、網段讀不成（主機的位元不是 0、遮罩太長、不是位址），各回 422，`pointer` 指到那個參數的那一欄、`code` 照表。一次有三個地方不合，`errors` 就有三筆。
 - [ ] AC-0011-06 編號：已經有控制項在用的編號回 409 `control.code-taken`（這張票還做不出生效的控制項，用測試的輔助類別先放一條）；格式不合契約的、超過 20 個參數的回 400。
 - [ ] AC-0011-07 `replaceControlChange`：回 200 和新的 `ETag`，內容整份換掉（上一份有、這一份沒送的 `description` 不見了），`version` 多一；新增的草稿可以換編號。規則和 AC-0011-04、AC-0011-05 一樣。沒帶 `If-Match` 回 428，帶的不是現在的版本回 412，兩種都沒有改到。
 - [ ] AC-0011-08 `deleteControlChange`：回 204，之後 `getControlChange` 是 404、清單裡沒有它；`If-Match` 照 API-50。

@@ -20,7 +20,7 @@
 - [ ] AC-0018-01 一開始：`getZoneMatrix` 回 `matrixVersion` 0、`defaultPolicy` 是 `undefined`、`cellCount` 0、`hasPendingChange` 是假的，沒有 `effectiveAt`。資料表裡矩陣只有一列；用測試的輔助類別再放一列被拒絕。
 - [ ] AC-0018-02 起草：資安人員用規格〈例子〉第 1 版的六格叫 `createZoneMatrixChange`（`baseVersion` 0），回 201 和 `ETag`；狀態 `draft`、`cellCount` 6、`isStale` 是假的。`getZoneMatrixChange` 讀回來：六格的來源和目的帶著區域的代碼和名稱（外面的那一邊 `kind` 是 `outside`）、政策、服務、理由；每一格都沒有 `before`。`getZoneMatrix` 還是第 0 版、`hasPendingChange` 是假的。
 - [ ] AC-0018-03 服務會整理：一格送 tcp/81、tcp/80、tcp/8050-8200、tcp/8000-8100、udp/53、icmp、協定號碼 50，讀回來是 tcp/80-81、tcp/8000-8200、udp/53、icmp、協定號碼 50，照這個順序。tcp/443 那一段帶著 `name` 是 `https`。
-- [ ] AC-0018-04 內容不合規則：規格〈規則和錯誤碼〉第二張表除了 `zone-matrix.looser-than-above` 以外的每一列各送一次，回 422 `zone-matrix-change.content-invalid`，`errors` 的 `pointer` 和 `code` 和表上一樣；沒有多出變更。一次送三格各有一個錯，三個都在。
+- [ ] AC-0018-04 內容不合規則：規格〈規則和錯誤碼〉第二張表除了 `zone-matrix.looser-than-above` 以外的每一列各送一次（`zone-matrix.endpoint-invalid`、`zone-matrix.zone-not-found`、`zone-matrix.zone-retired`、`zone-matrix.outside-to-outside`、`zone-matrix.cell-repeated`、`zone-matrix.services-required`、`zone-matrix.services-not-allowed`、`zone-matrix.note-not-allowed`、`zone-matrix.service-invalid`），回 422 `zone-matrix-change.content-invalid`，`errors` 的 `pointer` 和 `code` 和表上一樣；沒有多出變更。一次送三格各有一個錯，三個都在。
 - [ ] AC-0018-05 來源或目的有錯的那一格不往下看：區域不存在的那一格同時是限制卻沒有服務，`errors` 裡它只有 `zone-matrix.zone-not-found`。
 - [ ] AC-0018-06 停用的區域：對一個停用的區域設一格，是 `zone-matrix.zone-retired`；拿掉它原本的格子（`unset`）可以。內建的「未分區」可以當來源或目的。
 - [ ] AC-0018-07 和現在一樣的不留：第 1 版生效之後（測試用輔助類別直接放），送三格：一格和現在一模一樣（服務換個順序、拆成兩段寫）、一格 `unset` 一對本來就沒有格子的、一格真的有改。回 201，`cellCount` 是 1。三格都和現在一樣時回 422 `zone-matrix-change.no-change`。

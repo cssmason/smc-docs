@@ -18,7 +18,7 @@
 ## Backend
 
 - [ ] AC-0013-26 檢查跟著內容走：`createControlChange` 帶規格〈檢查怎麼寫〉那段 JSON 的 `checks`，回的變更裡有同樣的內容（每一條規則沒給的 `within`、`having`、`lacking`、`where` 回空的陣列）。核准之後 `getControl` 的 `definition.checks` 是它，`listControlVersions` 的那一版也是；再核准一次改了檢查的變更，上一版的檢查還在上一版裡。沒有帶 `checks` 的內容，`checks` 是空的，`ControlSummary.checkPlatforms` 是空的；帶了的，`checkPlatforms` 是用到的平台代碼。
-- [ ] AC-0013-27 存的時候擋下：規格那張表的每一列各一個案例，回 422 `control-change.content-invalid`，`errors` 的 `pointer` 和 `code` 和表上的一樣。一次送三個不同的錯，三個都在 `errors` 裡，和 FEAT-0011 自己的錯（例如參數的預設值不合）一起回。`createControlChange`、`replaceControlChange` 當下擋；`submitControlChange` 和 `approveControlChange` 再檢查一次。
+- [ ] AC-0013-27 存的時候擋下：規格那張表的每一列各一個案例，回 422 `control-change.content-invalid`，`errors` 的 `pointer` 和 `code` 和表上的一樣；包含同一個樣式裡兩個值同名的 `control.check-capture-repeated`、條件用了樣式沒有的名字的 `control.check-capture-unknown`。一次送三個不同的錯，三個都在 `errors` 裡，和 FEAT-0011 自己的錯（例如參數的預設值不合）一起回。`createControlChange`、`replaceControlChange` 當下擋；`submitControlChange` 和 `approveControlChange` 再檢查一次。
 - [ ] AC-0013-28 中間變了的也擋得住：草稿存好之後，它用到的平台代碼其實從來不存在的情況在起草時就擋（`control.check-platform-unknown`）；一份送出的變更拿掉一個參數、但檢查還在用它：`control.check-parameter-unknown`；參數的型別和運算要的不一樣、`whenTrue` 指到不是是非的參數：`control.check-parameter-type-mismatch`。同一個平台出現在兩組裡：`control.check-platform-repeated`。
 - [ ] AC-0013-29 契約的上限由平台擋：一組超過二十條規則、超過十組、`within` 超過三個、`where` 超過五個、樣式超過 200 個字元，回 400。樣式沒超過 200 個字元但超過 24 個字：422，`control.check-pattern-invalid`。
 - [ ] AC-0013-30 樣式：規格那張表的十二列，一列一個案例。另外：字和字中間多幾個空白、行前面的縮排都不影響；`<rest>` 可以一個字都沒有；`netmask` 和 `wildcard` 各吃兩個字，遮罩不連續的對不上；`cidr` 和 `netmask` 讀到的位址有主機位元時讀成它所在的網段；IPv6 的位址和網段也讀得了；`secret` 對得上兩種記號，`default-secret` 只對得上 `[masked-default]`；`int` 超過十位數對不上。

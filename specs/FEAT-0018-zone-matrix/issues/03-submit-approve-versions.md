@@ -18,7 +18,7 @@
 
 - [ ] AC-0018-28 送出：作者送出規格〈例子〉的草稿，回 200，狀態 `proposed`、有 `submittedAt`。`getZoneMatrix` 的 `hasPendingChange` 是真的、`pendingChangeId` 是它；矩陣還是第 0 版，`lookupZoneMatrix` 每一對都還是沒有政策。另一個只有 `connectivity:read` 的人現在讀得到這份變更。
 - [ ] AC-0018-29 核准：規則核准人帶 `If-Match` 和說明核准，回 200，狀態 `approved`、`resultVersion` 1、`decidedBy` 是他。`getZoneMatrix`：第 1 版、`cellCount` 6、有 `effectiveAt`、沒有在等的變更。`lookupZoneMatrix` 和規格的表一樣。`listZoneMatrixVersions` 有一筆：第 1 版、這份變更、誰送的、誰核准的、`setCount` 6、`unsetCount` 0。
-- [ ] AC-0018-30 第二版和歷史：再核准一份變更：把新竹到機房改成封鎖、拿掉外面到對外服務區、設「機房到外面：封鎖」。矩陣是第 2 版、`cellCount` 6；版本的清單新的在前，第 2 版 `setCount` 2、`unsetCount` 1。`listZoneMatrixCells` 帶 `matrixVersion` 1 還是原本的六格；`lookupZoneMatrix` 帶 `matrixVersion` 1 問新竹到機房，是限制 tcp/443。這份變更讀回來，三格的 `before` 是核准那一刻的樣子；之後矩陣再變，它也不變。
+- [ ] AC-0018-30 第二版和歷史：再核准一份變更：把新竹到機房改成封鎖、拿掉外面到對外服務區、設「機房到外面：封鎖」。矩陣是第 2 版、`cellCount` 6；版本的清單新的在前，第 2 版 `setCount` 2、`unsetCount` 1。`listZoneMatrixCells` 帶 `matrixVersion` 1 還是原本的六格，帶矩陣沒有過的版次（9）回 422 `zone-matrix.version-not-found`；`lookupZoneMatrix` 帶 `matrixVersion` 1 問新竹到機房，是限制 tcp/443。這份變更讀回來，三格的 `before` 是核准那一刻的樣子；之後矩陣再變，它也不變。
 - [ ] AC-0018-31 同時只有一份在等：一份在等核准時，另一個人送出自己的草稿，回 409 `zone-matrix-change.pending-exists`，他的草稿還是草稿。兩個人同時送出，重複二十次：每一次都是一個 200、一個 409。
 - [ ] AC-0018-32 過時的不能送：草稿存好之後矩陣多了一版，送出回 409 `zone-matrix-change.stale`。作者用 `replaceZoneMatrixChange` 帶新的 `baseVersion` 存過之後送得出去。
 - [ ] AC-0018-33 送出和核准時再檢查一次：草稿存好之後，它帶的一個區域被停用了：送出回 422，`errors` 是那一格的 `zone-matrix.zone-retired`。送出之後才停用：核准回 422，矩陣不變。

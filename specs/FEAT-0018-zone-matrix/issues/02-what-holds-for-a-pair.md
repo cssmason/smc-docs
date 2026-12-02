@@ -26,7 +26,7 @@
 - [ ] AC-0018-23 上層後來改嚴：起草把「辦公室到機房」改成封鎖。存得起來；`impact.overshadowedCount` 是 1，`overshadowed` 是新竹到機房。用 `lookupZoneMatrix` 帶這份草稿的 `changeId` 問新竹到機房：封鎖、`inherited`、`hasOwnCell` 是真的、`isOwnCellEffective` 是假的。不帶 `changeId` 問，還是限制 tcp/443。
 - [ ] AC-0018-24 `defaultPolicy` 是 `block` 時（測試直接放）：機房到對外服務區是封鎖、`origin` 是 `default`；台北到台北是允許、`same-zone`。
 - [ ] AC-0018-25 `listZoneMatrixCells`：第 1 版的六格，照來源和目的的名稱排；`sourceZoneId`、`destinationZoneId`、`policy`、`hasOutside` 各自有用；`involvesZoneId` 給「辦公室」回辦公室到機房、新竹到機房，以及來源或目的是內網的那三格。每一格有 `sinceVersion`、`changeId`、`isEffective`。AC-0018-23 那份變更核准之後，`isEffective=false` 只回新竹到機房。
-- [ ] AC-0018-26 問的請求不合規則：不存在的區域、`kind` 是 `zone` 沒有 `zoneId`、`tcp` 的服務沒有埠、`matrixVersion` 和 `changeId` 一起給、別人的草稿當 `changeId`、不存在的版次，各回 422 `zone-matrix-lookup.content-invalid`，`errors` 和規格寫的一樣。41 個來源回 400。
+- [ ] AC-0018-26 問的請求不合規則：不存在的區域、`kind` 是 `zone` 沒有 `zoneId`、`tcp` 的服務沒有埠、`matrixVersion` 和 `changeId` 一起給（`zone-matrix-lookup.version-and-change`）、別人的草稿當 `changeId`（`zone-matrix-change.not-found`）、不存在的版次（`zone-matrix.version-not-found`），各回 422 `zone-matrix-lookup.content-invalid`，`errors` 和規格寫的一樣。41 個來源回 400。
 - [ ] AC-0018-27 誰能問、留紀錄：兩個操作沒登入 401、沒有 `connectivity:read` 403。資料範圍只有「台北」的人問得到對外服務區到機房，也列得出整張的六格。`lookupZoneMatrix` 之後多一筆讀取紀錄（種類 `zone-matrix`）；`listZoneMatrixCells` 之後多一筆，帶這一頁每一格的識別碼。
 
 ## 要附的證據

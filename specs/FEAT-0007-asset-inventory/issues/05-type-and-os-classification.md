@@ -23,7 +23,7 @@
 - [ ] AC-0007-69 先後：同一段文字，指定來源的規則先於不指定來源的；`equals` 先於 `contains`；文字比較長的先；都一樣時先建立的先。每一條各有一個測試。
 - [ ] AC-0007-70 `createAssetClassificationRule`：回 201 和 `ETag`。屬性是 `asset-type` 卻沒給 `assetType`（或給了 `osFamily`），反過來也一樣，回 422 `asset-classification-rule.target-mismatch`；來源不存在回 422 `asset-classification-rule.data-source-not-found`；同一個屬性、來源、比法和文字已經有一條回 409 `asset-classification-rule.exists`。被拒絕的沒有留下資料。
 - [ ] AC-0007-71 加了規則之後，受影響的資產在背景重算：原本沒有類型的資產有了類型，`version` 加一；不受影響的資產沒有被改。不用重新匯入。
-- [ ] AC-0007-72 `deleteAssetClassificationRule`：回 204，受影響的資產在背景重算，回到刪之前會有的結果。內建的規則回 409 `asset-classification-rule.built-in`；不存在回 404；沒帶 `If-Match` 是 428，版本不符是 412。
+- [ ] AC-0007-72 `deleteAssetClassificationRule`：回 204，受影響的資產在背景重算，回到刪之前會有的結果。內建的規則回 409 `asset-classification-rule.built-in`；不存在回 404 `asset-classification-rule.not-found`；沒帶 `If-Match` 是 428，版本不符是 412。
 - [ ] AC-0007-73 `listUnclassifiedAssetValues`：沒有規則轉得了的寫法，一個來源的一種寫法一項，有還在回報的筆數，筆數多的在前面；可以依屬性和來源篩選。加了規則、重算完之後，那一項不在清單上。
 - [ ] AC-0007-74 稽核：新增和刪除各交出一筆，內容是那一條規則。四個操作各有 401 和 403。
 

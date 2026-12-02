@@ -21,7 +21,7 @@
 - [ ] AC-0022-26 一對區域的範圍：規格〈例子〉一對區域那張表的八列，蓋住的各是表上寫的。丙歸在機房、兩關都沒有群組（第二關原因 [`conditional-scope`]）；己用對外服務區的政策：`sec-managers`，再一關 `ciso-office`，`limitDays` 90。一筆 `isAnyService` 的違規：沒寫服務的例外蓋得住，寫了服務的蓋不住。
 - [ ] AC-0022-27 整條控制項：戊蓋住 F1；多一筆 F4 之後蓋住 F1、F4。沒有 `zoneId`，用預設的政策：兩關都沒有群組。
 - [ ] AC-0022-28 只算還在的：F1 解決之後甲的試算 `coveredCount` 是 0。一張蓋住重大和高各一筆的申請，`severity` 是重大，`findings` 重大的在前。蓋住 60 筆時 `findings` 只有 50 筆、`coveredCount` 是 60。沒有 `scoring` 算的嚴重度時用來源給的；兩個都沒有當成低。
-- [ ] AC-0022-29 `blockers`：申請到的那一天是今天：`/requestedUntil` 的 `until-in-past`；731 天後：`until-too-far`。補償控制的類型沒有列補償控制、沒有剩餘風險：兩筆 `field-required`，`pointer` 各指到那一欄。等待維護沒有 `plannedFixDate`：`field-required`；比今天早：`date-invalid`。政策寫一定要補償控制時，風險接受沒有列：`field-required`；誤判不用。蓋住超過上限（把 `smc.exception.max-covered-findings` 調成 2 來測）：`too-many-findings`。有 `blockers` 時試算照樣回 200。
+- [ ] AC-0022-29 `blockers`：申請到的那一天是今天：`/requestedUntil` 的 `exception-request.until-in-past`；731 天後：`exception-request.until-too-far`。補償控制的類型沒有列補償控制、沒有剩餘風險：兩筆 `field-required`，`pointer` 各指到那一欄。等待維護沒有 `plannedFixDate`：`field-required`；比今天早：`date-invalid`。政策寫一定要補償控制時，風險接受沒有列：`field-required`；誤判不用。蓋住超過上限（把 `smc.exception.max-covered-findings` 調成 2 來測）：`exception-request.too-many-findings`。有 `blockers` 時試算照樣回 200。
 - [ ] AC-0022-30 `connectivity` 公開的東西：`exception` 的帳號讀得到 `connectivity.pub_violation`（發現的識別碼、位置的兩端、`is_any_service`、超出的服務、狀態），只有 `app.zones` 裡的區域的，沒有設範圍時一筆都沒有；它讀不到 `connectivity.violation` 這張表。服務「落在裡面」：tcp/8440-8443 落在 [tcp/8000-8442、tcp/8443] 裡面；udp/53 不落在 tcp/53 裡面；ICMP 只落在 ICMP 裡面。
 - [ ] AC-0022-31 誰能做、記什麼：`previewExceptionRequest` 沒登入 401、沒有 `exception:write` 403；內容不合規則回 422（和存草稿同一批檢查）。試算前後 `exception` 的表逐列一樣、沒有稽核紀錄；回的每一筆發現各有一筆讀取紀錄。
 

@@ -19,7 +19,7 @@
 - [ ] AC-0037-01 `createZoneMove`，規格〈例子〉第 2 步：201、`state` 是 `proposed`、`zone` 是新竹、`previousParent` 是辦公室、`newParent` 是機房、`isToTopLevel` 是 false、`reason` 和 `proposedBy`（甲）有值、沒有 `decidedBy`、`blockedBy` 是空的；回應有 `ETag`。新竹的上層還是辦公室。新竹實驗室停用之後提出同一件也是 201（停用的下層跟著走）。
 - [ ] AC-0037-02 最上層：新竹帶 `isToTopLevel: true` 是 201、沒有 `newParent`；一個內網的最上層區域搬到「內網」底下是 201、沒有 `previousParent`。
 - [ ] AC-0037-03 `newParentId` 和 `isToTopLevel: true` 都給、兩個都沒給、只給 `isToTopLevel: false`：422 `zone-move.target-invalid`。
-- [ ] AC-0037-04 規則一條一個案例，各回規格那張表的狀態碼和 `code`：區域不存在；搬「未分區」、搬到「未分區」底下；搬停用的區域；新的上層不存在、是停用的；搬到自己、搬到自己底下的區域；搬到現在的上層、最上層的再搬到最上層；對外和內網不同；搬完超過第 8 層（先建一條到第 8 層的線）。同時違反兩條時回表上前面的那一條（兩個案例）。每一種之後清單沒有多一筆。
+- [ ] AC-0037-04 規則一條一個案例，各回規格那張表的狀態碼和 `code`：區域不存在（`zone-move.zone-not-found`）；搬「未分區」、搬到「未分區」底下；搬停用的區域；新的上層不存在、是停用的；搬到自己、搬到自己底下的區域（`zone-move.into-own-subtree`）；搬到現在的上層、最上層的再搬到最上層（`zone-move.same-parent`）；對外和內網不同；搬完超過第 8 層（先建一條到第 8 層的線）。同時違反兩條時回表上前面的那一條（兩個案例）。每一種之後清單沒有多一筆。
 - [ ] AC-0037-05 一次一件：有搬移在等時再提出（同一個區域、別的區域）是 409 `zone-move.pending-exists`；那一件被退回、撤回或確認之後可以再提出。兩個請求同時提出，一個 201、一個 409。
 - [ ] AC-0037-06 `listZoneMoves`：新的在前；`state` 給兩個值；`zoneId`；`pageSize` 和 `pageToken` 翻到底不漏不重；`totalSize`；每一筆都沒有 `impact`。
 - [ ] AC-0037-07 `getZoneMove`：`ETag` 就是 `version`；不存在的識別碼 404 `zone-move.not-found`。
