@@ -13,7 +13,7 @@
 
 ## Backend
 
-- [ ] AC-0021-23 讀一次試算：`getZoneMatrixChangeTrial` 回契約寫的每一欄；還在算的時候 `comparedCount` 小於 `deviceCount`、`finishedAt` 沒有；沒試算過的變更回 404 `zone-matrix-change-trial.not-found`；別人的草稿回 404 `zone-matrix-change.not-found`。
+- [ ] AC-0021-23 讀一次試算：`getZoneMatrixChangeTrial` 回契約寫的每一欄；還在算的時候 `comparedCount` 小於 `deviceCount`、`finishedAt` 沒有；沒試算過的變更回 404 `zone-matrix-change-trial.not-found`；別人的草稿回 404 `zone-matrix-change.not-found`。`listZoneMatrixChangeTrialResults` 對這兩種情況回的一樣。
 - [ ] AC-0021-24 總數和範圍內的：資料範圍只有機房的人讀變更甲的試算，`totalAddedViolationCount` 是 2、`totalRemovedViolationCount` 是 1、`totalKeptViolationCount` 是 2，和範圍是全部的人看到的一樣；他的 `addedViolationCount` 是 0、`removedViolationCount` 是 1。範圍是全部的人兩組數字一樣。
 - [ ] AC-0021-25 清單：`listZoneMatrixChangeTrialResults` 會多的排在會少的前面；每一筆有 `effect`、設備、規則的鍵和名稱、違反哪一格、多放行的服務、位置、歸在哪個區域；會少的那一筆有 `violationId`，是現在那一筆違規。
 - [ ] AC-0021-26 清單的條件：`effect`、`assetId`、`zoneId` 和 API-39 的三個各自篩得對；分頁和 `totalSize` 照慣例。

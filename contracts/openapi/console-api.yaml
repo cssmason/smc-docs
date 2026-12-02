@@ -162,9 +162,9 @@ paths:
     patch:
       operationId: updateZone
       description: >-
-        Renames a zone or changes its environment. The code, the parent and the exposure of a zone do not change
-        here. Leaving the cloud environment clears the cloud provider. Code zone.built-in answers 409 for the
-        built-in zone; zone.cloud-provider-not-allowed answers 422.
+        Renames a zone or changes its environment. The code, the parent and the exposure of a zone do not change here.
+        Leaving the cloud environment clears the cloud provider. Code zone.built-in answers 409 for the built-in zone;
+        zone.cloud-provider-not-allowed answers 422. Code zone.not-found answers 404.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -205,7 +205,8 @@ paths:
       operationId: retireZone
       description: >-
         Retires a zone: it keeps its data and stays visible, and takes no new zones or segments. Retiring a retired
-        zone changes nothing. Codes zone.has-active-children and zone.built-in answer 409.
+        zone changes nothing. Codes zone.has-active-children and zone.built-in answer 409. Code zone.not-found answers
+        404.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -232,8 +233,8 @@ paths:
     post:
       operationId: reactivateZone
       description: >-
-        Puts a retired zone back in use. Reactivating an active zone changes nothing. Code zone.parent-retired
-        answers 409.
+        Puts a retired zone back in use. Reactivating an active zone changes nothing. Code zone.parent-retired answers
+        409. Code zone.not-found answers 404.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -288,10 +289,10 @@ paths:
     post:
       operationId: createZoneSegment
       description: >-
-        Adds a network segment to a zone. Without an address space the segment goes to the default one. A segment
-        may lie inside a segment of another zone; an address then belongs to the smallest segment around it.
-        Codes zone.retired, zone.built-in and zone-segment.cidr-taken answer 409; zone-segment.cidr-invalid and
-        zone-segment.address-space-not-found answer 422.
+        Adds a network segment to a zone. Without an address space the segment goes to the default one. A segment may
+        lie inside a segment of another zone; an address then belongs to the smallest segment around it. Codes
+        zone.retired, zone.built-in and zone-segment.cidr-taken answer 409; zone-segment.cidr-invalid and
+        zone-segment.address-space-not-found answer 422. Code zone.not-found answers 404.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -355,12 +356,14 @@ paths:
     get:
       operationId: getZoneMoveImpact
       description: >-
-        Says what moving the zone under another parent would change, and changes nothing: how many zones, segments
-        and assets would move along, who would lose and who would gain sight of them, and what each module counts
-        of its own rules. Exactly one of newParentId and isToTopLevel is given; anything else answers 422 with code
-        zone-move.target-invalid. The move is checked as createZoneMove checks it and answers the same codes, except
-        that a move already waiting does not stand in the way. Code zone.not-found answers 404. Reading it is
-        recorded.
+        Says what moving the zone under another parent would change, and changes nothing: how many zones, segments and
+        assets would move along, who would lose and who would gain sight of them, and what each module counts of its
+        own rules. Exactly one of newParentId and isToTopLevel is given; anything else answers 422 with code
+        zone-move.target-invalid. The move is checked as createZoneMove checks it and answers the same codes
+        (zone.retired, zone.built-in and zone.parent-retired with 409; zone.parent-not-found,
+        zone-move.into-own-subtree, zone-move.same-parent, zone.exposure-differs-from-parent and zone.too-deep with
+        422), except that a move already waiting does not stand in the way. Code zone.not-found answers 404. Reading
+        it is recorded.
       tags: [core]
       x-smc-permission: core:admin
       x-smc-read-audit:
@@ -485,11 +488,13 @@ paths:
       operationId: confirmZoneMove
       description: >-
         Confirms a move, with a comment; the zone gets its new parent at once. The one who confirms must not be the
-        one who proposed it (code zone-move.own-proposal, 403). They confirm the version of the move they read,
-        given in If-Match, and what they were shown, given as impactDigest: when the rules the modules count or the
-        people in sight have changed since, the digest no longer fits and code zone-move.impact-changed answers 409,
-        so that the move is read again. The move is checked once more as createZoneMove checks it and answers the
-        same codes. Code zone-move.not-proposed answers 409.
+        one who proposed it (code zone-move.own-proposal, 403). They confirm the version of the move they read, given
+        in If-Match, and what they were shown, given as impactDigest: when the rules the modules count or the people
+        in sight have changed since, the digest no longer fits and code zone-move.impact-changed answers 409, so that
+        the move is read again. The move is checked once more as createZoneMove checks it and answers the same codes:
+        zone.retired, zone.built-in and zone.parent-retired with 409; zone.parent-not-found,
+        zone-move.into-own-subtree, zone-move.same-parent, zone.exposure-differs-from-parent and zone.too-deep with
+        422. Code zone-move.not-proposed answers 409. Code zone-move.not-found answers 404.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -531,7 +536,7 @@ paths:
       description: >-
         Rejects a move with a comment that says why. Nothing changes and the move stays as a record. The one who
         rejects must not be the one who proposed it (code zone-move.own-proposal, 403). Code zone-move.not-proposed
-        answers 409.
+        answers 409. Code zone-move.not-found answers 404.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -570,7 +575,7 @@ paths:
       operationId: withdrawZoneMove
       description: >-
         Takes back a move that waits. Only the one who proposed it may: code zone-move.not-proposer answers 403,
-        zone-move.not-proposed 409.
+        zone-move.not-proposed 409. Code zone-move.not-found answers 404.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -1794,10 +1799,10 @@ paths:
       operationId: updateAsset
       description: >-
         Sets values by hand. A value set here wins over what the sources say until somebody takes it back with
-        revertAssetAttribute; the next import does not change it. Host names, identifiers and addresses can only
-        be set on an asset no source reports. Codes asset.merged, asset.field-not-editable and
-        asset.identifier-taken answer 409; asset.address-invalid, asset.address-space-not-found and
-        asset.outside-scope answer 422.
+        revertAssetAttribute; the next import does not change it. Host names, identifiers and addresses can only be
+        set on an asset no source reports. Codes asset.merged, asset.field-not-editable and asset.identifier-taken
+        answer 409; asset.address-invalid, asset.address-space-not-found and asset.outside-scope answer 422. Code
+        asset.not-found answers 404.
       tags: [core]
       x-smc-permission: core:write
       parameters:
@@ -1837,9 +1842,9 @@ paths:
     get:
       operationId: listAssetSourceRecords
       description: >-
-        Lists what each source says about one asset: one item for every source record linked to it, with the
-        values the record was mapped to, when it was last received and how it was matched to the asset. The
-        record that holds the values set by hand is among them. Reading the list is recorded.
+        Lists what each source says about one asset: one item for every source record linked to it, with the values
+        the record was mapped to, when it was last received and how it was matched to the asset. The record that holds
+        the values set by hand is among them. Reading the list is recorded. Code asset.not-found answers 404.
       tags: [core]
       x-smc-permission: core:read
       x-smc-read-audit:
@@ -1865,10 +1870,10 @@ paths:
     put:
       operationId: assignAssetZone
       description: >-
-        Puts an asset into a zone by hand, whatever its addresses say. The asset stays there until the
-        assignment is cleared. The asset must be in the data scope of the caller; the zone may be any zone.
-        Codes asset.merged and asset-zone-assignment.zone-retired answer 409;
-        asset-zone-assignment.zone-not-found and asset-zone-assignment.zone-built-in answer 422.
+        Puts an asset into a zone by hand, whatever its addresses say. The asset stays there until the assignment is
+        cleared. The asset must be in the data scope of the caller; the zone may be any zone. Codes asset.merged and
+        asset-zone-assignment.zone-retired answer 409; asset-zone-assignment.zone-not-found and
+        asset-zone-assignment.zone-built-in answer 422. Code asset.not-found answers 404.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -2151,9 +2156,9 @@ paths:
       operationId: retireAsset
       description: >-
         Retires an asset that is no longer there. Its records stay; it is no longer counted. An asset a source
-        reported within the days that make an asset missing cannot be retired: the next import would bring it
-        back (code asset.still-reported, 409). Retiring a retired asset changes nothing. Code asset.merged
-        answers 409.
+        reported within the days that make an asset missing cannot be retired: the next import would bring it back
+        (code asset.still-reported, 409). Retiring a retired asset changes nothing. Code asset.merged answers 409.
+        Code asset.not-found answers 404.
       tags: [core]
       x-smc-permission: core:write
       parameters:
@@ -2186,9 +2191,9 @@ paths:
     post:
       operationId: reactivateAsset
       description: >-
-        Brings back an asset that was added by hand and retired. An asset with records from other sources comes
-        back by itself when a source reports it again; asking for it here answers 409 (code asset.has-sources).
-        Reactivating an active asset changes nothing. Code asset.merged answers 409.
+        Brings back an asset that was added by hand and retired. An asset with records from other sources comes back
+        by itself when a source reports it again; asking for it here answers 409 (code asset.has-sources).
+        Reactivating an active asset changes nothing. Code asset.merged answers 409. Code asset.not-found answers 404.
       tags: [core]
       x-smc-permission: core:write
       parameters:
@@ -2215,10 +2220,10 @@ paths:
     post:
       operationId: splitAsset
       description: >-
-        Takes source records out of an asset that was merged wrongly. The records named no longer count as this
-        asset, now and after every later import; they are grouped again by the usual rules and the answer tells
-        where each of them ended up. Code asset.merged answers 409; asset-split.record-not-linked,
-        asset-split.manual-record and asset-split.nothing-left answer 422.
+        Takes source records out of an asset that was merged wrongly. The records named no longer count as this asset,
+        now and after every later import; they are grouped again by the usual rules and the answer tells where each of
+        them ended up. Code asset.merged answers 409; asset-split.record-not-linked, asset-split.manual-record and
+        asset-split.nothing-left answer 422. Code asset.not-found answers 404.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -2497,11 +2502,11 @@ paths:
     patch:
       operationId: updateTask
       description: >-
-        Changes what a task says: its title, its description, its assets. The zone of the task must be in the
-        data scope of the caller; a member of the assigned group without that scope answers 403 (code
-        task.zone-scope-required). A task opened from findings holds what its findings say: giving assetIds
-        for it answers 409 (code task.findings-derived). Code task.finished answers 409; task.asset-not-found
-        answers 422.
+        Changes what a task says: its title, its description, its assets. The zone of the task must be in the data
+        scope of the caller; a member of the assigned group without that scope answers 403 (code
+        task.zone-scope-required). A task opened from findings holds what its findings say: giving assetIds for it
+        answers 409 (code task.findings-derived). Code task.finished answers 409; task.asset-not-found answers 422.
+        Code task.not-found answers 404.
       tags: [workflow]
       x-smc-permission: workflow:write
       parameters:
@@ -2541,11 +2546,11 @@ paths:
     put:
       operationId: setTaskPriority
       description: >-
-        Changes how urgent a task is, with a reason. The due date is worked out again from the day it has been
-        counted from; the task keeps what the due date was before. Needs the zone of the task in the data scope
-        of the caller (code task.zone-scope-required, 403). A task opened from findings takes its priority
-        from the most severe finding left in it and cannot be given another (code task-priority.derived, 409).
-        Codes task.finished and task-priority.unchanged answer 409.
+        Changes how urgent a task is, with a reason. The due date is worked out again from the day it has been counted
+        from; the task keeps what the due date was before. Needs the zone of the task in the data scope of the caller
+        (code task.zone-scope-required, 403). A task opened from findings takes its priority from the most severe
+        finding left in it and cannot be given another (code task-priority.derived, 409). Codes task.finished and
+        task-priority.unchanged answer 409. Code task.not-found answers 404.
       tags: [workflow]
       x-smc-permission: workflow:write
       parameters:
@@ -2583,13 +2588,13 @@ paths:
     put:
       operationId: assignTask
       description: >-
-        Gives a task to another group, with a reason: either the group named, or the group the assignment rules
-        pick now. The person who handled it so far is cleared. A task opened from findings keeps taking the
-        new findings of its kind after it changed hands. Needs the zone of the task in the data scope of
-        the caller (code task.zone-scope-required, 403). A task that waits for confirmation is reviewed first
-        (code task-assignment.pending-confirmation, 409). Codes task.finished, task-assignment.unchanged and
-        task-assignment.group-disabled answer 409; task-assignment.target-invalid and
-        task-assignment.group-not-found answer 422.
+        Gives a task to another group, with a reason: either the group named, or the group the assignment rules pick
+        now. The person who handled it so far is cleared. A task opened from findings keeps taking the new findings of
+        its kind after it changed hands. Needs the zone of the task in the data scope of the caller (code
+        task.zone-scope-required, 403). A task that waits for confirmation is reviewed first (code
+        task-assignment.pending-confirmation, 409). Codes task.finished, task-assignment.unchanged and
+        task-assignment.group-disabled answer 409; task-assignment.target-invalid and task-assignment.group-not-found
+        answer 422. Code task.not-found answers 404.
       tags: [workflow]
       x-smc-permission: workflow:write
       parameters:
@@ -2629,9 +2634,10 @@ paths:
     put:
       operationId: setTaskAssignee
       description: >-
-        Names the person of the assigned group who handles the task. A member of the group may only name
-        themselves (code task-assignee.only-self, 403); a caller with the zone of the task in their data scope
-        may name any member. Code task.finished answers 409; task-assignee.not-in-group answers 422.
+        Names the person of the assigned group who handles the task. A member of the group may only name themselves
+        (code task-assignee.only-self, 403); a caller with the zone of the task in their data scope may name any
+        member. Code task.finished answers 409; task-assignee.not-in-group answers 422. Code task.not-found answers
+        404.
       tags: [workflow]
       x-smc-permission: workflow:write
       parameters:
@@ -2697,10 +2703,10 @@ paths:
     post:
       operationId: reportTaskProgress
       description: >-
-        Reports how far a task is: work has started, or the work is done. A task reported as done waits for
-        somebody to confirm it and is not overdue while it waits. Open to the members of the assigned group and
-        to callers with the zone of the task in their data scope. Codes task.finished and
-        task-progress.state-not-allowed answer 409.
+        Reports how far a task is: work has started, or the work is done. A task reported as done waits for somebody
+        to confirm it and is not overdue while it waits. Open to the members of the assigned group and to callers with
+        the zone of the task in their data scope. Codes task.finished and task-progress.state-not-allowed answer 409.
+        Code task.not-found answers 404.
       tags: [workflow]
       x-smc-permission: workflow:write
       parameters:
@@ -2733,12 +2739,12 @@ paths:
     post:
       operationId: reviewTask
       description: >-
-        Answers a task that was reported as done: confirmed closes it, returned sends it back to in progress
-        with a comment. Needs the zone of the task in the data scope of the caller (code
-        task.zone-scope-required, 403), and the caller must not be the person who reported it as done (code
-        task-review.own-report, 403). A task opened from findings is not confirmed by a person: it closes by
-        itself once none of its findings is left open (code task-review.finding-task, 409); it may still be
-        returned. Code task-review.not-pending answers 409; task-review.comment-required answers 422.
+        Answers a task that was reported as done: confirmed closes it, returned sends it back to in progress with a
+        comment. Needs the zone of the task in the data scope of the caller (code task.zone-scope-required, 403), and
+        the caller must not be the person who reported it as done (code task-review.own-report, 403). A task opened
+        from findings is not confirmed by a person: it closes by itself once none of its findings is left open (code
+        task-review.finding-task, 409); it may still be returned. Code task-review.not-pending answers 409;
+        task-review.comment-required answers 422. Code task.not-found answers 404.
       tags: [workflow]
       x-smc-permission: workflow:write
       parameters:
@@ -2773,11 +2779,11 @@ paths:
     post:
       operationId: cancelTask
       description: >-
-        Cancels a task that should not be done after all, with a reason. A cancelled task is not counted as
-        done. The findings still open in a task opened from findings leave it and wait without a task again;
-        they are not given a new one by themselves. Needs the zone of the task in the data scope of the caller
-        (code task.zone-scope-required, 403). Cancelling a cancelled task changes nothing. Code task.finished
-        answers 409 for a closed task.
+        Cancels a task that should not be done after all, with a reason. A cancelled task is not counted as done. The
+        findings still open in a task opened from findings leave it and wait without a task again; they are not given
+        a new one by themselves. Needs the zone of the task in the data scope of the caller (code
+        task.zone-scope-required, 403). Cancelling a cancelled task changes nothing. Code task.finished answers 409
+        for a closed task. Code task.not-found answers 404.
       tags: [workflow]
       x-smc-permission: workflow:write
       parameters:
@@ -2811,7 +2817,7 @@ paths:
       operationId: listTaskActivities
       description: >-
         Lists what happened to a task, the newest first: who opened it, every time it changed hands, priority or
-        state, with the reason given, and the comments people left.
+        state, with the reason given, and the comments people left. Code task.not-found answers 404.
       tags: [workflow]
       x-smc-permission: workflow:read
       x-smc-read-audit:
@@ -2837,8 +2843,9 @@ paths:
     post:
       operationId: createTaskComment
       description: >-
-        Leaves a comment on a task. Open to everybody who may see the task and holds the permission; a comment
-        can also be left on a finished task. Comments are shown as plain text and cannot be changed afterwards.
+        Leaves a comment on a task. Open to everybody who may see the task and holds the permission; a comment can
+        also be left on a finished task. Comments are shown as plain text and cannot be changed afterwards. Code
+        task.not-found answers 404.
       tags: [workflow]
       x-smc-permission: workflow:write
       parameters:
@@ -4177,12 +4184,13 @@ paths:
       operationId: replaceControlChange
       description: >-
         Replaces the content of a draft, whole. Only its author may, and only while it is a draft: code
-        control-change.not-author answers 403, control-change.not-draft 409. A draft that holds a rule for a
-        zone no longer in the data scope of its author cannot be replaced, only thrown away: code
-        control-change.zone-scope-required answers 403. The kind of a change and the control it is about stay
-        as they were made. Content that does not hold answers 422 as for createControlChange; codes
-        control.code-taken, control.retired and control-change.stale answer 409. The content of a change that
-        belongs to a set is not replaced: code control-change.in-set answers 409.
+        control-change.not-author answers 403, control-change.not-draft 409. A draft that holds a rule for a zone no
+        longer in the data scope of its author cannot be replaced, only thrown away: code
+        control-change.zone-scope-required answers 403. The kind of a change and the control it is about stay as they
+        were made. Content that does not hold answers 422 with code control-change.content-invalid, as for
+        createControlChange; codes control.code-taken, control.retired and control-change.stale answer 409. The
+        content of a change that belongs to a set is not replaced: code control-change.in-set answers 409. Code
+        control-change.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:write
       parameters:
@@ -4221,9 +4229,9 @@ paths:
     delete:
       operationId: deleteControlChange
       description: >-
-        Throws a draft away. Only its author may, and only while it is a draft: code control-change.not-author
-        answers 403, control-change.not-draft 409. A change that belongs to a set goes with its set only: code
-        control-change.in-set answers 409.
+        Throws a draft away. Only its author may, and only while it is a draft: code control-change.not-author answers
+        403, control-change.not-draft 409. A change that belongs to a set goes with its set only: code
+        control-change.in-set answers 409. Code control-change.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:write
       parameters:
@@ -4248,13 +4256,13 @@ paths:
     post:
       operationId: submitControlChange
       description: >-
-        Hands a draft in for approval. The content is checked again against what holds at that moment. A
-        trial of the change starts by itself, so that whoever decides sees what it would find. Only the
-        author may: code control-change.not-author answers 403, and so does
-        control-change.zone-scope-required when a zone of the change is no longer in their data scope. Codes
-        control-change.not-draft, control-change.stale, control-change.pending-exists, control.code-taken and
-        control.retired answer 409; control-change.no-change and control-change.content-invalid answer 422.
-        A change that belongs to a set is handed in with its set only: code control-change.in-set answers 409.
+        Hands a draft in for approval. The content is checked again against what holds at that moment. A trial of the
+        change starts by itself, so that whoever decides sees what it would find. Only the author may: code
+        control-change.not-author answers 403, and so does control-change.zone-scope-required when a zone of the
+        change is no longer in their data scope. Codes control-change.not-draft, control-change.stale,
+        control-change.pending-exists, control.code-taken and control.retired answer 409; control-change.no-change and
+        control-change.content-invalid answer 422. A change that belongs to a set is handed in with its set only: code
+        control-change.in-set answers 409. Code control-change.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:write
       parameters:
@@ -4284,8 +4292,9 @@ paths:
       operationId: withdrawControlChange
       description: >-
         Takes back a change that waits for approval, so that it is a draft again. Only the author may: code
-        control-change.not-author answers 403, control-change.not-proposed 409. A change that belongs to a set
-        is taken back with its set only: code control-change.in-set answers 409.
+        control-change.not-author answers 403, control-change.not-proposed 409. A change that belongs to a set is
+        taken back with its set only: code control-change.in-set answers 409. Code control-change.not-found answers
+        404.
       tags: [compliance]
       x-smc-permission: compliance:write
       parameters:
@@ -4312,13 +4321,12 @@ paths:
     post:
       operationId: approveControlChange
       description: >-
-        Approves a change, with a comment; it takes effect at once. The approver approves the version they
-        read, given in If-Match. They must not be the author (code control-change.own-proposal, 403) and need
-        every zone of the change in their data scope (code control-change.zone-scope-required, 403). The
-        content is checked once more against what holds now. Codes control-change.not-proposed,
-        control-change.stale, control.code-taken and control.retired answer 409;
-        control-change.content-invalid answers 422. A change that belongs to a set is decided with its set
-        only: code control-change.in-set answers 409.
+        Approves a change, with a comment; it takes effect at once. The approver approves the version they read, given
+        in If-Match. They must not be the author (code control-change.own-proposal, 403) and need every zone of the
+        change in their data scope (code control-change.zone-scope-required, 403). The content is checked once more
+        against what holds now. Codes control-change.not-proposed, control-change.stale, control.code-taken and
+        control.retired answer 409; control-change.content-invalid answers 422. A change that belongs to a set is
+        decided with its set only: code control-change.in-set answers 409. Code control-change.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:approve
       parameters:
@@ -4358,11 +4366,11 @@ paths:
     post:
       operationId: rejectControlChange
       description: >-
-        Rejects a change with a comment that says why; a rejected change stays as it is. The one who rejects
-        must not be the author (code control-change.own-proposal, 403) and needs every zone of the change in
-        their data scope (code control-change.zone-scope-required, 403). Code control-change.not-proposed
-        answers 409. A change that belongs to a set is decided with its set only: code control-change.in-set
-        answers 409.
+        Rejects a change with a comment that says why; a rejected change stays as it is. The one who rejects must not
+        be the author (code control-change.own-proposal, 403) and needs every zone of the change in their data scope
+        (code control-change.zone-scope-required, 403). Code control-change.not-proposed answers 409. A change that
+        belongs to a set is decided with its set only: code control-change.in-set answers 409. Code
+        control-change.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:approve
       parameters:
@@ -4506,8 +4514,9 @@ paths:
     delete:
       operationId: deleteControlChangeSet
       description: >-
-        Throws a draft set away, with every change in it. Only its author may, and only while it is a draft:
-        code control-change-set.not-author answers 403, control-change-set.not-draft 409.
+        Throws a draft set away, with every change in it. Only its author may, and only while it is a draft: code
+        control-change-set.not-author answers 403, control-change-set.not-draft 409. Code control-change-set.not-found
+        answers 404.
       tags: [compliance]
       x-smc-permission: compliance:write
       parameters:
@@ -4586,15 +4595,15 @@ paths:
     post:
       operationId: submitControlChangeSet
       description: >-
-        Hands a draft set in for approval, every change in it at once. Each change is checked again against
-        what holds at that moment. No trial starts by itself; a trial of one change of the set is started with
+        Hands a draft set in for approval, every change in it at once. Each change is checked again against what holds
+        at that moment. No trial starts by itself; a trial of one change of the set is started with
         startControlChangeTrial. Only the author may: code control-change-set.not-author answers 403. Code
-        control-change-set.not-draft answers 409. When a change of the set cannot wait for approval, the set
-        stays a draft and code control-change-set.entries-blocked answers 409 with one entry in errors for
-        each such change: its pointer is the place of the entry, as in /entries/3, its code one of
-        control-change.stale, control-change.pending-exists, control.code-taken and control.retired. Content
-        that no longer holds answers 422 with code control-change-set.content-invalid, as for
-        createControlChangeSet.
+        control-change-set.not-draft answers 409. When a change of the set cannot wait for approval, the set stays a
+        draft and code control-change-set.entries-blocked answers 409 with one entry in errors for each such change:
+        its pointer is the place of the entry, as in /entries/3, its code one of control-change.stale,
+        control-change.pending-exists, control.code-taken and control.retired. Content that no longer holds answers
+        422 with code control-change-set.content-invalid, as for createControlChangeSet. Code
+        control-change-set.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:write
       parameters:
@@ -4623,8 +4632,9 @@ paths:
     post:
       operationId: withdrawControlChangeSet
       description: >-
-        Takes back a set that waits for approval, so that it and every change in it are drafts again. Only the
-        author may: code control-change-set.not-author answers 403, control-change-set.not-proposed 409.
+        Takes back a set that waits for approval, so that it and every change in it are drafts again. Only the author
+        may: code control-change-set.not-author answers 403, control-change-set.not-proposed 409. Code
+        control-change-set.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:write
       parameters:
@@ -4651,12 +4661,12 @@ paths:
     post:
       operationId: approveControlChangeSet
       description: >-
-        Approves a set, with a comment; every change in it takes effect at once and together, or none does.
-        The approver approves the version of the set they read, given in If-Match, and must not be its author
-        (code control-change-set.own-proposal, 403). Each change is checked once more against what holds now.
-        One run of evaluation follows for the devices the controls of the set apply to. Code
-        control-change-set.not-proposed answers 409, control-change-set.entries-blocked 409 and
-        control-change-set.content-invalid 422 as for submitControlChangeSet.
+        Approves a set, with a comment; every change in it takes effect at once and together, or none does. The
+        approver approves the version of the set they read, given in If-Match, and must not be its author (code
+        control-change-set.own-proposal, 403). Each change is checked once more against what holds now. One run of
+        evaluation follows for the devices the controls of the set apply to. Code control-change-set.not-proposed
+        answers 409, control-change-set.entries-blocked 409 and control-change-set.content-invalid 422 as for
+        submitControlChangeSet. Code control-change-set.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:approve
       parameters:
@@ -4696,9 +4706,9 @@ paths:
     post:
       operationId: rejectControlChangeSet
       description: >-
-        Rejects a set with a comment that says why; the set and every change in it stay as they are, rejected.
-        The one who rejects must not be the author (code control-change-set.own-proposal, 403). Code
-        control-change-set.not-proposed answers 409.
+        Rejects a set with a comment that says why; the set and every change in it stay as they are, rejected. The one
+        who rejects must not be the author (code control-change-set.own-proposal, 403). Code
+        control-change-set.not-proposed answers 409. Code control-change-set.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:approve
       parameters:
@@ -4865,8 +4875,8 @@ paths:
     patch:
       operationId: updateFramework
       description: >-
-        Changes the name, the edition or the kind of a framework. Its code stays. Code framework.retired
-        answers 409.
+        Changes the name, the edition or the kind of a framework. Its code stays. Code framework.retired answers 409.
+        Code framework.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:admin
       parameters:
@@ -4904,9 +4914,9 @@ paths:
     post:
       operationId: retireFramework
       description: >-
-        Takes a framework out of use, with a reason. Its requirements and what is mapped to them stay and can
-        be read, but nothing of it is changed any more and it no longer counts when controls without a
-        requirement are listed. Retiring a retired framework changes nothing.
+        Takes a framework out of use, with a reason. Its requirements and what is mapped to them stay and can be read,
+        but nothing of it is changed any more and it no longer counts when controls without a requirement are listed.
+        Retiring a retired framework changes nothing. Code framework.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:admin
       parameters:
@@ -4986,7 +4996,8 @@ paths:
       operationId: createFrameworkRequirement
       description: >-
         Adds a requirement to a framework, at the top or under another one. Codes framework.retired and
-        framework-requirement.code-taken answer 409; framework-requirement.parent-invalid answers 422.
+        framework-requirement.code-taken answer 409; framework-requirement.parent-invalid answers 422. Code
+        framework.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:admin
       parameters:
@@ -5045,9 +5056,9 @@ paths:
     patch:
       operationId: updateFrameworkRequirement
       description: >-
-        Changes the code, the title or the note of a requirement, or moves it under another one. What is
-        mapped to it stays mapped. Codes framework.retired and framework-requirement.code-taken answer 409;
-        framework-requirement.parent-invalid answers 422.
+        Changes the code, the title or the note of a requirement, or moves it under another one. What is mapped to it
+        stays mapped. Codes framework.retired and framework-requirement.code-taken answer 409;
+        framework-requirement.parent-invalid answers 422. Code framework-requirement.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:admin
       parameters:
@@ -5087,8 +5098,8 @@ paths:
     delete:
       operationId: deleteFrameworkRequirement
       description: >-
-        Takes a requirement away that nothing hangs on. Codes framework.retired,
-        framework-requirement.has-children and framework-requirement.in-use answer 409.
+        Takes a requirement away that nothing hangs on. Codes framework.retired, framework-requirement.has-children
+        and framework-requirement.in-use answer 409. Code framework-requirement.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:admin
       parameters:
@@ -5114,10 +5125,11 @@ paths:
     post:
       operationId: importFrameworkRequirements
       description: >-
-        Takes many requirements at once, as rows copied from a sheet: a code that the framework does not have
-        yet is added, a code it has gets the title, note and place given, and nothing is taken away. All rows
-        go in or none. Code framework.retired answers 409; rows that do not hold answer 422 with code
-        framework-import.content-invalid and one entry in errors for each, see the specification of FEAT-0012.
+        Takes many requirements at once, as rows copied from a sheet: a code that the framework does not have yet is
+        added, a code it has gets the title, note and place given, and nothing is taken away. All rows go in or none.
+        Code framework.retired answers 409; rows that do not hold answer 422 with code
+        framework-import.content-invalid and one entry in errors for each, see the specification of FEAT-0012. Code
+        framework.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:admin
       parameters:
@@ -5149,10 +5161,11 @@ paths:
     post:
       operationId: importFrameworkMappings
       description: >-
-        Maps many controls to requirements of the framework at once, each row by the code of the control and
-        the code of the requirement. A pair that is mapped already is left as it is, and nothing is taken away.
-        All rows go in or none. Code framework.retired answers 409; rows that do not hold answer 422 with code
-        framework-import.content-invalid and one entry in errors for each, see the specification of FEAT-0012.
+        Maps many controls to requirements of the framework at once, each row by the code of the control and the code
+        of the requirement. A pair that is mapped already is left as it is, and nothing is taken away. All rows go in
+        or none. Code framework.retired answers 409; rows that do not hold answer 422 with code
+        framework-import.content-invalid and one entry in errors for each, see the specification of FEAT-0012. Code
+        framework.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:admin
       parameters:
@@ -5362,11 +5375,11 @@ paths:
     patch:
       operationId: updateConfigPlatform
       description: >-
-        Changes the name or the source names of a platform, or adds to the words and the beginnings of lines
-        that stand before a secret. Those two lists only grow; code config-platform.secret-rule-removed answers
-        422 when an entry is left out. The configurations kept for the platform are masked again with the
-        longer lists and evaluated again. The code, the structure and the comment marks stay as they were
-        made. Code config-platform.source-name-taken answers 422.
+        Changes the name or the source names of a platform, or adds to the words and the beginnings of lines that
+        stand before a secret. Those two lists only grow; code config-platform.secret-rule-removed answers 422 when an
+        entry is left out. The configurations kept for the platform are masked again with the longer lists and
+        evaluated again. The code, the structure and the comment marks stay as they were made. Code
+        config-platform.source-name-taken answers 422. Code config-platform.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:admin
       parameters:
@@ -5891,12 +5904,12 @@ paths:
     post:
       operationId: startControlChangeTrial
       description: >-
-        Works out what the change would find if it were in force: every device the control would apply to is
-        evaluated against the content and the zone values of the change, from the configuration or the device
-        rules kept for it, and compared with its result now. Nothing of it counts and no finding follows. The
-        answer comes before the work is done. A new trial replaces the one before. Code
-        control-change-trial.running answers 409 while one runs, control-change-trial.change-decided once the
-        change is approved or rejected, and control-change-trial.not-applicable for a retirement.
+        Works out what the change would find if it were in force: every device the control would apply to is evaluated
+        against the content and the zone values of the change, from the configuration or the device rules kept for it,
+        and compared with its result now. Nothing of it counts and no finding follows. The answer comes before the
+        work is done. A new trial replaces the one before. Code control-change-trial.running answers 409 while one
+        runs, control-change-trial.change-decided once the change is approved or rejected, and
+        control-change-trial.not-applicable for a retirement. Code control-change.not-found answers 404.
       tags: [compliance]
       x-smc-permission: compliance:write
       parameters:
@@ -5920,9 +5933,10 @@ paths:
     get:
       operationId: listControlChangeTrialResults
       description: >-
-        Lists, for the devices in the data scope of the caller, what the last trial of a change found: the
-        outcome a device has now and the one it would have. Devices that would newly fail come first. Reading
-        the list is recorded.
+        Lists, for the devices in the data scope of the caller, what the last trial of a change found: the outcome a
+        device has now and the one it would have. Devices that would newly fail come first. Reading the list is
+        recorded. Code control-change.not-found answers 404 for a change the caller cannot see,
+        control-change-trial.not-found for a change that has no trial.
       tags: [compliance]
       x-smc-permission: compliance:read
       x-smc-read-audit:
@@ -6682,8 +6696,10 @@ paths:
       operationId: replaceZoneMatrixChange
       description: >-
         Replaces the content of a draft, whole. Only its author may, and only while it is a draft: code
-        zone-matrix-change.not-author answers 403, zone-matrix-change.not-draft 409. With baseVersion the
-        draft moves onto the version the matrix has now. Content is checked as for createZoneMatrixChange.
+        zone-matrix-change.not-author answers 403, zone-matrix-change.not-draft 409. With baseVersion the draft moves
+        onto the version the matrix has now. Content is checked as for createZoneMatrixChange: codes
+        zone-matrix-change.content-invalid and zone-matrix-change.no-change answer 422. Code
+        zone-matrix-change.not-found answers 404.
       tags: [connectivity]
       x-smc-permission: connectivity:write
       parameters:
@@ -6722,8 +6738,8 @@ paths:
     delete:
       operationId: deleteZoneMatrixChange
       description: >-
-        Throws a draft away. Only its author may, and only while it is a draft: code
-        zone-matrix-change.not-author answers 403, zone-matrix-change.not-draft 409.
+        Throws a draft away. Only its author may, and only while it is a draft: code zone-matrix-change.not-author
+        answers 403, zone-matrix-change.not-draft 409. Code zone-matrix-change.not-found answers 404.
       tags: [connectivity]
       x-smc-permission: connectivity:write
       parameters:
@@ -6748,11 +6764,11 @@ paths:
     post:
       operationId: submitZoneMatrixChange
       description: >-
-        Hands a draft in for approval. The content is checked again against the matrix as it is at that
-        moment. Only the author may: code zone-matrix-change.not-author answers 403. One change waits for
-        approval at a time: code zone-matrix-change.pending-exists answers 409, and so do
-        zone-matrix-change.not-draft and zone-matrix-change.stale. Codes zone-matrix-change.content-invalid
-        and zone-matrix-change.no-change answer 422.
+        Hands a draft in for approval. The content is checked again against the matrix as it is at that moment. Only
+        the author may: code zone-matrix-change.not-author answers 403. One change waits for approval at a time: code
+        zone-matrix-change.pending-exists answers 409, and so do zone-matrix-change.not-draft and
+        zone-matrix-change.stale. Codes zone-matrix-change.content-invalid and zone-matrix-change.no-change answer
+        422. Code zone-matrix-change.not-found answers 404.
       tags: [connectivity]
       x-smc-permission: connectivity:write
       parameters:
@@ -6782,7 +6798,8 @@ paths:
       operationId: withdrawZoneMatrixChange
       description: >-
         Takes back a change that waits for approval, so that it is a draft again. Only the author may: code
-        zone-matrix-change.not-author answers 403, zone-matrix-change.not-proposed 409.
+        zone-matrix-change.not-author answers 403, zone-matrix-change.not-proposed 409. Code
+        zone-matrix-change.not-found answers 404.
       tags: [connectivity]
       x-smc-permission: connectivity:write
       parameters:
@@ -6809,11 +6826,11 @@ paths:
     post:
       operationId: approveZoneMatrixChange
       description: >-
-        Approves a change, with a comment; its cells take effect at once and the matrix has a new version.
-        The approver approves the version of the change they read, given in If-Match, and must not be its
-        author (code zone-matrix-change.own-proposal, 403). The content is checked once more. Codes
-        zone-matrix-change.not-proposed and zone-matrix-change.stale answer 409;
-        zone-matrix-change.content-invalid answers 422.
+        Approves a change, with a comment; its cells take effect at once and the matrix has a new version. The
+        approver approves the version of the change they read, given in If-Match, and must not be its author (code
+        zone-matrix-change.own-proposal, 403). The content is checked once more. Codes zone-matrix-change.not-proposed
+        and zone-matrix-change.stale answer 409; zone-matrix-change.content-invalid answers 422. Code
+        zone-matrix-change.not-found answers 404.
       tags: [connectivity]
       x-smc-permission: connectivity:approve
       parameters:
@@ -6853,9 +6870,9 @@ paths:
     post:
       operationId: rejectZoneMatrixChange
       description: >-
-        Rejects a change with a comment that says why; a rejected change stays as it is. The one who rejects
-        must not be the author (code zone-matrix-change.own-proposal, 403). Code
-        zone-matrix-change.not-proposed answers 409.
+        Rejects a change with a comment that says why; a rejected change stays as it is. The one who rejects must not
+        be the author (code zone-matrix-change.own-proposal, 403). Code zone-matrix-change.not-proposed answers 409.
+        Code zone-matrix-change.not-found answers 404.
       tags: [connectivity]
       x-smc-permission: connectivity:approve
       parameters:
@@ -7504,11 +7521,11 @@ paths:
     post:
       operationId: startZoneMatrixChangeTrial
       description: >-
-        Works out what the change would find if it were approved: the rules of every device are compared with
-        the matrix as the change would leave it, and the violations are set against the ones there are now.
-        Nothing of it counts and no finding follows. The answer comes before the work is done. A new trial
-        replaces the one before. Code zone-matrix-change-trial.running answers 409 while one runs and
-        zone-matrix-change-trial.change-decided once the change is approved or rejected.
+        Works out what the change would find if it were approved: the rules of every device are compared with the
+        matrix as the change would leave it, and the violations are set against the ones there are now. Nothing of it
+        counts and no finding follows. The answer comes before the work is done. A new trial replaces the one before.
+        Code zone-matrix-change-trial.running answers 409 while one runs and zone-matrix-change-trial.change-decided
+        once the change is approved or rejected. Code zone-matrix-change.not-found answers 404.
       tags: [connectivity]
       x-smc-permission: connectivity:write
       parameters:
@@ -7532,9 +7549,10 @@ paths:
     get:
       operationId: listZoneMatrixChangeTrialResults
       description: >-
-        Lists, in the data scope of the caller, the violations the last trial of a change found that are not
-        there now, and the ones there now that it would take away. Violations it would add come first. Reading
-        the list is recorded.
+        Lists, in the data scope of the caller, the violations the last trial of a change found that are not there
+        now, and the ones there now that it would take away. Violations it would add come first. Reading the list is
+        recorded. Code zone-matrix-change.not-found answers 404 for a change the caller cannot see,
+        zone-matrix-change-trial.not-found for a change that was never tried.
       tags: [connectivity]
       x-smc-permission: connectivity:read
       x-smc-read-audit:
@@ -7708,7 +7726,8 @@ paths:
       description: >-
         Replaces the content of a request, whole. Only the requester may, and only while it is a draft or was
         returned. Code exception-request.not-requester answers 403, exception-request.not-editable 409. The content is
-        checked as for createExceptionRequest.
+        checked as for createExceptionRequest: code exception-request.content-invalid answers 422. Code
+        exception-request.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:write
       parameters:
@@ -7748,7 +7767,8 @@ paths:
       operationId: deleteExceptionRequest
       description: >-
         Throws a draft away. Only the requester may, and only while it was never submitted. Code
-        exception-request.not-requester answers 403, exception-request.not-draft 409.
+        exception-request.not-requester answers 403, exception-request.not-draft 409. Code exception-request.not-found
+        answers 404.
       tags: [exception]
       x-smc-permission: exception:write
       parameters:
@@ -7779,7 +7799,7 @@ paths:
         and the policy ask for. Code exception-request.content-invalid answers 422 with an entry in errors for each
         part that does not hold, exception-request.not-requester 403, exception-request.not-editable 409 when it is
         neither a draft nor returned. Code exception-request.renewal-exists answers 409 when another request that
-        renews the same exception waits or is in effect.
+        renews the same exception waits or is in effect. Code exception-request.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:write
       parameters:
@@ -7814,7 +7834,8 @@ paths:
       operationId: withdrawExceptionRequest
       description: >-
         Takes a request back before it is decided. Only the requester may, and only while it waits or was returned.
-        Code exception-request.not-requester answers 403, exception-request.not-withdrawable 409.
+        Code exception-request.not-requester answers 403, exception-request.not-withdrawable 409. Code
+        exception-request.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:write
       parameters:
@@ -7853,10 +7874,10 @@ paths:
         whole control or a whole weakness every zone, and be in the group of the step when it names one; they must not
         be the requester and must not have decided an earlier step of this submission. With the disposition, each
         finding is given what the kind of the exception does to the compliance rate and to the score of its asset.
-        Codes exception-request.approver-is-requester,
-        exception-request.decided-earlier-step, exception-request.not-in-step-group and
-        exception-request.zone-scope-required answer 403; exception-request.not-pending answers 409. Code
-        exception-request.until-passed answers 409 when the day asked for is not after today.
+        Codes exception-request.approver-is-requester, exception-request.decided-earlier-step,
+        exception-request.not-in-step-group and exception-request.zone-scope-required answer 403;
+        exception-request.not-pending answers 409. Code exception-request.until-passed answers 409 when the day asked
+        for is not after today. Code exception-request.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:approve
       parameters:
@@ -7895,7 +7916,10 @@ paths:
       operationId: returnExceptionRequest
       description: >-
         Gives the request back to the requester to complete, with what is missing. The requester may change it and
-        submit again; the steps then start over. Refused as for approveExceptionRequest.
+        submit again; the steps then start over. Refused as for approveExceptionRequest: codes
+        exception-request.approver-is-requester, exception-request.decided-earlier-step,
+        exception-request.not-in-step-group and exception-request.zone-scope-required answer 403,
+        exception-request.not-pending answers 409. Code exception-request.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:approve
       parameters:
@@ -7933,7 +7957,10 @@ paths:
     post:
       operationId: rejectExceptionRequest
       description: >-
-        Rejects the request for good, with the reason. Refused as for approveExceptionRequest.
+        Rejects the request for good, with the reason. Refused as for approveExceptionRequest: codes
+        exception-request.approver-is-requester, exception-request.decided-earlier-step,
+        exception-request.not-in-step-group and exception-request.zone-scope-required answer 403,
+        exception-request.not-pending answers 409. Code exception-request.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:approve
       parameters:
@@ -7975,7 +8002,7 @@ paths:
         when it was the last step, a step for the escalation group of the policy is added. Code
         exception-request.no-escalation-group answers 409 when a step would have to be added and the policy names no
         such group, exception-request.already-escalated 409 when the open step is itself one that was added this way.
-        Refused otherwise as for approveExceptionRequest.
+        Refused otherwise as for approveExceptionRequest. Code exception-request.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:approve
       parameters:
@@ -8015,7 +8042,8 @@ paths:
       description: >-
         Hands a step that is not yet decided to another group, or to whoever may approve, when nobody of its group can
         decide. The request must be one the caller may see. Code exception-request.step-not-open answers 409 for a
-        step that is decided or does not exist, and for a request that does not wait.
+        step that is decided or does not exist, and for a request that does not wait. Code exception-request.not-found
+        answers 404.
       tags: [exception]
       x-smc-permission: exception:admin
       parameters:
@@ -8057,7 +8085,7 @@ paths:
         Lists the findings a request covers; for a request not yet in effect, the ones it would cover now; for one
         that has ended, the ones it covered when it ended. Only findings the caller may see are listed, so totalSize
         may be smaller than coveredCount of the request. The requester also sees the findings they named themselves.
-        The most severe come first. Reading the list is recorded.
+        The most severe come first. Reading the list is recorded. Code exception-request.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:read
       x-smc-read-audit:
@@ -8226,8 +8254,8 @@ paths:
         Replaces what a policy says. The zone and the severity stay. Requests already submitted keep their steps and
         their days; requests already approved keep the day they run to. A default may be replaced by anybody with the
         permission; the policy of a zone only with that zone in the data scope, code
-        exception-policy.zone-scope-required answers 403 otherwise. Checked as for createExceptionPolicy; code
-        exception-policy.not-found answers 404.
+        exception-policy.zone-scope-required answers 403 otherwise. Checked as for createExceptionPolicy: code
+        exception-policy.content-invalid answers 422. Code exception-policy.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:admin
       parameters:
@@ -8266,7 +8294,8 @@ paths:
       description: >-
         Takes the policy of a zone away, so that the zone goes by the zones above it or the default again. The zone
         must be in the data scope of the caller; code exception-policy.zone-scope-required answers 403 otherwise. A
-        default cannot be taken away; code exception-policy.is-default answers 409.
+        default cannot be taken away; code exception-policy.is-default answers 409. Code exception-policy.not-found
+        answers 404.
       tags: [exception]
       x-smc-permission: exception:admin
       parameters:
@@ -8294,7 +8323,7 @@ paths:
         Counts the exception requests the caller may see that match, with the parameters the list of requests takes:
         the requests counted are the ones that list gives. The total is exact, however many there are. With groupBy
         the count of each group comes with it, the largest first. Nothing of a request is given, so a count is not
-        recorded as a read.
+        recorded as a read. Code exception-request.query-invalid answers 422 as it does for the list.
       tags: [exception]
       x-smc-permission: exception:read
       x-smc-count-of: listExceptionRequests
@@ -8346,8 +8375,8 @@ paths:
         Ends an exception that is in effect before its day, with the reason. The findings it covers are no longer
         marked as excepted by it; those still there count again as before. The caller must have the zone of the
         request in their data scope, for a request for a whole control or a whole weakness every zone; they need not
-        be an approver of its steps, and may be the requester. Code exception-request.zone-scope-required answers
-        403, exception-request.not-active 409.
+        be an approver of its steps, and may be the requester. Code exception-request.zone-scope-required answers 403,
+        exception-request.not-active 409. Code exception-request.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:approve
       parameters:
@@ -8387,7 +8416,7 @@ paths:
       description: >-
         Ends an exception that is in effect because it is no longer needed. Only the requester may. The findings it
         covers are no longer marked as excepted by it. Code exception-request.not-requester answers 403,
-        exception-request.not-active 409.
+        exception-request.not-active 409. Code exception-request.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:write
       parameters:
@@ -8543,7 +8572,7 @@ paths:
         Replaces what a mute rule says, or turns it off and on. The zone stays. The day it runs out may be moved
         earlier, not later; code mute-rule.content-invalid answers 422 for that and for every other part that does not
         hold. A rule that ran out cannot be changed before it is renewed; code mute-rule.expired answers 409. What the
-        rule covers follows shortly after, in the background.
+        rule covers follows shortly after, in the background. Code mute-rule.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:write
       parameters:
@@ -8585,7 +8614,7 @@ paths:
       description: >-
         Moves the day a mute rule runs out later, at most a year from today, with a note that says why it is still
         needed. Counted on the rule. A rule that ran out is in effect again once renewed. Code
-        mute-rule.content-invalid answers 422.
+        mute-rule.content-invalid answers 422. Code mute-rule.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:write
       parameters:
@@ -8624,7 +8653,8 @@ paths:
       operationId: listMuteRuleMatches
       description: >-
         Lists the findings a mute rule covers now, the most severe first. A finding under an exception in effect is
-        listed too and marked: it goes by the exception while that lasts. Reading the list is recorded.
+        listed too and marked: it goes by the exception while that lasts. Reading the list is recorded. Code
+        mute-rule.not-found answers 404.
       tags: [exception]
       x-smc-permission: exception:read
       x-smc-read-audit:
@@ -8941,10 +8971,12 @@ paths:
     put:
       operationId: replaceAssetRule
       description: >-
-        Replaces what a rule says, or turns it on or off. The kind of a rule does not change. Of a built-in rule
-        only isEnabled and level may differ from what it holds: code asset-rule.built-in answers 409 otherwise.
-        The assets are worked out again in the background. Code asset-rule.not-found answers 404 and
-        asset-rule.exists 409; the codes createAssetRule answers with 422 apply here too.
+        Replaces what a rule says, or turns it on or off. The kind of a rule does not change. Of a built-in rule only
+        isEnabled and level may differ from what it holds: code asset-rule.built-in answers 409 otherwise. The assets
+        are worked out again in the background. Code asset-rule.not-found answers 404 and asset-rule.exists 409;
+        asset-rule.name-blank, asset-rule.target-mismatch, asset-rule.condition-empty,
+        asset-rule.tag-condition-not-allowed, asset-rule.value-repeated, asset-rule.zone-not-found and
+        asset-rule.tag-not-found answer 422, as for createAssetRule.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -9010,10 +9042,11 @@ paths:
     post:
       operationId: previewAssetRule
       description: >-
-        GET with body payload - no resources created. Tells which assets a condition holds for right now: how
-        many, and the first fifty by name. Only assets in the data scope of the caller are counted and given,
-        although a rule in use applies to every asset. Nothing is stored. The codes createAssetRule answers
-        with 422 for a condition apply here too.
+        GET with body payload - no resources created. Tells which assets a condition holds for right now: how many,
+        and the first fifty by name. Only assets in the data scope of the caller are counted and given, although a
+        rule in use applies to every asset. Nothing is stored. Codes asset-rule.condition-empty,
+        asset-rule.tag-condition-not-allowed, asset-rule.value-repeated, asset-rule.zone-not-found and
+        asset-rule.tag-not-found answer 422, as for createAssetRule.
       tags: [core]
       x-smc-permission: core:read
       x-smc-read-audit:
@@ -9661,9 +9694,10 @@ paths:
       operationId: replaceScoringFormulaChange
       description: >-
         Replaces the content of a draft, whole. Only its author may, and only while it is a draft: code
-        scoring-formula-change.not-author answers 403, scoring-formula-change.not-draft 409. With baseNumber
-        the draft moves onto the formula in force. Content is checked as for createScoringFormulaChange. A
-        trial of the content before is outdated from then on.
+        scoring-formula-change.not-author answers 403, scoring-formula-change.not-draft 409. With baseNumber the draft
+        moves onto the formula in force. Content is checked as for createScoringFormulaChange: code
+        scoring-formula-change.content-invalid answers 422. A trial of the content before is outdated from then on.
+        Code scoring-formula-change.not-found answers 404.
       tags: [scoring]
       x-smc-permission: scoring:write
       parameters:
@@ -9703,7 +9737,8 @@ paths:
       operationId: deleteScoringFormulaChange
       description: >-
         Throws a draft away, with its trial. Only its author may, and only while it is a draft: code
-        scoring-formula-change.not-author answers 403, scoring-formula-change.not-draft 409.
+        scoring-formula-change.not-author answers 403, scoring-formula-change.not-draft 409. Code
+        scoring-formula-change.not-found answers 404.
       tags: [scoring]
       x-smc-permission: scoring:write
       parameters:
@@ -9728,12 +9763,12 @@ paths:
     post:
       operationId: submitScoringFormulaChange
       description: >-
-        Hands a draft in for approval, and starts a trial of it unless its last trial still holds. The numbers
-        are checked again. Only the author may: code scoring-formula-change.not-author answers 403. One change
-        waits for approval at a time: code scoring-formula-change.pending-exists answers 409, and so do
+        Hands a draft in for approval, and starts a trial of it unless its last trial still holds. The numbers are
+        checked again. Only the author may: code scoring-formula-change.not-author answers 403. One change waits for
+        approval at a time: code scoring-formula-change.pending-exists answers 409, and so do
         scoring-formula-change.not-draft and scoring-formula-change.stale. Codes
-        scoring-formula-change.content-invalid and scoring-formula-change.no-change, for numbers that are
-        those of the formula in force, answer 422.
+        scoring-formula-change.content-invalid and scoring-formula-change.no-change, for numbers that are those of the
+        formula in force, answer 422. Code scoring-formula-change.not-found answers 404.
       tags: [scoring]
       x-smc-permission: scoring:write
       parameters:
@@ -9763,7 +9798,8 @@ paths:
       operationId: withdrawScoringFormulaChange
       description: >-
         Takes back a change that waits for approval, so that it is a draft again. Only the author may: code
-        scoring-formula-change.not-author answers 403, scoring-formula-change.not-proposed 409.
+        scoring-formula-change.not-author answers 403, scoring-formula-change.not-proposed 409. Code
+        scoring-formula-change.not-found answers 404.
       tags: [scoring]
       x-smc-permission: scoring:write
       parameters:
@@ -9790,14 +9826,14 @@ paths:
     post:
       operationId: approveScoringFormulaChange
       description: >-
-        Approves a change, with a comment. Its numbers are the formula in force from that moment, under the
-        next number, and every score is worked out again in the background: the weaknesses, the severity of
-        their findings, the assets. The approver approves the version of the change they read, given in
-        If-Match, and must not be its author (code scoring-formula-change.own-proposal, 403). There has to be
-        a finished trial of these numbers that is not outdated: code scoring-formula-change.trial-required
-        answers 409. So do scoring-formula-change.not-proposed, scoring-formula-change.stale, and
+        Approves a change, with a comment. Its numbers are the formula in force from that moment, under the next
+        number, and every score is worked out again in the background: the weaknesses, the severity of their findings,
+        the assets. The approver approves the version of the change they read, given in If-Match, and must not be its
+        author (code scoring-formula-change.own-proposal, 403). There has to be a finished trial of these numbers that
+        is not outdated: code scoring-formula-change.trial-required answers 409. So do
+        scoring-formula-change.not-proposed, scoring-formula-change.stale, and
         scoring-formula-change.recalculation-running while the scores still follow an earlier change. Code
-        scoring-formula-change.content-invalid answers 422.
+        scoring-formula-change.content-invalid answers 422. Code scoring-formula-change.not-found answers 404.
       tags: [scoring]
       x-smc-permission: scoring:approve
       parameters:
@@ -9837,9 +9873,9 @@ paths:
     post:
       operationId: rejectScoringFormulaChange
       description: >-
-        Rejects a change with a comment that says why; a rejected change stays as it is. The one who rejects
-        must not be the author (code scoring-formula-change.own-proposal, 403). Code
-        scoring-formula-change.not-proposed answers 409.
+        Rejects a change with a comment that says why; a rejected change stays as it is. The one who rejects must not
+        be the author (code scoring-formula-change.own-proposal, 403). Code scoring-formula-change.not-proposed
+        answers 409. Code scoring-formula-change.not-found answers 404.
       tags: [scoring]
       x-smc-permission: scoring:approve
       parameters:
@@ -9901,15 +9937,15 @@ paths:
     post:
       operationId: startScoringFormulaChangeTrial
       description: >-
-        Works out what the change would move if it were approved now: the score and severity every weakness
-        would get, how many open findings would show another severity, how many assets another score or
-        level, and what the task module and the mute rules would do about it. Nothing of it counts and no
-        finding is written. The answer comes before the work is done; one trial runs at a time and the others
-        wait. A new trial replaces the one before. A draft is tried by its author, a change that waits for
-        approval by anybody who may write changes. Code scoring-formula-change-trial.running answers 409 while
-        a trial of this change waits or runs, and scoring-formula-change-trial.change-decided once the change
-        is approved or rejected. Numbers that do not hold together answer 422 with code
-        scoring-formula-change.content-invalid.
+        Works out what the change would move if it were approved now: the score and severity every weakness would get,
+        how many open findings would show another severity, how many assets another score or level, and what the task
+        module and the mute rules would do about it. Nothing of it counts and no finding is written. The answer comes
+        before the work is done; one trial runs at a time and the others wait. A new trial replaces the one before. A
+        draft is tried by its author, a change that waits for approval by anybody who may write changes. Code
+        scoring-formula-change-trial.running answers 409 while a trial of this change waits or runs, and
+        scoring-formula-change-trial.change-decided once the change is approved or rejected. Numbers that do not hold
+        together answer 422 with code scoring-formula-change.content-invalid. Code scoring-formula-change.not-found
+        answers 404.
       tags: [scoring]
       x-smc-permission: scoring:write
       parameters:
