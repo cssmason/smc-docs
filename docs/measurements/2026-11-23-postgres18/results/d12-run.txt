@@ -1,0 +1,66 @@
+== 0. size
+results: 1200000 rows; kept counts: 21600 rows, 2000 kB table, 1768 kB indexes
+at the planned size: 285000 rows, 25 MB table, 27 MB indexes
+keys the kept counts and the results disagree on: 0
+== 1. who may read and write the kept counts
+one reads: 60 rows, 3300 results counted
+twenty reads: 1200 rows, 67140 results counted
+hundred reads: 6000 rows, 335940 results counted
+all reads: 21600 rows, 1200000 results counted
+nobody reads: 0 rows, 0 results counted
+no scope set at all: 0 rows
+the module adds a row: refused: permission denied for table evaluation_result_facet
+the module changes a count: refused: permission denied for table evaluation_result_facet
+the module removes rows: refused: permission denied for table evaluation_result_facet
+the module, one zone in scope, writes a result of that zone, and the counts follow: pass 0, fail 44
+a count that would go below zero: refused: new row for relation "evaluation_result_facet" violates check constraint "evaluation_result_facet_pass_count_check"
+== 2. the rate, counted from the results when asked, and from the kept counts
+                                                                  one                   twenty                hundred               all                   
+from the results: the rate of everything the caller sees          891 tps 1.123 ms      88 tps 11.412 ms      12 tps 86.192 ms      3 tps 381.393 ms      
+from the results: by control                                      720 tps 1.389 ms      57 tps 17.690 ms      8 tps 120.246 ms      2 tps 444.638 ms      
+from the results: how many fail, by severity                      1606 tps 0.623 ms     249 tps 4.009 ms      54 tps 18.422 ms      5 tps 189.582 ms      
+from the results: how many not evaluated, by reason               2251 tps 0.444 ms     409 tps 2.445 ms      112 tps 8.928 ms      6 tps 176.258 ms      
+kept: the rate of everything the caller sees                      3296 tps 0.303 ms     1447 tps 0.691 ms     693 tps 1.442 ms      323 tps 3.095 ms      
+kept: by rule type                                                3168 tps 0.316 ms     1301 tps 0.769 ms     544 tps 1.840 ms      218 tps 4.578 ms      
+kept: by control, the lowest rate first, 50 of them               1410 tps 0.709 ms     775 tps 1.291 ms      355 tps 2.814 ms      151 tps 6.634 ms      
+kept: by zone, the lowest rate first, 50 of them                  1448 tps 0.691 ms     754 tps 1.326 ms      359 tps 2.784 ms      134 tps 7.447 ms      
+kept: one control, by zone, the lowest rate first                 1665 tps 0.601 ms     1411 tps 0.709 ms     958 tps 1.044 ms      490 tps 2.042 ms      
+kept: the rate of the zones of one environment                    1985 tps 0.504 ms     1022 tps 0.979 ms     537 tps 1.861 ms      277 tps 3.608 ms      
+kept: the rate of one zone and the zones under it                 1571 tps 0.637 ms     1040 tps 0.962 ms     509 tps 1.963 ms      243 tps 4.107 ms      
+kept: the tree: the zones at the top, each with all under it, by rule type969 tps 1.032 ms      642 tps 1.556 ms      321 tps 3.115 ms      121 tps 8.286 ms      
+kept: the tree: the zones under one zone, the same way            1080 tps 0.926 ms     891 tps 1.123 ms      646 tps 1.549 ms      402 tps 2.490 ms      
+kept: by framework                                                1121 tps 0.892 ms     693 tps 1.444 ms      381 tps 2.624 ms      189 tps 5.297 ms      
+kept: by requirement: 55 of one framework, each with those under it783 tps 1.277 ms      640 tps 1.562 ms      374 tps 2.673 ms      198 tps 5.039 ms      
+kept: how many fail, by severity                                  3021 tps 0.331 ms     1334 tps 0.749 ms     669 tps 1.495 ms      234 tps 4.267 ms      
+== 3. the same from the kept counts at the planned size (285,000 rows: 950 zones with devices, 300 controls)
+                                                                  one                   twenty                hundred               all                   
+the rate of everything the caller sees                            2137 tps 0.468 ms     726 tps 1.377 ms      241 tps 4.144 ms      27 tps 37.439 ms      
+by rule type                                                      1481 tps 0.675 ms     522 tps 1.914 ms      145 tps 6.882 ms      17 tps 58.783 ms      
+by control, the lowest rate first, 50 of them                     801 tps 1.248 ms      328 tps 3.053 ms      101 tps 9.895 ms      13 tps 79.838 ms      
+by zone, the lowest rate first, 50 of them                        1053 tps 0.950 ms     374 tps 2.672 ms      105 tps 9.494 ms      12 tps 80.505 ms      
+one control, by zone, the lowest rate first                       1260 tps 0.793 ms     1115 tps 0.897 ms     763 tps 1.310 ms      231 tps 4.331 ms      
+the rate of the zones of one environment                          1469 tps 0.681 ms     635 tps 1.576 ms      198 tps 5.044 ms      26 tps 38.947 ms      
+the rate of one zone and the zones under it                       981 tps 1.020 ms      531 tps 1.884 ms      210 tps 4.771 ms      27 tps 37.066 ms      
+the tree: the zones at the top, each with all under it, by rule type540 tps 1.851 ms      321 tps 3.120 ms      123 tps 8.146 ms      14 tps 72.264 ms      
+the tree: the zones under one zone, the same way                  1139 tps 0.878 ms     646 tps 1.547 ms      357 tps 2.803 ms      52 tps 19.202 ms      
+by framework                                                      729 tps 1.371 ms      430 tps 2.325 ms      152 tps 6.568 ms      18 tps 56.638 ms      
+by requirement: 55 of one framework, each with those under it     540 tps 1.851 ms      356 tps 2.813 ms      162 tps 6.187 ms      20 tps 50.357 ms      
+how many fail, by severity                                        1960 tps 0.510 ms     711 tps 1.406 ms      217 tps 4.608 ms      24 tps 41.221 ms      
+== 4. what keeping the counts costs when results are written (the job, every zone named)
+                                                                                    without the trigger     with it
+a device evaluated again, nothing changed (60 results read, none written):          539 tps 1.856 ms        499 tps 2.003 ms
+a device evaluated again, results rewritten, no outcome differs (evidence only):    414 tps 2.413 ms        438 tps 2.282 ms
+a device evaluated again, some outcomes differ (60 rows offered):                   246 tps 4.057 ms        212 tps 4.707 ms
+a device moves to another zone (1 snapshot, 60 results):                            158 tps 6.317 ms        107 tps 9.322 ms
+a new device and its removal (60 results written, then deleted):                    183 tps 5.457 ms        149 tps 6.727 ms
+keys the kept counts and the results disagree on, after the runs with the trigger: 0
+the trigger off for 3 s of devices with outcomes that differ: 255 tps 3.918 ms
+keys wrong after that: 15308
+put right zone by zone, as the module: 331 zones had differences, 15308 rows
+keys wrong after that: 0
+one zone counted again and compared (about 3,300 results), nothing to put right: 287 tps 3.479 ms
+8 clients, every one on a device of the same zone, outcomes differ each time: 601 tps, 13.305 ms, 0 failed, 0 retried
+8 clients, devices anywhere, outcomes differ each time:                       461 tps, 17.351 ms, 0 failed, 0 retried
+8 clients, devices of two zones moving to the other zone and back:             112 tps, 71.135 ms, 0 failed, 0 retried
+keys the kept counts and the results disagree on, after all of it: 0
+kept counts after the writes: 21600 rows, 9656 kB table, 3288 kB indexes

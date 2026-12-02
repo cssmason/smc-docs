@@ -1,0 +1,26 @@
+-- pages of the shared table of findings filled to 85 %: 1116 MB table, 604 MB indexes
+== 1. the scores of 20,000 weaknesses
+worked out and stored for the first time, one statement                                   170 ms    6712 kB WAL
+worked out again with nothing changed: no row written                                     137 ms    1097 kB WAL
+after the probability of 70 % of them moved by five points of percentile                  193 ms    5882 kB WAL
+   rows rewritten by that: 13129 of 20,000
+   weaknesses by level: 1: 272, 2: 3801, 3: 8374, 4: 7553
+== 2. every open finding gets its severity for the first time (2550744 open findings), 500 weaknesses a transaction
+the pass, with an event for each finding whose level is not the reported one           142530 ms      19 GB WAL
+   findings with a severity: 2550744; events: 1700479; rows of delivery: 3400958
+   open findings by level: critical: 32375, high: 506144, low: 922215, medium: 1090010
+the same pass again: nothing to write                                                   12470 ms 8312 bytes WAL
+== 3. the most common weakness changes level (94085 open findings)
+its findings take the new severity, one transaction, an event for each                   5519 ms     769 MB WAL
+   events written: 94085
+and once more (another level)                                                            4079 ms     480 MB WAL
+once more, without writing the events                                                    2054 ms     285 MB WAL
+a weakness with few findings changes level (n = 5000)                                      24 ms     821 kB WAL
+== 4. findings just opened are given a severity, 1,000 at a time by their identifiers
+100 batches, a transaction each (100,000 findings)                                       4997 ms     584 MB WAL
+   of 100,000, given a severity: 100000
+== 5. reading the score of findings (the caller's scope applies to the finding; the score is that of its weakness)
+(ms per transaction)                                              1 zone        20       100     1,000
+  one finding with the factors of its score                        0.463     0.521     0.645     1.193
+  the scores of 50 findings of a page, by their identifiers        0.855     0.848     0.964     1.695
+  the scores of 100 findings, by their identifiers                 1.106     1.117     1.330     2.252

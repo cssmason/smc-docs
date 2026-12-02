@@ -1,0 +1,28 @@
+== 0. the segments and the file
+segments: 20000 in 1000 zones; addresses: 776000; rows of the file: 5000
+what the rows would do: add 1500, change-note 300, move 800, remove 400, unchanged 2000
+addresses in the segments that would change: 378914
+== 1. before: what each row would do
+the outcome of each of the 5,000 rows, and how many of each                                          12.027 ms
+the digest of the outcomes                                                                           22.939 ms
+addresses in the segments that would change, counted up to 10,001                                    14.106 ms
+the same, counted to the end                                                                         59.010 ms
+== 2. applying it: one transaction, rolled back
+  the segments: added, put under another zone, the note changed, removed                              71 ms    6572 kB WAL
+  a row for the background for each segment added, put under another zone or removed                  10 ms     464 kB WAL
+  the audit trail: a record for each change, two for a segment moved, one for the import             374 ms    1586 kB WAL
+     segments now: 21100; rows for the background: 2700; audit records written: 3801
+after the rollback: segments 20000, rows for the background 0
+== 3. the list of all segments, 201 a page, by address space and network
+(ms per transaction)                                                      1 zone        20       100     1,000
+the first page                                                             0.193     0.808     1.287     6.758
+a later page                                                               0.257     0.818     1.686    15.827
+how many there are                                                         0.158     0.163     0.424     2.563
+== 4. the read records of one page of 200 segments: one record for each zone on the page
+zones on a page, least / average / most, the list by address space and network: 179 / 200 / 200
+zones on a page, least / average / most, the list by zone first: 10 / 11 / 12
+writing the read records of one page, committed, one client, 5 seconds a cell:
+  1 record of 200 identifiers (one zone on the page)      1.018 ms    10467 bytes of WAL     3320 bytes in the rows    4908 pages written
+  10 records of 20 identifiers                            0.943 ms    46426 bytes of WAL     4400 bytes in the rows    5302 pages written
+  200 records of 1 identifier                             1.848 ms    81904 bytes of WAL    26600 bytes in the rows    2704 pages written
+read records left in the table: 0
