@@ -511,7 +511,7 @@ SMC 把這件事變成一張有範圍、有期限、由申請人以外的人核�
 
 ### 平台要先做的事
 
-1. `exception` 模組後端已經有骨架；它的 schema 和帳號照 `dev/postgres/initdb/`。`exception` 的 pom 要宣告對 `connectivity` 的相依，`package-info.java` 的 `allowedDependencies` 跟著加（harness 檔案，請使用者處理）。
+1. **`exception` 的 pom 要宣告對 `connectivity` 的相依**，`package-info.java` 的 `allowedDependencies` 跟著加（harness 檔案，請使用者處理）。`exception` 模組後端已經有骨架；它的 schema 和帳號照 `dev/postgres/initdb/`。
 2. FEAT-0011 列的兩件（一次回好幾個錯、POST 也認 `If-Match`）和 FEAT-0009 列的 `app.groups`，這一份一樣要用。
 3. 契約產生的程式要認得 `format: date`（FEAT-0013 的 `observeUntil` 已經用到）：進來是 `LocalDate`，寫法不對回 400。契約探針還沒有這個案例的話加一個。
 4. 測試裡的假使用者要給得了群組（FEAT-0004 已經要這一項）。

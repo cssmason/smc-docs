@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 票 02。平台的「POST 也認 `If-Match`」。只動 smc-backend。
+**Blocked by:** 票 02。FEAT-0011〈平台要先做的事〉第 2 項（POST 也認 `If-Match`）。只動 smc-backend。
 
 **What to build:** `submitZoneMatrixChange`、`withdrawZoneMatrixChange`、`approveZoneMatrixChange`、`rejectZoneMatrixChange`、`listZoneMatrixVersions`；`lookupZoneMatrix` 和 `listZoneMatrixCells` 認 `matrixVersion`。核准的那一刻矩陣多一版，每一版都查得回來。
 

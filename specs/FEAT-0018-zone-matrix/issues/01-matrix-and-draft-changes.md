@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0002 的票 01（區域樹和 `core.pub_zone`）；FEAT-0003 的票 01（稽核的寫入）；FEAT-0004 的票 01（角色和權限）。平台的「一次回好幾個錯」。只動 smc-backend。
+**Blocked by:** FEAT-0002 的票 01（區域樹和 `core.pub_zone`）；FEAT-0003 的票 01（稽核的寫入）；FEAT-0004 的票 01（角色和權限）。FEAT-0011〈平台要先做的事〉第 1 項（一次回好幾個錯）。只動 smc-backend。
 
 **What to build:** `connectivity` 的第一批資料表；`getZoneMatrix`；`createZoneMatrixChange`、`getZoneMatrixChange`、`replaceZoneMatrixChange`、`deleteZoneMatrixChange`、`listZoneMatrixChanges`。這一張票做完，一個人可以起草一份改幾格的變更、存起來、改它、丟掉它；還不能送出。
 

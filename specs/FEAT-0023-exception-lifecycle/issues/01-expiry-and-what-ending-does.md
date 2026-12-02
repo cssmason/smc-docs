@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0022 的票 05（生效、寫回處置）；規格〈平台要先做的事〉。只動 smc-backend。
+**Blocked by:** FEAT-0022 的票 05（生效、寫回處置）；平台的前置工作第 1、2 項（背景的工作怎麼排、測試把「今天」往後撥）。只動 smc-backend。
 
 **What to build:** 到期的背景工作；「結束之後」那一段（`coverage` 記下結束、重新算每一筆發現照哪一張、寫回、歷程和稽核），撤銷、自己結束、問題都修好了（票 02）都用它；`exception.request` 多 `ended_at`、`close_reason`；`listExceptionCoverage` 對結束了的例外回什麼。
 

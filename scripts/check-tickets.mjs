@@ -5,8 +5,9 @@
 //   - fails when the line names a spec or a ticket that does not exist, when a ticket names itself, when a
 //     ticket that only touches the backend waits for one that only touches the frontend, or when tickets wait
 //     for each other in a circle;
+//   - fails when the line names an item of a spec's section "平台要先做的事" that is not there;
 //   - with --write, writes specs/ORDER.md: the rounds the tickets can be done in, the longest chain of tickets that
-//     wait for one another, and the tickets most others wait for;
+//     wait for one another, the tickets most others wait for, and the platform work that tickets wait for;
 //   - without it, fails when specs/ORDER.md is not what it would write now;
 //   - with --explain [FEAT-0002/01 …], prints how the line of each ticket (or of the ones named) was read.
 //
@@ -17,6 +18,11 @@
 //                                                                         ticket that only touches the backend, their
 //                                                                         frontend tickets when the clause goes on
 //                                                                         to say screens
+//   "平台的前置工作第 1、2 項", "FEAT-0011〈平台要先做的事〉第 1 項"        platform work: numbered items of the
+//                                                                         section "平台要先做的事" of the same or
+//                                                                         of the named spec. It is no ticket and
+//                                                                         has no round; it is listed with the
+//                                                                         tickets that wait for it
 // A clause ends at "；" or "。". A clause that says the work goes on without the other ticket ("可以同時做",
 // "不用等", "好了之後再對真的", "在票 05" …) is still read for names that do not exist, but adds nothing to wait
 // for; neither does "票 03 的契約", because the contract is there once the spec is approved. A clause about one
@@ -36,11 +42,20 @@ const tickets = []; // in the order of the files
 for (const dir of readdirSync(SPECS).filter((n) => /^FEAT-\d{4}-/.test(n)).sort()) {
   const id = dir.slice(5, 9);
   const specFile = join(SPECS, dir, "spec.md");
-  const heading = existsSync(specFile) ? (/^# (.*)$/m.exec(readFileSync(specFile, "utf8"))?.[1] ?? "") : "";
+  const specText = existsSync(specFile) ? readFileSync(specFile, "utf8") : "";
+  const heading = /^# (.*)$/m.exec(specText)?.[1] ?? "";
   // the heading without the notes on which milestone it is: "資產清冊（第一份：…）" stays "資產清冊（第一份）"
   const title = heading.replace(/^FEAT-\d{4}\s*/, "").replace(/（(?:MVP-|區域樹的第)[^（）]*）\s*$/, "")
     .replace(/（(第[一二三四五六七八九十]+份)[：:][^（）]*）/, "（$1）").trim();
-  const spec = { id, dir, title, tickets: new Map() };
+  // the numbered items of "平台要先做的事": what an item is called is its words in bold, or else its first clause
+  const platform = new Map();
+  const section = /^### 平台要先做的事[^\n]*\n([\s\S]*?)(?=^#{1,3} |(?![\s\S]))/m.exec(specText)?.[1] ?? "";
+  for (const m of section.matchAll(/^(\d+)\. (.*)$/gm)) {
+    if (platform.has(m[1])) break; // a second list in the same section
+    const words = /^\*\*(.+?)\*\*/.exec(m[2])?.[1] ?? m[2].split(/[。；：]/)[0];
+    platform.set(m[1], words.replace(/[。：]$/, "").trim());
+  }
+  const spec = { id, dir, file: specFile, title, tickets: new Map(), platform };
   specs.set(id, spec);
   const issues = join(SPECS, dir, "issues");
   if (!existsSync(issues)) continue;
@@ -56,7 +71,7 @@ for (const dir of readdirSync(SPECS).filter((n) => /^FEAT-\d{4}-/.test(n)).sort(
     let backend = /^## Backend\s*$/m.test(text);
     let frontend = /^## Frontend\s*$/m.test(text);
     if (!backend && !frontend) backend = frontend = true;
-    const t = { spec: id, num, name, file: join(issues, f), title, blocked: blocked ?? "", backend, frontend, waits: [] };
+    const t = { spec: id, num, name, file: join(issues, f), title, blocked: blocked ?? "", backend, frontend, waits: [], platform: [] };
     spec.tickets.set(num, t);
     tickets.push(t);
   }
@@ -64,9 +79,11 @@ for (const dir of readdirSync(SPECS).filter((n) => /^FEAT-\d{4}-/.test(n)).sort(
 const byName = new Map(tickets.map((t) => [t.name, t]));
 
 // ---- what a line names
-const FREE = /可以同時做|可以一起做|不用等|還沒做也可以|好了之後再對真的|對著真的後端看|還沒做時由這一張建|列的平台|在票\s*\d{2}/;
+const FREE = /可以同時做|可以一起做|不用等|還沒做也可以|好了之後再對真的|對著真的後端看|還沒做時由這一張建|在票\s*\d{2}/;
 const PART = /另外|只擋|那一條|那幾條|的部分|畫面等|事件等|讀取紀錄等|讀取紀錄的|才驗得到|要先定/;
 const SCREENS = /畫面|前端|頁面|總覽|清單/; // after the name of a spec: its screens are meant
+// "平台的前置工作第 1、2 項" (of the same spec), "FEAT-0011〈平台要先做的事〉第 1 項", "規格〈平台要先做的事〉第 2 項"
+const PLATFORM = /(?:FEAT-(\d{4})\s*的?\s*|這一份的?|這份規格的?|規格)?〈平台要先做的事〉\s*第\s*(\d+(?:\s*[、和]\s*\d+)*)\s*項|平台的前置工作\s*第\s*(\d+(?:\s*[、和]\s*\d+)*)\s*項/g;
 
 function read(t) {
   // what stands in brackets explains; code spans and the numbers of criteria, questions and items are not tickets
@@ -77,10 +94,19 @@ function read(t) {
   for (const raw of line.split(/[。；]/)) {
     if (!raw.trim()) continue;
     const hasCriterion = /AC-\d{4}-\d{2}/.test(raw);
-    const clause = raw
+    let clause = raw
       .replace(/AC-\d{4}-\d{2}(?:\s*(?:到|和|、)\s*(?:AC-\d{4}-)?\d{2})*/g, " ")
       .replace(/\b(?!FEAT-)[A-Z][A-Za-z]*-[A-Z]?\d+\b/g, " ");
     const kind = FREE.test(clause) ? "free" : hasCriterion || PART.test(clause) ? "part" : "full";
+    // platform work first: what is left of the clause is read for tickets
+    clause = clause.replace(PLATFORM, (all, other, a, b) => {
+      const spec = other ?? t.spec;
+      for (const n of (a ?? b).match(/\d+/g)) {
+        if (!specs.get(spec)?.platform.has(n)) say(`${t.name}：寫到 FEAT-${spec}〈平台要先做的事〉第 ${n} 項，沒有這一項`);
+        else if (kind !== "free") t.platform.push({ spec, n, kind });
+      }
+      return " ";
+    });
     const found = []; // what this clause names
     let list = 0; // tickets written one after another are one list
     const add = (spec, num, scope = "") => {
@@ -199,6 +225,7 @@ if (process.argv.includes("--explain")) {
       const what = w.num ? `FEAT-${w.spec}/${w.num}` : `FEAT-${w.spec} 整份${w.scope === "frontend" ? "的前端票" : ""}`;
       console.log(`    ${w.kind === "free" ? "不等" : w.kind === "part" ? "一部分等" : "等"} ${what}`);
     }
+    for (const w of t.platform) console.log(`    ${w.kind === "part" ? "一部分等" : "等"} 平台：FEAT-${w.spec} 第 ${w.n} 項（${specs.get(w.spec).platform.get(w.n)}）`);
   }
   process.exit(0);
 }
@@ -259,7 +286,7 @@ lines.push("");
 lines.push("- **第幾輪**：一張票等的票都在前面幾輪。同一輪的票彼此不等，可以同時做（同一個 repo 同時做兩張時用 worktree 隔開）。");
 lines.push("- 「等誰」寫的是規格的編號和票的編號（`0002/01、03` 是 FEAT-0002 的票 01 和票 03）。帶 `*` 的只擋這張票的一部分（某一條 AC、畫面的部分）：票上寫了是哪一部分。");
 lines.push("- 票上只寫到一份規格、沒有寫到哪一張時，算成等那一份的每一張票：只動後端的票只等它後端的票，寫的是畫面時只等它前端的票。");
-lines.push("- **沒有算進來的**：平台的前置工作（每一份規格〈平台要先做的事〉）、要先定的題目、要等公司答案的事。票上有寫，這裡看不出來。");
+lines.push("- **沒有算進輪次的**：平台的前置工作（每一份規格〈平台要先做的事〉；票上寫到的那幾項列在下面一節）、要先定的題目、要等公司答案的事。");
 lines.push("- **輪次只看票等誰，不看哪一個里程碑先。** 同一輪裡先做哪幾張，照路線圖的里程碑（`product/roadmap.md`）。");
 lines.push("- 狀態是 `draft` 的票要等規格核定（PR 合併）才能做。這張表只回答「可以做了之後照什麼順序」。");
 lines.push("");
@@ -306,6 +333,29 @@ lines.push("");
 lines.push("| 票 | 做什麼 | 輪 | 直接等它的 | 連帶等它的 |");
 lines.push("|---|---|---|---|---|");
 for (const t of most) lines.push(`| ${link(t)} | ${t.title.replace(/\|/g, "／")} | ${round.get(t.name)} | ${direct.get(t.name).size} | ${afterOf(t.name).size} |`);
+// platform work that tickets wait for: no ticket, no round; due before the earliest round among them
+const work = new Map(); // "0002 1" -> { spec, n, by: Map(ticket name -> kind) }
+for (const t of tickets) {
+  for (const w of t.platform) {
+    const key = `${w.spec} ${w.n.padStart(3, "0")}`;
+    if (!work.has(key)) work.set(key, { spec: w.spec, n: w.n, by: new Map() });
+    if (work.get(key).by.get(t.name) !== "full") work.get(key).by.set(t.name, w.kind);
+  }
+}
+const earliest = (w) => Math.min(...[...w.by.keys()].map((n) => round.get(n)));
+const works = [...work.entries()].sort(([a, x], [b, y]) => earliest(x) - earliest(y) || a.localeCompare(b)).map(([, w]) => w);
+lines.push("");
+lines.push(`## 平台的前置工作（票上寫到的 ${works.length} 項）`);
+lines.push("");
+lines.push("每一份規格〈平台要先做的事〉列的工作不是票，沒有算進輪次。下面是票上寫到的那幾項：等它的票最早在第幾輪，它就要在那一輪開始之前做好。帶 `*` 的只擋那張票的一部分。有幾項是同一件事在兩份規格各列了一次，點進去那一項自己有寫。規格裡另外列的、沒有票寫到的（檢查的工具要認得新的表、模組的骨架這一類）不在這裡，看各份規格。");
+lines.push("");
+lines.push("| 最早第幾輪 | 平台的前置工作 | 等它的票 |");
+lines.push("|---|---|---|");
+for (const w of works) {
+  const spec = specs.get(w.spec);
+  const by = [...w.by.entries()].sort(([a], [b]) => round.get(a) - round.get(b) || a.localeCompare(b));
+  lines.push(`| ${earliest(w)} | [FEAT-${w.spec} 第 ${w.n} 項](/${spec.file.split("\\").join("/")})：${spec.platform.get(w.n).replace(/\|/g, "／")} | ${by.map(([n, kind]) => short(n) + (kind === "part" ? "*" : "")).join("、")} |`);
+}
 for (let r = 1; r <= rounds; r++) {
   const list = tickets.filter((t) => round.get(t.name) === r);
   lines.push("");
@@ -323,5 +373,5 @@ if (WRITE) {
   console.error(`✗ ${ORDER} 和票上寫的不一樣：執行 node scripts/check-tickets.mjs --write`);
   process.exit(1);
 } else {
-  console.log(`✓ ${tickets.length} 張票等的票都在、沒有互相等成一圈，一共 ${rounds} 輪；${ORDER} 是最新的`);
+  console.log(`✓ ${tickets.length} 張票等的票和平台的前置工作（${works.length} 項）都在、沒有互相等成一圈，一共 ${rounds} 輪；${ORDER} 是最新的`);
 }

@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** 票 01、02。FEAT-0011 的票 02（送出和核准）。平台的三件事：POST 也認 `If-Match`、409 能帶 `errors`、advisory lock 的編號有地方登記。只動 smc-backend。
+**Blocked by:** 票 01、02。FEAT-0011 的票 02（送出和核准）。FEAT-0011〈平台要先做的事〉第 2 項（POST 也認 `If-Match`）；平台的前置工作第 2、3 項（advisory lock 的編號有地方登記、409 能帶 `errors`）。只動 smc-backend。
 
 **What to build:** `submitControlChangeSet`、`withdrawControlChangeSet`、`deleteControlChangeSet`。成員的狀態由資料庫跟著批次改。FEAT-0011 的六個操作對成員回 409 `control-change.in-set`。
 

@@ -5,7 +5,7 @@
 - **第幾輪**：一張票等的票都在前面幾輪。同一輪的票彼此不等，可以同時做（同一個 repo 同時做兩張時用 worktree 隔開）。
 - 「等誰」寫的是規格的編號和票的編號（`0002/01、03` 是 FEAT-0002 的票 01 和票 03）。帶 `*` 的只擋這張票的一部分（某一條 AC、畫面的部分）：票上寫了是哪一部分。
 - 票上只寫到一份規格、沒有寫到哪一張時，算成等那一份的每一張票：只動後端的票只等它後端的票，寫的是畫面時只等它前端的票。
-- **沒有算進來的**：平台的前置工作（每一份規格〈平台要先做的事〉）、要先定的題目、要等公司答案的事。票上有寫，這裡看不出來。
+- **沒有算進輪次的**：平台的前置工作（每一份規格〈平台要先做的事〉；票上寫到的那幾項列在下面一節）、要先定的題目、要等公司答案的事。
 - **輪次只看票等誰，不看哪一個里程碑先。** 同一輪裡先做哪幾張，照路線圖的里程碑（`product/roadmap.md`）。
 - 狀態是 `draft` 的票要等規格核定（PR 合併）才能做。這張表只回答「可以做了之後照什麼順序」。
 
@@ -149,6 +149,41 @@
 | [0006/03](/specs/FEAT-0006-data-sources-and-uploads/issues/03-upload-csv.md) | 上傳 CSV：先預覽，確認了才寫 | 4 | 9 | 171 |
 | [0002/02](/specs/FEAT-0002-zone-tree/issues/02-rename-retire-zone.md) | 改名、改環境、停用和恢復區域 | 2 | 2 | 166 |
 | [0007/01](/specs/FEAT-0007-asset-inventory/issues/01-asset-csv-and-source-records.md) | 資產的 CSV 和來源紀錄 | 5 | 4 | 166 |
+
+## 平台的前置工作（票上寫到的 28 項）
+
+每一份規格〈平台要先做的事〉列的工作不是票，沒有算進輪次。下面是票上寫到的那幾項：等它的票最早在第幾輪，它就要在那一輪開始之前做好。帶 `*` 的只擋那張票的一部分。有幾項是同一件事在兩份規格各列了一次，點進去那一項自己有寫。規格裡另外列的、沒有票寫到的（檢查的工具要認得新的表、模組的骨架這一類）不在這裡，看各份規格。
+
+| 最早第幾輪 | 平台的前置工作 | 等它的票 |
+|---|---|---|
+| 1 | [FEAT-0002 第 1 項](/specs/FEAT-0002-zone-tree/spec.md)：把登入的人和他的資料範圍帶進每個請求 | 0002/01 |
+| 1 | [FEAT-0003 第 1 項](/specs/FEAT-0003-platform-audit/spec.md)：`Actor` 分得出是人還是背景工作 | 0003/01 |
+| 1 | [FEAT-0003 第 2 項](/specs/FEAT-0003-platform-audit/spec.md)：交易結束前的掛鉤 | 0003/01 |
+| 2 | [FEAT-0002 第 2 項](/specs/FEAT-0002-zone-tree/spec.md)：`If-Match`（API-50） | 0002/02、0002/03*、0002/04*、0009/01、0011/01、0012/01 |
+| 2 | [FEAT-0004 第 1 項](/specs/FEAT-0004-sign-in-and-roles/spec.md)：OpenID Connect 登入和登出 | 0004/01 |
+| 2 | [FEAT-0004 第 3 項](/specs/FEAT-0004-sign-in-and-roles/spec.md)：CSRF 只認標頭 | 0004/01 |
+| 2 | [FEAT-0004 第 4 項](/specs/FEAT-0004-sign-in-and-roles/spec.md)：每個請求向 `core` 問權限和範圍 | 0004/01 |
+| 2 | [FEAT-0004 第 6 項](/specs/FEAT-0004-sign-in-and-roles/spec.md)：登入時通知 `core` | 0004/01 |
+| 2 | [FEAT-0006 第 2 項](/specs/FEAT-0006-data-sources-and-uploads/spec.md)：PATCH 裡的 `null` | 0006/01 |
+| 3 | [FEAT-0003 第 3 項](/specs/FEAT-0003-platform-audit/spec.md)：依契約的 `x-smc-read-audit` 記讀取 | 0003/04、0017/05 |
+| 3 | [FEAT-0004 第 2 項](/specs/FEAT-0004-sign-in-and-roles/spec.md)：session 存資料庫 | 0004/04 |
+| 3 | [FEAT-0004 第 5 項](/specs/FEAT-0004-sign-in-and-roles/spec.md)：定期向身分提供者確認 | 0004/05 |
+| 3 | [FEAT-0011 第 1 項](/specs/FEAT-0011-controls/spec.md)：一次回好幾個錯 | 0018/01、0011/01、0022/01、0017/01 |
+| 3 | [FEAT-0017 第 1 項](/specs/FEAT-0017-control-imports/spec.md)：前端要能拿契約的 schema 驗一份 JSON | 0017/06 |
+| 4 | [FEAT-0006 第 3 項](/specs/FEAT-0006-data-sources-and-uploads/spec.md)：202 的回應 | 0006/03 |
+| 4 | [FEAT-0009 第 1 項](/specs/FEAT-0009-tasks/spec.md)：把這個請求的群組放進交易 | 0022/01、0009/04 |
+| 4 | [FEAT-0010 第 1 項](/specs/FEAT-0010-dashboard/spec.md)：`report` 模組的骨架 | 0010/03 |
+| 4 | [FEAT-0010 第 2 項](/specs/FEAT-0010-dashboard/spec.md)：這個請求的角色給別的模組讀 | 0010/03 |
+| 4 | [FEAT-0011 第 2 項](/specs/FEAT-0011-controls/spec.md)：POST 也認 `If-Match` | 0022/01、0011/02、0018/03、0017/03 |
+| 4 | [FEAT-0022 第 1 項](/specs/FEAT-0022-exceptions/spec.md)：`exception` 的 pom 要宣告對 `connectivity` 的相依 | 0022/01 |
+| 7 | [FEAT-0011 第 3 項](/specs/FEAT-0011-controls/spec.md)：檢查 `SECURITY DEFINER` 函數的寫法 | 0011/05 |
+| 8 | [FEAT-0007 第 1 項](/specs/FEAT-0007-asset-inventory/spec.md)：用 POST 查的清單，前端要產生成「查詢」用的 hook | 0007/04 |
+| 8 | [FEAT-0007 第 2 項](/specs/FEAT-0007-asset-inventory/spec.md)：後端的契約探針加一個用 POST 查、帶 body 和分頁參數的操作 | 0007/04 |
+| 11 | [FEAT-0010 第 4 項](/specs/FEAT-0010-dashboard/spec.md)：用 POST 查的操作要產生成查詢的 hook | 0010/04 |
+| 13 | [FEAT-0017 第 2 項](/specs/FEAT-0017-control-imports/spec.md)：advisory lock 的編號要有地方登記 | 0017/03 |
+| 13 | [FEAT-0017 第 3 項](/specs/FEAT-0017-control-imports/spec.md)：一次回好幾個錯（FEAT-0011 的第 1 項）要能用在 409 | 0017/03 |
+| 19 | [FEAT-0023 第 1 項](/specs/FEAT-0023-exception-lifecycle/spec.md)：背景的工作怎麼排（每小時、啟動時、只有一個程式在跑）照 FEAT-0010 的那一個 | 0023/01 |
+| 19 | [FEAT-0023 第 2 項](/specs/FEAT-0023-exception-lifecycle/spec.md)：測試要能把「今天」往後撥 | 0023/01 |
 
 ## 第 1 輪（5 張）
 

@@ -351,6 +351,11 @@ if [[ -d "$D" ]]; then
     if blocked "$D" "只動前端"; then ok "smc-docs：只動後端的票等只動前端的票被擋下"; else bad "smc-docs：只動後端的票等只動前端的票沒有被擋下"; fi
     reset_clone "$D"
     mkdir -p "$D/specs/FEAT-9999-selftest/issues"
+    printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: 平台的前置工作第 3 項\n\n- [ ] AC-9999-01 a\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
+    git -C "$D" add -A
+    if blocked "$D" "沒有這一項"; then ok "smc-docs：票等一項不存在的平台前置工作被擋下"; else bad "smc-docs：票等一項不存在的平台前置工作沒有被擋下"; fi
+    reset_clone "$D"
+    mkdir -p "$D/specs/FEAT-9999-selftest/issues"
     printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: None\n\n- [ ] AC-9999-01 a\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
     git -C "$D" add -A
     if blocked "$D" "specs/ORDER.md 和票上寫的不一樣"; then ok "smc-docs：加了票、沒有重寫 specs/ORDER.md 被擋下"; else bad "smc-docs：加了票、沒有重寫 specs/ORDER.md 沒有被擋下"; fi

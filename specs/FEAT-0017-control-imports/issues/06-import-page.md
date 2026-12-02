@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0011 的票 03（規則庫的畫面）。平台的一件事：前端要能拿契約的 schema 驗一份 JSON（`packages/api` 的設定）。對著契約產生的 mock 做，不用等後端。只動 smc-frontend。
+**Blocked by:** FEAT-0011 的票 03（規則庫的畫面）。平台的前置工作第 1 項（前端要能拿契約的 schema 驗一份 JSON，`packages/api` 的設定）。對著契約產生的 mock 做，不用等後端。只動 smc-frontend。
 
 **What to build:** 規則庫上的「匯入」和匯入頁（`/controls/import`）：讀 JSON 檔或從試算表貼上的列，轉成 `createControlChangeSet` 的請求。格式不對在畫面就指出來；後端回的錯列成同一張表。
 

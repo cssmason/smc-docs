@@ -499,7 +499,7 @@ smc-backend 和 smc-frontend 平台層的工作，不是 `/implement` 的票：
 
 1. **前端要能拿契約的 schema 驗一份 JSON。** `packages/api` 現在產生的是查詢的 hook 和 mock。匯入頁要在送出之前指出「第幾筆的哪一欄不合契約」，需要契約的 schema 本身（orval 的 zod 輸出，或另外輸出 JSON Schema 加一個驗證器）。這是 `packages/api` 的設定。擋住票 06。
 2. **advisory lock 的編號要有地方登記**（FEAT-0015 提過）。這一份多一把。擋住票 03。
-3. **一次回好幾個錯**（FEAT-0011 的第 1 項）要能用在 409，不只 422。擋住票 03。
+3. **一次回好幾個錯（FEAT-0011 的第 1 項）要能用在 409**，不只 422。擋住票 03。
 4. 這一份用到的其他平台功能在別份規格：`If-Match` 和 POST 也認它（FEAT-0002、FEAT-0011）、稽核和讀取紀錄（FEAT-0003）、登入和角色（FEAT-0004）。
 
 ## Testing Decisions

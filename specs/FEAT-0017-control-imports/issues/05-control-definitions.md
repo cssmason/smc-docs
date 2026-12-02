@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0011 的票 01；FEAT-0013 的票 03。來回的兩條（AC-0017-50、AC-0017-51）另外要票 01 和票 04。平台的「依契約記讀取」。只動 smc-backend。
+**Blocked by:** FEAT-0011 的票 01；FEAT-0013 的票 03。來回的兩條（AC-0017-50、AC-0017-51）另外要票 01 和票 04。FEAT-0003〈平台要先做的事〉第 3 項（依契約記讀取）。只動 smc-backend。
 
 **What to build:** `listControlDefinitions`：一頁一頁回生效中的控制項和它們整份的內容。讀出來的原樣送給 `createControlChangeSet`，每一筆都是沒有變。
 

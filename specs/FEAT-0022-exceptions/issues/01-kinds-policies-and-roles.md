@@ -2,7 +2,7 @@
 
 **Status:** draft（規格還是草稿，元件頁的題目定了才能做）
 
-**Blocked by:** FEAT-0004 的票 03（角色和權限）；FEAT-0002 的票 01（區域樹）；規格〈平台要先做的事〉第 1、2 項。只動 smc-backend。
+**Blocked by:** FEAT-0004 的票 03（角色和權限）；FEAT-0002 的票 01（區域樹）；平台的前置工作第 1 項（`exception` 的 pom 宣告對 `connectivity` 的相依）；FEAT-0011〈平台要先做的事〉第 1、2 項（一次回好幾個錯、POST 也認 `If-Match`）；FEAT-0009〈平台要先做的事〉第 1 項（`app.groups`）。只動 smc-backend。
 
 **What to build:** `exception` 模組的第一批：四個權限和第六個內建的角色；內建的五種類型和 `listExceptionKinds`；`exception.policy` 這張表、預設的四列、`listExceptionPolicies` 和三個改政策的操作；「一張申請用哪一列政策、上限幾天」的計算。
 
