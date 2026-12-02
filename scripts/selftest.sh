@@ -239,6 +239,8 @@ if [[ -d "$D" ]]; then
   git -C "$D" checkout -q -B selftest
   if compgen -G "$D/contracts/openapi/*.yaml" >/dev/null; then
     git -C "$D" rm -q -- 'contracts/openapi/*.yaml'
+    # contracts/CODES.md says which operations answer with a code, so it is written again without them
+    if [[ -f "$D/scripts/check-codes.mjs" ]]; then (cd "$D" && node scripts/check-codes.mjs --write >/dev/null 2>&1) || true; git -C "$D" add -A; fi
     git -C "$D" -c core.hooksPath=/dev/null commit -qm "test: selftest starts without contracts"
   fi
   git -C "$D" update-ref refs/remotes/origin/main HEAD
@@ -515,11 +517,16 @@ components:
     CountResult: { type: object, required: [total], properties: { total: { type: integer, minimum: 0 } } }
 YAML
   # every operation of a contract has to be named by a ticket, so the example gets one and the order is written again
-  if [[ -f "$D/scripts/check-tickets.mjs" ]]; then
+  selftest_ticket() {  # selftest_ticket <more to name>: the one ticket of the example
     mkdir -p "$D/specs/FEAT-9999-selftest/issues"
-    printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: None\n\n- [ ] AC-9999-01 `getSelftestItem`、`listSelftestItems`、`createSelftestItem`、`countSelftestItems`、`getSelftestItemRate`、`listSelftestItemRates`、`receiveSelftestHook`\n' > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
+    printf '# 01: selftest\n\nStatus: ready-for-agent\nBlocked by: None\n\n- [ ] AC-9999-01 `getSelftestItem`、`listSelftestItems`、`createSelftestItem`、`countSelftestItems`、`getSelftestItemRate`、`listSelftestItemRates`、`receiveSelftestHook`%s\n' "$1" > "$D/specs/FEAT-9999-selftest/issues/01-selftest.md"
+  }
+  if [[ -f "$D/scripts/check-tickets.mjs" ]]; then
+    selftest_ticket ""
     (cd "$D" && node scripts/check-tickets.mjs --write >/dev/null 2>&1) || true
   fi
+  # the list of error codes names the operations of the contract, so it is written again as well
+  if [[ -f "$D/scripts/check-codes.mjs" ]]; then (cd "$D" && node scripts/check-codes.mjs --write >/dev/null 2>&1) || true; fi
   git -C "$D" add -A
   if git -C "$D" commit -qm "test: selftest contract" >/dev/null 2>&1; then ok "smc-docs：合規的契約（單筆、列表和它的筆數、封閉的請求、別人定的格式）可以 commit"
   else bad "smc-docs：合規的範例契約被擋下（執行 scripts/check.sh 看原因）"; fi
@@ -598,6 +605,47 @@ YAML
   if git -C "$D" commit -qm "test: selftest enum value" >/dev/null 2>&1; then ok "smc-docs：回應的可擴充列舉加一個值可以 commit"
   else bad "smc-docs：回應的可擴充列舉加一個值被擋下"; fi
   git -C "$D" reset -q --hard refs/remotes/origin/main
+
+  # API-28: an error code is written in three places that have to agree: the contract names the codes an operation
+  # answers with, a table of a spec defines each code with its status or its pointer, and a ticket names it. The
+  # example gets a spec with one code of each kind, which can be committed; each case then breaks one place
+  if [[ -f "$D/scripts/check-codes.mjs" ]]; then
+    codes_spec() {  # codes_spec <rows of the table of codes with a status> [<what follows the table of entries>]
+      printf '# FEAT-9999 selftest\n\n`getSelftestItem`\n\n| 狀況 | 狀態碼 | `code` |\n|---|---|---|\n%s\n\n| `pointer` | `code` | 狀況 |\n|---|---|---|\n| `/name` | `selftest-item.name-taken` | 名稱有人用了 |\n%s' "$1" "${2:-}" > "$D/specs/FEAT-9999-selftest/spec.md"
+    }
+    codes_case() {  # codes_case <text in the refusal> <what the case is>: refused, and the example is put back
+      git -C "$D" add -A
+      if blocked "$D" "$1"; then ok "smc-docs：${2}被擋下"; else bad "smc-docs：${2}沒有被擋下"; fi
+      reset_clone "$D"
+    }
+    own='| 自己的 | 403 | `selftest-item.own-item` |'
+    both='、`selftest-item.own-item`、`selftest-item.name-taken`'
+    codes_spec "$own"; selftest_ticket "$both"
+    edit '/operationId: getSelftestItem$/{n;s/description: selftest/description: selftest. Code selftest-item.own-item answers 403./;}'
+    # the spec gives the example a title, which the page of the order shows, so both pages are written again
+    (cd "$D" && node scripts/check-tickets.mjs --write >/dev/null 2>&1 && node scripts/check-codes.mjs --write >/dev/null 2>&1) || true
+    git -C "$D" add -A
+    if git -C "$D" commit -qm "test: selftest error codes" >/dev/null 2>&1; then ok "smc-docs：契約、規格的表和票都寫到的錯誤碼可以 commit"
+    else bad "smc-docs：契約、規格的表和票都寫到的錯誤碼被擋下（執行 scripts/check.sh 看原因）"; fi
+
+    edit 's/description: selftest. Code selftest-item.own-item answers 403./description: selftest/'
+    codes_case "契約沒有寫到" "規格給了狀態碼、契約沒有寫到的錯誤碼"
+    codes_spec '| 自己的 | 409 | `selftest-item.own-item` |'
+    codes_case "沒有列出這個狀態碼" "操作沒有列出它的狀態碼的錯誤碼"
+    codes_spec "$own"$'\n''| 別的狀況 | 409 | `selftest-item.own-item` |'
+    codes_case "有兩種狀態碼" "有兩種狀態碼的錯誤碼"
+    edit 's/Code selftest-item.own-item answers 403./Code selftest-item.own-item answers 403, and selftest-item.gone-away too./'
+    codes_case "沒有一份規格的表定它" "契約寫到、規格的表沒有定的錯誤碼"
+    selftest_ticket '、`selftest-item.own-item`'
+    codes_case "錯誤碼 selftest-item.name-taken 沒有一張票寫到" "規格定了、沒有票寫到的錯誤碼"
+    selftest_ticket "$both"'、`selftest-item.name-takn`'
+    codes_case "看起來是錯誤碼" "票上寫了哪裡都沒有的錯誤碼"
+    codes_spec "$own" $'\n| `code` | 什麼時候 |\n|---|---|\n| `selftest-item.too-long` | 太長 |\n'; selftest_ticket "$both"'、`selftest-item.too-long`'
+    codes_case "卻沒有狀態碼也沒有" "沒寫是操作直接回還是在 errors 裡的錯誤碼"
+    codes_spec "$own" $'| `/note` | `selftest-item.note-too-long` | 太長 |\n'; selftest_ticket "$both"'、`selftest-item.note-too-long`'
+    codes_case "contracts/CODES.md 和契約、規格、票寫的不一樣" "加了錯誤碼、沒有重寫 contracts/CODES.md "
+    git -C "$D" reset -q --hard refs/remotes/origin/main
+  fi
 
   # API-61: what oasdiff only warns about stops the commit too. A request body is closed, so dropping one of its
   # properties breaks the clients that still send it; a query parameter that is dropped is refused from then on

@@ -20,6 +20,11 @@ spec 和票都在 `specs/FEAT-xxxx-<slug>/`：
   - 平台的前置工作（規格〈平台要先做的事〉編了號的那幾項）寫編號：自己這一份的寫 `平台的前置工作第 1、2 項`，別份的寫 `FEAT-0011〈平台要先做的事〉第 1 項`，後面用括號說是哪一件。寫到的那一項要存在。它不是票、沒有輪次，`specs/ORDER.md` 另外列出每一項有哪幾張票在等。
   - 讀成什麼可以看：`node scripts/check-tickets.mjs --explain FEAT-0002/03`。
 - **契約的每一個操作都要有一張票寫到它**：做那個操作的票用反引號寫出它的 operationId（`createZone`）。契約裡有、沒有任何一張票寫到的操作會被擋下：那是沒有人會去做的操作。
+- **錯誤碼三邊要對得起來**（`scripts/check-codes.mjs`，`scripts/check.sh` 會跑；規則是 `contracts/conventions.md` 的 API-28）：
+  - 規格的〈規則和錯誤碼〉：每一個 `code` 寫在有 `code` 那一欄的表裡。操作直接回的，那一列有「狀態碼」，契約那個操作的 `description` 也要寫到它、並列出那個狀態碼；`errors` 裡的，那一列有 `pointer`。什麼時候回，寫在「狀況」（或「情況」「規則」「什麼時候」）那一欄，每一格自己讀得懂、不寫「同上」：它會被抄到 `contracts/CODES.md`。
+  - 票：驗到某個 `code` 的 AC 用反引號寫出整個 `code`（`exception-request.not-found`，不是只寫 `not-found`，也不是只寫「回 404」）。規格的表有、沒有任何一張票寫到的 `code` 會被擋下：那是沒有測試會驗的 `code`。
+  - 規格和票裡寫成 `a.b-c` 這個樣子的名稱，規格的表、契約和平台的表都沒有時會被擋下：多半是打錯，或忘了寫進表裡。還沒有的 `code`（別的選項才會有的）不要用反引號這樣寫。
+  - 契約、規格的表或票改了之後重寫 `contracts/CODES.md`：`node scripts/check-codes.mjs --write`。那一頁列出每一個 `code` 的狀態碼、契約寫到它的操作、什麼時候回、定它的規格和寫到它的票，是算出來的，不手改。
 - **票改了之後重寫 `specs/ORDER.md`**：`node scripts/check-tickets.mjs --write`。那一頁列出每一張票在第幾輪可以做、等誰，還有最長的一串（全部做完至少要幾輪）、最多票在等的那幾張、票上寫到的平台前置工作各有誰在等、每一張票算在哪一個里程碑（規格的里程碑是它開頭寫的那個元件頁在 `product/roadmap.md`〈元件〉的里程碑；票等到後面里程碑的票就算在後面），是算出來的，不手改。
 
 ## Fetch

@@ -84,6 +84,12 @@ done
 echo "== 票等的票（Blocked by、specs/ORDER.md）"
 node scripts/check-tickets.mjs || fail=1
 
+# An error code is written in three places: the contract names the codes an operation answers with, a table of a
+# spec defines each code with its status or its pointer, and an acceptance criterion names the code it tests. A
+# code one of them does not have is caught here; the list of them all is kept in contracts/CODES.md (API-28)
+echo "== 錯誤碼（契約、規格的表、票、contracts/CODES.md）"
+node scripts/check-codes.mjs || fail=1
+
 echo "== 模組清單（domains/README.md 和 .spectral.yaml）"
 doc=$(grep -oE '^\| `[a-z-]+`' domains/README.md 2>/dev/null | tr -d '|` ' | sort | xargs)
 lint=$(awk '/smc-tag-is-module:/{f=1} f&&/values:/{print; exit}' .spectral.yaml | sed -E 's/.*\[(.*)\].*/\1/' | tr ',' '\n' | tr -d ' ' | sort | xargs)
