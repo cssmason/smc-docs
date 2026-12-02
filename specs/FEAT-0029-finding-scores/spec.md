@@ -360,11 +360,11 @@
 
 ### 規則和錯誤碼
 
-| 情況 | 回應 |
-|---|---|
-| 發現沒有分數：不存在、範圍外、已解決、還沒有嚴重度 | 404 `finding-score.not-found` |
-| 弱點不存在或還沒算 | 404 `weakness-score.not-found` |
-| `lookupFindingScores` 的識別碼 0 個、超過 100 個、有重複、不是識別碼的寫法 | 400，平台回（契約的 schema） |
+| 情況 | 狀態碼 | `code` |
+|---|---|---|
+| 發現沒有分數：不存在、範圍外、已解決、還沒有嚴重度 | 404 | `finding-score.not-found` |
+| 弱點不存在或還沒算 | 404 | `weakness-score.not-found` |
+| `lookupFindingScores` 的識別碼 0 個、超過 100 個、有重複、不是識別碼的寫法 | 400 | 平台回（契約的 schema） |
 
 ### 稽核和讀取紀錄
 

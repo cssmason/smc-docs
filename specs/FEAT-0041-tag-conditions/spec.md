@@ -291,11 +291,17 @@ FEAT-0026 定的：一個標籤要沒有任何資產貼著、沒有任何資產�
 
 | 狀況 | 狀態碼 | `code` |
 |---|---|---|
-| 指派規則的 `tagIds` 裡有不在清單的標籤，而且不是這條規則原本就記著的 | 422 | `assignment-rule.tag-not-found`，和 `assignment-rule.zone-not-found` 同一種回法 |
-| 指派規則五項都沒有給 | 422 | `assignment-rule.condition-empty`（FEAT-0009，項目從三個變成五個） |
-| 降噪規則的 `tagIds` 裡有不在清單的標籤，而且不是這條規則原本就記著的；預覽時一律要在清單裡 | 422 | `mute-rule.content-invalid`，`errors` 裡 `/condition/tagIds/N`、`mute-rule.tag-not-found` |
-| 降噪規則的 `tagIds` 同一個給兩次 | 422 | 同上，`mute-rule.tag-repeated` |
+| 指派規則的 `tagIds` 裡有不在清單的標籤，而且不是這條規則原本就記著的（和 `assignment-rule.zone-not-found` 同一種回法） | 422 | `assignment-rule.tag-not-found` |
+| 指派規則五項都沒有給（FEAT-0009 的代碼，項目從三個變成五個） | 422 | `assignment-rule.condition-empty` |
+| 降噪規則的內容不合規則（FEAT-0025 的代碼；`errors` 多下一張表的兩種） | 422 | `mute-rule.content-invalid` |
 | 超過 20 個、空的陣列、`findingKinds` 不是三種之一、`tagId` 不是識別碼 | 400 | 平台照契約回 |
+
+`mute-rule.content-invalid` 的 `errors` 多兩種：
+
+| `pointer` | `code` | 狀況 |
+|---|---|---|
+| `/condition/tagIds/N` | `mute-rule.tag-not-found` | 不在清單的標籤，而且不是這條規則原本就記著的；預覽時一律要在清單裡 |
+| `/condition/tagIds/N` | `mute-rule.tag-repeated` | 同一個標籤給兩次 |
 
 - 每一種拒絕之後，東西都沒有變（AUTHZ-52）。
 - 新的代碼三個：`assignment-rule.tag-not-found`、`mute-rule.tag-not-found`、`mute-rule.tag-repeated`。

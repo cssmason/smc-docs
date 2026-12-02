@@ -269,11 +269,11 @@ G1（合規，高，70 分）在 fw-01 上。V1（違規，重大，90 分）是
 
 ### 規則和錯誤碼
 
-| 情況 | 回應 |
-|---|---|
-| 資產沒有分數：不存在、範圍外、退場或併入別台、沒有算得進去的發現 | 404 `asset-score.not-found` |
-| `lookupAssetScores` 的識別碼 0 個、超過 100 個、有重複 | 400，平台回 |
-| `level`、`criticality`、`exposure`、`groupBy` 不是契約列的值 | 400，平台回 |
+| 情況 | 狀態碼 | `code` |
+|---|---|---|
+| 資產沒有分數：不存在、範圍外、退場或併入別台、沒有算得進去的發現 | 404 | `asset-score.not-found` |
+| `lookupAssetScores` 的識別碼 0 個、超過 100 個、有重複 | 400 | 平台回 |
+| `level`、`criticality`、`exposure`、`groupBy` 不是契約列的值 | 400 | 平台回 |
 
 ### 稽核和讀取紀錄
 

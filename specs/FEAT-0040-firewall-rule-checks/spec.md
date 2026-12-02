@@ -401,7 +401,7 @@ FEAT-0019〈例子〉的那一台 `fw-edge-01` 和它的十二條規則，`colle
 | `C/parameter`、`/ruleChecks/N/whenTrue`、`/ruleChecks/N/whenFalse` | `control.check-parameter-unknown` | 這一版的內容沒有這個參數 |
 | 同上 | `control.check-parameter-type-mismatch` | 參數的型別不是這個欄位和運算要的；`whenTrue`、`whenFalse` 指的不是是非的參數 |
 | `/parameters/P/defaultValue` | `control.parameter-default-invalid`（FEAT-0011 的代碼） | 這個參數被檢查拿去比 `services`，預設值裡有讀不成服務的字 |
-| `/zoneRules/Z/values/M/value`（不在 `/definition` 底下） | `zone-rule.value-invalid`（FEAT-0011 的代碼） | 同上，這份變更帶的區域訂的值 |
+| `/zoneRules/Z/values/M/value`（不在 `/definition` 底下） | `zone-rule.value-invalid`（FEAT-0011 的代碼） | 這個參數被檢查拿去比 `services`，這份變更帶的區域訂的值裡有讀不成服務的字 |
 
 - 要的型別：是或否的欄位要是非；`hitCount`、`daysSinceLastHit` 要整數；位址要網段的清單；其他的要字的清單。
 - 超過二十條、`select` 或 `where` 超過五個、不認得的欄位或運算、不認得的 `appliesTo`，由平台照契約回 400。

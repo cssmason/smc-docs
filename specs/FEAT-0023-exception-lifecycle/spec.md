@@ -173,14 +173,16 @@ FEAT-0022 做完，例外可以申請、可以核准，核准之後蓋住的發�
 
 續期是 `createExceptionRequest` 帶 `renewalOf`：一張新的申請，有自己的編號、自己的簽核、自己的日期。
 
-| 規則 | 不合時 |
-|---|---|
-| `renewalOf` 是申請的人看得到的一張例外 | 422，`/renewalOf` 的 `exception-request.renewal-not-found` |
-| 那一張是 `active`，或是 `expired` 而且今天離它核准到的那一天不超過 30 天（設定值 `smc.exception.renewal-window-days`） | `/renewalOf` 的 `exception-request.renewal-not-allowed` |
-| 依據和那一張一樣 | `/subject` 的 `exception-request.renewal-subject-differs` |
-| 範圍的種類一樣。指名的：列的發現（資產）都在那一張列的裡面，可以少、不能多。條件式的：區域、兩端、服務和那一張一樣 | `/scope` 的 `exception-request.renewal-scope-differs` |
-| 送出時，同一張沒有別的續期在等（`pending`、`returned`）或生效中 | 409 `exception-request.renewal-exists` |
+這四條不合時是 422 `exception-request.content-invalid`，`errors` 裡各一筆：
 
+| 規則 | `pointer` | `code` |
+|---|---|---|
+| `renewalOf` 是申請的人看得到的一張例外 | `/renewalOf` | `exception-request.renewal-not-found` |
+| 那一張是 `active`，或是 `expired` 而且今天離它核准到的那一天不超過 30 天（設定值 `smc.exception.renewal-window-days`） | `/renewalOf` | `exception-request.renewal-not-allowed` |
+| 依據和那一張一樣 | `/subject` | `exception-request.renewal-subject-differs` |
+| 範圍的種類一樣。指名的：列的發現（資產）都在那一張列的裡面，可以少、不能多。條件式的：區域、兩端、服務和那一張一樣 | `/scope` | `exception-request.renewal-scope-differs` |
+
+- 送出時，同一張沒有別的續期在等（`pending`、`returned`）或生效中；不然是 409 `exception-request.renewal-exists`，不在 `errors` 裡。
 - 類型、理由、補償控制、剩餘風險、日期都可以和原本不一樣：續期就是重新看一次。
 - **不限原本的申請人**；續期的申請人是送出它的人。申請列的東西照樣要是他說得出的（FEAT-0022〈誰說得出什麼〉），多一條：他是原本那一張的申請人時，那一張指名的發現他照樣說得出。那幾筆這時候有例外蓋著，可能已經不在他的任務裡。
 - **第幾次**（`renewalCount`）：原本那一張的次數加一。不是續期的申請是 0。建立時算，送出時再算一次。

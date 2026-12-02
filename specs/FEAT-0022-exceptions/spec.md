@@ -463,7 +463,13 @@ SMC 把這件事變成一張有範圍、有期限、由申請人以外的人核�
 | `/compensatingControls`、`/residualRisk`、`/plannedFixDate` | `exception-request.field-required` | 這種類型或政策要的沒有填 |
 | `/plannedFixDate` | `exception-request.date-invalid` | 比今天早 |
 
-`exception-policy.content-invalid` 的 `errors`：`/zoneId` 的 `exception-policy.zone-not-found`（沒有這個區域，或不在範圍內）；`/maxDays` 的 `exception-policy.longer-than-above`（比上面給的長）；`/approverGroupRefs/N` 的 `exception-policy.group-repeated`。
+`exception-policy.content-invalid` 的 `errors`：
+
+| `pointer` | `code` | 狀況 |
+|---|---|---|
+| `/zoneId` | `exception-policy.zone-not-found` | 沒有這個區域，或不在範圍內 |
+| `/maxDays` | `exception-policy.longer-than-above` | 比上面給的長 |
+| `/approverGroupRefs/N` | `exception-policy.group-repeated` | 同一個群組出現兩次 |
 
 - 一次把找得到的都列出來。依據有錯時不往下檢查範圍。
 - 超過 200 筆發現、200 台資產、20 段服務、10 個連結、理由太長、退回或駁回沒有寫意見，都由平台照契約回 400。

@@ -361,7 +361,13 @@ draft ──送出──▶ proposed ──核准──▶ approved
 | `/cells/N/services/M` | `zone-matrix.service-invalid` | `tcp`、`udp` 沒有埠，或 `portTo` 比 `portFrom` 小，或帶了協定號碼；`icmp` 帶了埠或號碼；`other` 沒有號碼、帶了埠，或號碼是 6、17、1、58 |
 | `/cells/N/policy` | `zone-matrix.looser-than-above` | 比上面給的寬 |
 
-`zone-matrix-lookup.content-invalid` 的 `errors`：`/sources/N`、`/destinations/N` 的 `zone-matrix.endpoint-invalid`、`zone-matrix.zone-not-found`；`/service` 的 `zone-matrix.service-invalid`；`/matrixVersion` 的 `zone-matrix.version-not-found`；`/changeId` 的 `zone-matrix-change.not-found`（不存在、別人的草稿）；`/changeId` 的 `zone-matrix-lookup.version-and-change`（兩個都給）。
+`zone-matrix-lookup.content-invalid` 的 `errors` 用上一張表的三種：`/sources/N`、`/destinations/N` 的 `zone-matrix.endpoint-invalid`、`zone-matrix.zone-not-found`，`/service` 的 `zone-matrix.service-invalid`。另外有三種：
+
+| `pointer` | `code` | 狀況 |
+|---|---|---|
+| `/matrixVersion` | `zone-matrix.version-not-found` | 矩陣沒有過這一版 |
+| `/changeId` | `zone-matrix-change.not-found` | 變更不存在，或是別人的草稿 |
+| `/changeId` | `zone-matrix-lookup.version-and-change` | `matrixVersion` 和 `changeId` 兩個都給 |
 
 - 一次把找得到的都列出來。來源或目的有錯的那一格不往下檢查。
 - 超過 500 格、超過 100 個服務、埠號超出範圍、理由太長、核准或退回沒有寫說明，都由平台照契約回 400。

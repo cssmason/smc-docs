@@ -127,13 +127,13 @@
 - 一個名稱可以對到好幾個端點（設備的 inside 後面同時有辦公室和機房）。同一個端點可以被好幾個名稱對到。
 - 一次換整張（`replaceDeviceZoneMap`），最多 500 筆、一筆最多 20 個端點。不合的地方一次全部回（422 `device-zone-map.content-invalid`，`errors` 指到 `/entries/N/...`）：
 
-  | `code` | 什麼時候 |
-  |---|---|
-  | `device-zone-map.zone-repeated` | 同一個名稱出現兩筆 |
-  | `device-zone-map.endpoint-repeated` | 一筆裡同一個端點出現兩次 |
-  | `zone-matrix.endpoint-invalid` | 端點的寫法不對（FEAT-0018） |
-  | `zone-matrix.zone-not-found` | 沒有這個區域 |
-  | `zone-matrix.zone-retired` | 區域已經停用 |
+  | `pointer` | `code` | 什麼時候 |
+  |---|---|---|
+  | `/entries/N/deviceZone` | `device-zone-map.zone-repeated` | 同一個名稱出現兩筆（記在後面那一筆） |
+  | `/entries/N/endpoints/M` | `device-zone-map.endpoint-repeated` | 一筆裡同一個端點出現兩次（記在後面那一個） |
+  | `/entries/N/endpoints/M` | `zone-matrix.endpoint-invalid` | 端點的寫法不對（FEAT-0018） |
+  | `/entries/N/endpoints/M` | `zone-matrix.zone-not-found` | 沒有這個區域 |
+  | `/entries/N/endpoints/M` | `zone-matrix.zone-retired` | 區域已經停用 |
 
 - 區域存不存在不看呼叫者的資料範圍：矩陣本來就讓有 `connectivity:read` 的人看得到整棵樹的名稱（FEAT-0018，MATRIX-Q10）。能改哪一台設備的對照表，才看資料範圍。
 - 可以對照規則還沒用到的名稱。`getDeviceZoneMap` 另外回這台設備目前的規則用到的名稱（FEAT-0019 的 `deviceZones`）、各用在幾條、對到了沒有。
