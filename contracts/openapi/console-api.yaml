@@ -809,7 +809,8 @@ paths:
         Gives a group or a person a zone and every zone under it. Nobody changes their own data scope: a grant to
         the caller, or to a group the caller is in, answers 403 (code zone-scope-grant.own-scope). Code
         zone-scope-grant.exists answers 409; zone-scope-grant.zone-not-found and
-        zone-scope-grant.subject-not-found answer 422.
+        zone-scope-grant.subject-not-found answer 422. Until grants to groups are built, a grant to a group
+        answers 422 with code zone-scope-grant.subject-kind-not-supported.
       tags: [core]
       x-smc-permission: core:admin
       requestBody:
@@ -1419,7 +1420,7 @@ paths:
       description: >-
         Registers a data source. Data is only taken from a source that is registered and enabled. Code
         data-source.code-taken answers 409; data-source.connector-not-found,
-        data-source.delivery-not-supported, data-source.mapping-invalid and
+        data-source.delivery-not-supported, data-source.mapping-invalid, data-source.settings-invalid and
         data-source.address-space-not-found answer 422.
       tags: [core]
       x-smc-permission: core:admin
@@ -1477,7 +1478,8 @@ paths:
         Changes a data source: its name, who answers for it, the interval it is expected to keep, the mapping of
         columns, its guard, and whether it takes data. Code, kind, connector and delivery stay as registered.
         Code data-source.not-found answers 404 and data-source.built-in answers 409;
-        data-source.mapping-invalid and data-source.address-space-not-found answer 422.
+        data-source.mapping-invalid, data-source.settings-invalid and data-source.address-space-not-found
+        answer 422.
       tags: [core]
       x-smc-permission: core:admin
       parameters:
@@ -6356,7 +6358,9 @@ paths:
         Lists the cells that are set, each from one source to one destination, in the order of the names of
         their sources and destinations. A cell holds for its pair and for every pair of zones under it. The
         whole matrix is listed whatever the data scope of the caller: it is the policy, and it names zones,
-        not addresses. With matrixVersion, the cells as that version had them. Reading it is recorded.
+        not addresses. With matrixVersion, the cells as that version had them; code
+        zone-matrix.version-not-found answers 422 when the matrix never had that version. Reading it is
+        recorded.
       tags: [connectivity]
       x-smc-permission: connectivity:read
       x-smc-read-audit:
@@ -6434,7 +6438,8 @@ paths:
         Lists the zones the matrix speaks about, to lay out its rows and columns: the zones at the top of the
         tree, or the zones directly under one zone, in the order of their names. Every zone is listed whatever
         the data scope of the caller, with its code and name and nothing else of it. With q, the zones
-        anywhere in the tree whose name or code contains the text.
+        anywhere in the tree whose name or code contains the text. Code zone-matrix-zones.query-invalid
+        answers 422 when q and parentZoneId come together, or when there is no zone parentZoneId names.
       tags: [connectivity]
       x-smc-permission: connectivity:read
       parameters:
@@ -9108,7 +9113,9 @@ paths:
         time: one finding is one weakness on one asset at one place. Open findings, the most severe first, when
         nothing else is asked. The severity is the one the platform worked out, or the one the scanners gave
         while it has none. The list can be narrowed to the findings on assets of some criticality, and ordered by
-        it. Reading the list is recorded.
+        it; while the criticality of the assets is still being filled in on the findings, a request that asks
+        for either answers 409 with code vulnerability-finding.asset-criticality-not-ready. Reading the list is
+        recorded.
       tags: [vuln]
       x-smc-permission: vuln:read
       x-smc-read-audit:
@@ -9154,6 +9161,8 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /api/v1/vulnerability-findings/{findingId}:
     get:
       operationId: getVulnerabilityFinding
@@ -9964,7 +9973,8 @@ paths:
       description: >-
         Counts the findings of vulnerability scanners the caller may see that match, with the parameters the list
         of findings takes. The total is exact, however many there are. With groupBy the count of each group comes
-        with it, the largest first. Nothing of a finding is given, so a count is not recorded as a read.
+        with it, the largest first. Nothing of a finding is given, so a count is not recorded as a read. Code
+        vulnerability-finding.asset-criticality-not-ready answers 409 as it does for the list.
       tags: [vuln]
       x-smc-permission: vuln:read
       x-smc-count-of: listVulnerabilityFindings
@@ -10008,6 +10018,8 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /api/v1/weakness-scores:
     get:
       operationId: listWeaknessScores

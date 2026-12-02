@@ -66,6 +66,7 @@ FINDING-C05 要清單能依五樣東西篩：區域和嚴重度在 FEAT-0027，�
 | 參數 `hasAssetCriticality`（`true`：資產有分級；`false`：沒有） | 同上 |
 | 排序多一個值 `assetCriticality` | `listVulnerabilityFindings` 的 `sort` |
 | 欄位 `assetCriticality`（沒有分級的不帶） | `VulnerabilityFinding`、`VulnerabilityFindingDetail` |
+| 回應多一個 409（`vulnerability-finding.asset-criticality-not-ready`，見〈上線時補填〉） | `listVulnerabilityFindings`、`countVulnerabilityFindings` |
 
 - 權限不變（`vuln:read`）。沒有新的事件、種類代碼、小工具。
 - 參數的名字和意思照資產那幾張清單已經有的 `criticality`、`hasCriticality`（FEAT-0026、FEAT-0030），前面加 `asset`：這裡篩的是發現，關鍵度是它的資產的。
